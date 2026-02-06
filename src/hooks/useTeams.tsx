@@ -19,39 +19,9 @@ export function useTeams() {
   const fetchTeams = async () => {
     if (!user) return;
 
-    // Get teams the user is a member of
-    const { data: memberRows } = await supabase
-      .from("team_members")
-      .select("team_id")
-      .eq("user_id", user.id);
-
-    const teamIds = (memberRows || []).map((m) => m.team_id);
-
-    if (teamIds.length === 0) {
-      // Auto-create a default team for the user
-      const { data: newTeam, error } = await supabase
-        .from("teams")
-        .insert({ name: "My Team", created_by: user.id })
-        .select()
-        .single();
-
-      if (newTeam && !error) {
-        await supabase.from("team_members").insert({
-          team_id: newTeam.id,
-          user_id: user.id,
-          role: "admin",
-        });
-        setTeams([newTeam]);
-        setSelectedTeamId(newTeam.id);
-      }
-      setLoading(false);
-      return;
-    }
-
     const { data: teamsData } = await supabase
       .from("teams")
       .select("*")
-      .in("id", teamIds)
       .order("name");
 
     setTeams(teamsData || []);
