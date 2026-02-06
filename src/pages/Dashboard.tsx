@@ -159,22 +159,21 @@ export default function Dashboard() {
     <div className="min-h-screen bg-background">
       {/* Header */}
       <header className="sticky top-0 z-10 border-b border-border bg-card/80 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-3">
-            <Cross className="h-6 w-6 text-primary" />
-            <h1 className="text-xl font-bold tracking-tight">IDBase</h1>
-            <Button variant="ghost" size="icon" onClick={() => navigate("/")} className="ml-1">
+        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3 min-w-0">
+            <Cross className="h-6 w-6 shrink-0 text-primary" />
+            <h1 className="text-xl font-bold tracking-tight truncate">IDBase</h1>
+            <Button variant="ghost" size="icon" onClick={() => navigate("/")} className="ml-1 shrink-0">
               <Home className="h-4 w-4" />
             </Button>
           </div>
-          <p className="text-sm text-muted-foreground flex items-center gap-2">
-            Welcome, <span className="font-medium text-foreground">{user?.user_metadata?.full_name?.split(" ")[0] || "User"}</span>
-            <RoleSelector currentRole={role} onChangeRole={changeRole} />
-          </p>
-          <div className="flex items-center gap-2">
-            {/* Team selector */}
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-sm text-muted-foreground flex items-center gap-2 mr-2">
+              <span className="font-medium text-foreground truncate max-w-[120px]">{user?.user_metadata?.full_name?.split(" ")[0] || "User"}</span>
+              <RoleSelector currentRole={role} onChangeRole={changeRole} />
+            </p>
             <Select value={selectedTeamId || ""} onValueChange={setSelectedTeamId}>
-              <SelectTrigger className="w-44 h-9">
+              <SelectTrigger className="w-36 h-9">
                 <Users className="mr-1.5 h-4 w-4 text-muted-foreground" />
                 <SelectValue placeholder="Select team" />
               </SelectTrigger>
@@ -209,8 +208,8 @@ export default function Dashboard() {
               {inpatients.length === 0 ? (
                 <p className="text-sm text-muted-foreground py-4">No inpatients for this team.</p>
               ) : (
-                <div className="overflow-x-auto">
-                  <Table>
+                <div className="overflow-x-auto -mx-4 sm:mx-0">
+                  <Table className="min-w-[700px]">
                     <TableHeader>
                       <TableRow>
                         {[
@@ -221,12 +220,12 @@ export default function Dashboard() {
                           { key: "id", label: "ID" },
                           { key: "age", label: "Age" },
                           { key: "los", label: "LOS" },
-                          { key: "diagnosis", label: "Diagnosis" },
+                          { key: "diagnosis", label: "Dx" },
                           { key: "_edit", label: "" },
                         ].map((col) => (
                           <TableHead
                             key={col.key}
-                            className="cursor-pointer select-none hover:text-foreground"
+                            className="cursor-pointer select-none whitespace-nowrap hover:text-foreground"
                             onClick={() => toggleSort(col.key)}
                           >
                             {col.label}<SortIcon col={col.key} />
@@ -241,14 +240,14 @@ export default function Dashboard() {
                           className="cursor-pointer hover:bg-secondary/50"
                           onClick={() => navigate(`/patient/${p.id}`)}
                         >
-                          <TableCell><Badge variant="outline">{p.ward}</Badge></TableCell>
-                          <TableCell>{p.bed || "—"}</TableCell>
-                          <TableCell className="font-medium">{p.name}</TableCell>
-                          <TableCell>{p.surname || "—"}</TableCell>
-                          <TableCell className="text-muted-foreground">{p.medical_record_number || "—"}</TableCell>
-                          <TableCell>{getAge(p) != null ? getAge(p) : "—"}</TableCell>
-                          <TableCell>{getLOS(p) != null ? `${getLOS(p)}d` : "—"}</TableCell>
-                          <TableCell>{p.diagnosis || "—"}</TableCell>
+                          <TableCell className="whitespace-nowrap"><Badge variant="outline">{p.ward}</Badge></TableCell>
+                          <TableCell className="whitespace-nowrap">{p.bed || "—"}</TableCell>
+                          <TableCell className="font-medium whitespace-nowrap">{p.name}</TableCell>
+                          <TableCell className="whitespace-nowrap">{p.surname || "—"}</TableCell>
+                          <TableCell className="text-muted-foreground whitespace-nowrap">{p.medical_record_number || "—"}</TableCell>
+                          <TableCell className="whitespace-nowrap">{getAge(p) != null ? getAge(p) : "—"}</TableCell>
+                          <TableCell className="whitespace-nowrap">{getLOS(p) != null ? `${getLOS(p)}d` : "—"}</TableCell>
+                          <TableCell className="max-w-[200px] truncate">{p.diagnosis || "—"}</TableCell>
                           <TableCell onClick={(e) => e.stopPropagation()}>
                             {permissions.canWrite && <EditPatientDialog patient={p} onUpdated={fetchDashboardData} />}
                           </TableCell>
@@ -430,7 +429,7 @@ function DashboardSection({
 }) {
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between pb-2">
+      <CardHeader className="flex flex-col gap-2 pb-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2">
           {icon}
           <CardTitle
