@@ -137,9 +137,12 @@ export type Database = {
       }
       patients: {
         Row: {
+          age: number | null
           created_at: string
           created_by: string | null
+          date_of_admission: string | null
           date_of_birth: string | null
+          diagnosis: string | null
           google_sheet_url: string | null
           id: string
           last_sync_at: string | null
@@ -151,9 +154,12 @@ export type Database = {
           ward: string | null
         }
         Insert: {
+          age?: number | null
           created_at?: string
           created_by?: string | null
+          date_of_admission?: string | null
           date_of_birth?: string | null
+          diagnosis?: string | null
           google_sheet_url?: string | null
           id?: string
           last_sync_at?: string | null
@@ -165,9 +171,12 @@ export type Database = {
           ward?: string | null
         }
         Update: {
+          age?: number | null
           created_at?: string
           created_by?: string | null
+          date_of_admission?: string | null
           date_of_birth?: string | null
+          diagnosis?: string | null
           google_sheet_url?: string | null
           id?: string
           last_sync_at?: string | null
