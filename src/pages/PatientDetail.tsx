@@ -11,6 +11,7 @@ import BloodResultsTab from "@/components/patient/BloodResultsTab";
 import NotesTab from "@/components/patient/NotesTab";
 import PhotosTab from "@/components/patient/PhotosTab";
 import EditPatientDialog from "@/components/dashboard/EditPatientDialog";
+import ReAdmitPatientDialog from "@/components/dashboard/ReAdmitPatientDialog";
 import DischargePatientDialog from "@/components/dashboard/DischargePatientDialog";
 
 type Patient = Tables<"patients">;
@@ -61,31 +62,7 @@ export default function PatientDetail() {
               />
             )}
             {patient.discharged_at && (
-              <Button
-                size="sm"
-                className="bg-green-600 hover:bg-green-700 text-white"
-                onClick={async () => {
-                  const today = new Date().toISOString().split("T")[0];
-                  const { error } = await supabase
-                    .from("patients")
-                    .update({
-                      discharged_at: null,
-                      discharge_type: null,
-                      date_of_admission: today,
-                      ward: null,
-                      bed: "",
-                    })
-                    .eq("id", patient.id);
-                  if (error) {
-                    toast.error(error.message);
-                  } else {
-                    toast.success(`${patient.name} re-admitted`);
-                    fetchPatient();
-                  }
-                }}
-              >
-                Re-admit
-              </Button>
+              <ReAdmitPatientDialog patient={patient} onReadmitted={fetchPatient} />
             )}
             <span className="font-medium">{patient.name} {patient.surname || ""}</span>
             {patient.medical_record_number && (
