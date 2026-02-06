@@ -38,30 +38,35 @@ export default function PatientDetail() {
           <Button variant="ghost" size="icon" onClick={() => navigate("/")} className="ml-1">
             <Home className="h-4 w-4" />
           </Button>
-          <div className="ml-auto">
-            <p className="text-sm font-medium">{patient.name} {patient.surname || ""}</p>
-            <p className="text-xs text-muted-foreground">
-              {patient.medical_record_number && `ID: ${patient.medical_record_number}`}
-              {patient.date_of_birth && ` · DOB: ${patient.date_of_birth}`}
-            </p>
+          <div className="ml-auto flex items-center gap-4 text-sm">
+            <span className="font-medium">{patient.name} {patient.surname || ""}</span>
+            {patient.medical_record_number && (
+              <span className="text-muted-foreground">ID: {patient.medical_record_number}</span>
+            )}
+            {patient.ward && (
+              <span className="text-muted-foreground">Ward: {patient.ward}</span>
+            )}
+            {(patient as any).bed && (
+              <span className="text-muted-foreground">Bed: {(patient as any).bed}</span>
+            )}
           </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-6xl p-4">
-        <Tabs defaultValue="blood" className="w-full">
+        <Tabs defaultValue="investigations" className="w-full">
           <TabsList className="mb-4">
-            <TabsTrigger value="blood">Blood Results</TabsTrigger>
+            <TabsTrigger value="investigations">Investigations</TabsTrigger>
             <TabsTrigger value="notes">Notes</TabsTrigger>
-            <TabsTrigger value="photos">Photos</TabsTrigger>
+            <TabsTrigger value="attachments">Attachments</TabsTrigger>
           </TabsList>
-          <TabsContent value="blood">
+          <TabsContent value="investigations">
             <BloodResultsTab patientId={patient.id} />
           </TabsContent>
           <TabsContent value="notes">
             <NotesTab patientId={patient.id} />
           </TabsContent>
-          <TabsContent value="photos">
+          <TabsContent value="attachments">
             <PhotosTab patientId={patient.id} />
           </TabsContent>
         </Tabs>
