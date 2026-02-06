@@ -135,9 +135,10 @@ export default function Dashboard() {
   }, [selectedTeamId]);
 
   // Derived lists
-  const inpatients = patients.filter((p) => p.ward && p.ward.trim() !== "");
-  const outpatients = patients.filter((p) => !p.ward || p.ward.trim() === "");
-  // Discharge archive: placeholder — no discharge status yet, show empty
+  const activePatients = patients.filter((p) => !p.discharged_at);
+  const dischargedPatients = patients.filter((p) => !!p.discharged_at);
+  const inpatients = activePatients.filter((p) => p.ward && p.ward.trim() !== "");
+  const outpatients = activePatients.filter((p) => !p.ward || p.ward.trim() === "");
   const activeTasks = tasks.filter((t) => t.status !== "done");
 
   const priorityColor: Record<string, string> = {
@@ -364,11 +365,44 @@ export default function Dashboard() {
             <DashboardSection
               icon={<Archive className="h-5 w-5 text-primary" />}
               title="Discharge Archive"
-              count={0}
+              count={dischargedPatients.length}
             >
-              <p className="text-sm text-muted-foreground py-4">
-                No discharged patients yet.
-              </p>
+              {dischargedPatients.length === 0 ? (
+                <p className="text-sm text-muted-foreground py-4">
+                  No discharged patients yet.
+                </p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Name</TableHead>
+                        <TableHead>Surname</TableHead>
+                        <TableHead>ID</TableHead>
+                        <TableHead>Type</TableHead>
+                        <TableHead>Discharged</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {dischargedPatients.map((p) => (
+                        <TableRow
+                          key={p.id}
+                          className="cursor-pointer hover:bg-secondary/50"
+                          onClick={() => navigate(`/patient/${p.id}`)}
+                        >
+                          <TableCell className="font-medium">{p.name}</TableCell>
+                          <TableCell>{p.surname || "—"}</TableCell>
+                          <TableCell className="text-muted-foreground">{p.medical_record_number || "—"}</TableCell>
+                          <TableCell><Badge variant="outline">{p.discharge_type || "—"}</Badge></TableCell>
+                          <TableCell className="text-muted-foreground">
+                            {p.discharged_at ? new Date(p.discharged_at).toLocaleDateString() : "—"}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
             </DashboardSection>
           </>
         )}
