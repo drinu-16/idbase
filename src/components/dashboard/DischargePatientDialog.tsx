@@ -1,10 +1,14 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { format } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { LogOut } from "lucide-react";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { LogOut, CalendarIcon } from "lucide-react";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 import type { Tables } from "@/integrations/supabase/types";
 
 type Patient = Tables<"patients">;
@@ -25,17 +29,28 @@ interface Props {
 
 export default function DischargePatientDialog({ patient }: Props) {
   const [open, setOpen] = useState(false);
+  const [selectedType, setSelectedType] = useState<string | null>(null);
+  const [dischargeDate, setDischargeDate] = useState<Date>(new Date());
   const navigate = useNavigate();
 
-  const handleDischarge = async (type: string) => {
-    const now = new Date().toISOString();
+  const handleOpen = (isOpen: boolean) => {
+    setOpen(isOpen);
+    if (isOpen) {
+      setSelectedType(null);
+      setDischargeDate(new Date());
+    }
+  };
 
-    // Log the admission record
+  const handleConfirm = async () => {
+    if (!selectedType) return;
+
+    const dischargedAt = dischargeDate.toISOString();
+
     const { error: admissionError } = await supabase.from("admissions").insert({
       patient_id: patient.id,
       admitted_at: patient.date_of_admission,
-      discharged_at: now,
-      discharge_type: type,
+      discharged_at: dischargedAt,
+      discharge_type: selectedType,
       ward: patient.ward || null,
       bed: patient.bed || null,
       diagnosis: patient.diagnosis || null,
@@ -46,12 +61,11 @@ export default function DischargePatientDialog({ patient }: Props) {
       return;
     }
 
-    // Update patient as discharged
     const { error } = await supabase
       .from("patients")
       .update({
-        discharged_at: now,
-        discharge_type: type,
+        discharged_at: dischargedAt,
+        discharge_type: selectedType,
       })
       .eq("id", patient.id);
 
@@ -59,14 +73,14 @@ export default function DischargePatientDialog({ patient }: Props) {
       toast.error(error.message);
     } else {
       const patientName = `${patient.name} ${patient.surname || ""}`.trim();
-      toast.success(`${patientName} discharged (${type})`);
+      toast.success(`${patientName} discharged (${selectedType})`);
       setOpen(false);
       navigate("/");
     }
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpen}>
       <DialogTrigger asChild>
         <Button size="sm" variant="destructive">
           <LogOut className="mr-1 h-3.5 w-3.5" /> Discharge
@@ -76,21 +90,55 @@ export default function DischargePatientDialog({ patient }: Props) {
         <DialogHeader>
           <DialogTitle>Discharge {patient.name} {patient.surname || ""}</DialogTitle>
         </DialogHeader>
-        <p className="text-sm text-muted-foreground mb-4">
-          Select the type of discharge:
-        </p>
+
+        <p className="text-sm text-muted-foreground">Select the type of discharge:</p>
         <div className="grid grid-cols-2 gap-2">
           {DISCHARGE_TYPES.map((type) => (
             <Button
               key={type}
-              variant="outline"
+              variant={selectedType === type ? "default" : "outline"}
               className="justify-start"
-              onClick={() => handleDischarge(type)}
+              onClick={() => setSelectedType(type)}
             >
               {type}
             </Button>
           ))}
         </div>
+
+        <div className="space-y-2 pt-2">
+          <p className="text-sm text-muted-foreground">Discharge date:</p>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button
+                variant="outline"
+                className={cn(
+                  "w-full justify-start text-left font-normal",
+                )}
+              >
+                <CalendarIcon className="mr-2 h-4 w-4" />
+                {format(dischargeDate, "PPP")}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="start">
+              <Calendar
+                mode="single"
+                selected={dischargeDate}
+                onSelect={(d) => d && setDischargeDate(d)}
+                initialFocus
+                className={cn("p-3 pointer-events-auto")}
+              />
+            </PopoverContent>
+          </Popover>
+        </div>
+
+        <Button
+          onClick={handleConfirm}
+          disabled={!selectedType}
+          variant="destructive"
+          className="w-full mt-2"
+        >
+          Confirm Discharge
+        </Button>
       </DialogContent>
     </Dialog>
   );
