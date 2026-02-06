@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Cross, Home } from "lucide-react";
 import { toast } from "sonner";
 import type { Tables } from "@/integrations/supabase/types";
 import BloodResultsTab from "@/components/patient/BloodResultsTab";
@@ -33,13 +33,15 @@ export default function PatientDetail() {
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-10 border-b border-border bg-card/80 backdrop-blur-sm">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate("/")}>
-            <ArrowLeft className="h-4 w-4" />
+          <Cross className="h-6 w-6 text-primary" />
+          <h1 className="text-xl font-bold tracking-tight">IDBase</h1>
+          <Button variant="ghost" size="icon" onClick={() => navigate("/")} className="ml-1">
+            <Home className="h-4 w-4" />
           </Button>
-          <div>
-            <h1 className="text-xl font-bold">{patient.name}</h1>
-            <p className="text-sm text-muted-foreground">
-              {patient.medical_record_number && `MRN: ${patient.medical_record_number}`}
+          <div className="ml-auto">
+            <p className="text-sm font-medium">{patient.name} {patient.surname || ""}</p>
+            <p className="text-xs text-muted-foreground">
+              {patient.medical_record_number && `ID: ${patient.medical_record_number}`}
               {patient.date_of_birth && ` · DOB: ${patient.date_of_birth}`}
             </p>
           </div>

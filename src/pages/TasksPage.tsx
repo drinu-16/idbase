@@ -9,7 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { Droplets, ArrowLeft, Plus, Trash2, Check } from "lucide-react";
+import { Cross, ArrowLeft, Plus, Trash2, Check, Home } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import type { Tables } from "@/integrations/supabase/types";
@@ -104,11 +104,12 @@ export default function TasksPage() {
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-10 border-b border-border bg-card/80 backdrop-blur-sm">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate("/")}>
-            <ArrowLeft className="h-4 w-4" />
+          <Cross className="h-6 w-6 text-primary" />
+          <h1 className="text-xl font-bold tracking-tight">IDBase</h1>
+          <Button variant="ghost" size="icon" onClick={() => navigate("/")} className="ml-1">
+            <Home className="h-4 w-4" />
           </Button>
-          <Droplets className="h-6 w-6 text-primary" />
-          <h1 className="text-xl font-bold">Tasks</h1>
+          <span className="ml-2 text-lg font-semibold text-muted-foreground">/ Tasks</span>
         </div>
       </header>
 
