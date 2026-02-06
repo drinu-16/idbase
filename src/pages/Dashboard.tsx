@@ -19,7 +19,7 @@ type Patient = Tables<"patients">;
 type Task = Tables<"tasks">;
 
 export default function Dashboard() {
-  const { signOut } = useAuth();
+  const { signOut, user } = useAuth();
   const navigate = useNavigate();
   const { teams, selectedTeam, selectedTeamId, setSelectedTeamId, loading: teamsLoading } = useTeams();
 
@@ -107,6 +107,9 @@ export default function Dashboard() {
             <Cross className="h-6 w-6 text-primary" />
             <h1 className="text-xl font-bold tracking-tight">IDBase</h1>
           </div>
+          <p className="text-sm text-muted-foreground">
+            Welcome, <span className="font-medium text-foreground">{user?.user_metadata?.full_name?.split(" ")[0] || "User"}</span>
+          </p>
           <div className="flex items-center gap-2">
             {/* Team selector */}
             <Select value={selectedTeamId || ""} onValueChange={setSelectedTeamId}>
