@@ -138,6 +138,7 @@ export type Database = {
       patients: {
         Row: {
           age: number | null
+          bed: string
           created_at: string
           created_by: string | null
           date_of_admission: string | null
@@ -155,6 +156,7 @@ export type Database = {
         }
         Insert: {
           age?: number | null
+          bed?: string
           created_at?: string
           created_by?: string | null
           date_of_admission?: string | null
@@ -172,6 +174,7 @@ export type Database = {
         }
         Update: {
           age?: number | null
+          bed?: string
           created_at?: string
           created_by?: string | null
           date_of_admission?: string | null

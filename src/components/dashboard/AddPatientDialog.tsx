@@ -20,6 +20,7 @@ export default function AddPatientDialog({ teamId, onAdded }: Props) {
   const [surname, setSurname] = useState("");
   const [mrn, setMrn] = useState("");
   const [ward, setWard] = useState("");
+  const [bed, setBed] = useState("");
   const [diagnosis, setDiagnosis] = useState("");
   const [age, setAge] = useState("");
   const [dateOfAdmission, setDateOfAdmission] = useState("");
@@ -31,6 +32,7 @@ export default function AddPatientDialog({ teamId, onAdded }: Props) {
       surname: surname || null,
       medical_record_number: mrn || null,
       ward: ward || null,
+      bed: bed || "",
       diagnosis: diagnosis || null,
       age: age ? parseInt(age) : null,
       date_of_admission: dateOfAdmission || null,
@@ -42,7 +44,7 @@ export default function AddPatientDialog({ teamId, onAdded }: Props) {
     } else {
       toast.success("Patient added");
       setOpen(false);
-      setName(""); setSurname(""); setMrn(""); setWard("");
+      setName(""); setSurname(""); setMrn(""); setWard(""); setBed("");
       setDiagnosis(""); setAge(""); setDateOfAdmission("");
       onAdded();
     }
@@ -68,7 +70,7 @@ export default function AddPatientDialog({ teamId, onAdded }: Props) {
               <Input value={surname} onChange={(e) => setSurname(e.target.value)} />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-3 gap-3">
             <div className="space-y-1">
               <Label>ID</Label>
               <Input value={mrn} onChange={(e) => setMrn(e.target.value)} />
@@ -76,6 +78,10 @@ export default function AddPatientDialog({ teamId, onAdded }: Props) {
             <div className="space-y-1">
               <Label>Ward</Label>
               <Input value={ward} onChange={(e) => setWard(e.target.value)} placeholder="Leave empty for outpatient" />
+            </div>
+            <div className="space-y-1">
+              <Label>Bed</Label>
+              <Input value={bed} onChange={(e) => setBed(e.target.value)} placeholder="e.g. 12A" />
             </div>
           </div>
           <div className="space-y-1">

@@ -1,0 +1,1 @@
+ALTER TABLE public.patients ADD COLUMN bed text DEFAULT '' NOT NULL;
