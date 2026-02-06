@@ -10,6 +10,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ArrowUpRight, ArrowDownRight, ArrowRight, ChevronDown, Plus, Trash2, ChevronsUpDown, X, Pencil, Search, Check, ArrowUpDown } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import FilterGroupManager from "@/components/patient/FilterGroupManager";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
@@ -44,6 +45,7 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
   const [selectedFilters, setSelectedFilters] = useState<Set<string>>(new Set());
   const [filterPopoverOpen, setFilterPopoverOpen] = useState(false);
   const [sortBy, setSortBy] = useState<"alpha" | "alpha-desc" | "improving" | "worsening" | "latest-date">("alpha");
+  const [activeGroupId, setActiveGroupId] = useState<string | null>(null);
 
   // Add dialog state
   const [open, setOpen] = useState(false);
@@ -195,7 +197,17 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
   if (loading) return <p className="text-muted-foreground">Loading results...</p>;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
+      {/* Filter groups */}
+      <FilterGroupManager
+        patientId={patientId}
+        availableTests={availableTestNames}
+        onApplyGroup={(tests) => {
+          setSelectedFilters(tests);
+        }}
+        activeGroupId={activeGroupId}
+        onActiveGroupChange={setActiveGroupId}
+      />
       {/* Filter bar */}
       <div className="flex items-center gap-2">
         <div className="relative flex-1">
