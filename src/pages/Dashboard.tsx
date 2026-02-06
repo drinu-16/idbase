@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Droplets, LogOut, Users, ClipboardList, Stethoscope, CalendarCheck, Archive } from "lucide-react";
+import { Cross, LogOut, Users, ClipboardList, Stethoscope, CalendarCheck, Archive } from "lucide-react";
 import { toast } from "sonner";
 import type { Tables } from "@/integrations/supabase/types";
 import AddPatientDialog from "@/components/dashboard/AddPatientDialog";
@@ -104,7 +104,7 @@ export default function Dashboard() {
       <header className="sticky top-0 z-10 border-b border-border bg-card/80 backdrop-blur-sm">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
           <div className="flex items-center gap-3">
-            <Droplets className="h-6 w-6 text-primary" />
+            <Cross className="h-6 w-6 text-primary" />
             <h1 className="text-xl font-bold tracking-tight">IDBase</h1>
           </div>
           <div className="flex items-center gap-2">

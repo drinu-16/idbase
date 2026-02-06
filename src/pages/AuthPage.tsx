@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
-import { Droplets } from "lucide-react";
+import { Cross } from "lucide-react";
 
 export default function AuthPage() {
   const [isLogin, setIsLogin] = useState(true);
@@ -40,7 +40,7 @@ export default function AuthPage() {
       <Card className="w-full max-w-md border-border">
         <CardHeader className="text-center">
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-primary/10">
-            <Droplets className="h-7 w-7 text-primary" />
+            <Cross className="h-7 w-7 text-primary" />
           </div>
           <CardTitle className="text-2xl font-bold tracking-tight">IDBase</CardTitle>
           <CardDescription>
