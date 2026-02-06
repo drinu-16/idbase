@@ -22,7 +22,7 @@ export default function AddPatientDialog({ teamId, onAdded }: Props) {
   const [ward, setWard] = useState("");
   const [bed, setBed] = useState("");
   const [diagnosis, setDiagnosis] = useState("");
-  const [age, setAge] = useState("");
+  const [dob, setDob] = useState("");
   const [dateOfAdmission, setDateOfAdmission] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -34,7 +34,7 @@ export default function AddPatientDialog({ teamId, onAdded }: Props) {
       ward: ward || null,
       bed: bed || "",
       diagnosis: diagnosis || null,
-      age: age ? parseInt(age) : null,
+      date_of_birth: dob || null,
       date_of_admission: dateOfAdmission || null,
       team_id: teamId,
       created_by: user?.id,
@@ -45,7 +45,7 @@ export default function AddPatientDialog({ teamId, onAdded }: Props) {
       toast.success("Patient added");
       setOpen(false);
       setName(""); setSurname(""); setMrn(""); setWard(""); setBed("");
-      setDiagnosis(""); setAge(""); setDateOfAdmission("");
+      setDiagnosis(""); setDob(""); setDateOfAdmission("");
       onAdded();
     }
   };
@@ -77,11 +77,11 @@ export default function AddPatientDialog({ teamId, onAdded }: Props) {
             </div>
             <div className="space-y-1">
               <Label>Ward</Label>
-              <Input value={ward} onChange={(e) => setWard(e.target.value)} placeholder="Leave empty for outpatient" />
+              <Input value={ward} onChange={(e) => setWard(e.target.value)} />
             </div>
             <div className="space-y-1">
               <Label>Bed</Label>
-              <Input value={bed} onChange={(e) => setBed(e.target.value)} placeholder="e.g. 12A" />
+              <Input value={bed} onChange={(e) => setBed(e.target.value)} />
             </div>
           </div>
           <div className="space-y-1">
@@ -90,8 +90,8 @@ export default function AddPatientDialog({ teamId, onAdded }: Props) {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label>Age</Label>
-              <Input type="number" min="0" max="150" value={age} onChange={(e) => setAge(e.target.value)} />
+              <Label>Date of Birth</Label>
+              <Input type="date" value={dob} onChange={(e) => setDob(e.target.value)} />
             </div>
             <div className="space-y-1">
               <Label>Date of Admission</Label>
