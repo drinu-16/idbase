@@ -2,7 +2,10 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { Trash2 } from "lucide-react";
+import { toast } from "sonner";
 
 interface Admission {
   id: string;
@@ -48,6 +51,16 @@ export default function AdmissionsTab({ patientId }: Props) {
     fetch();
   }, [patientId]);
 
+  const handleDelete = async (id: string) => {
+    const { error } = await supabase.from("admissions").delete().eq("id", id);
+    if (error) {
+      toast.error(error.message);
+    } else {
+      setAdmissions((prev) => prev.filter((a) => a.id !== id));
+      toast.success("Admission log deleted");
+    }
+  };
+
   if (loading) return <p className="text-sm text-muted-foreground py-4">Loading...</p>;
 
   if (admissions.length === 0) {
@@ -80,6 +93,14 @@ export default function AdmissionsTab({ patientId }: Props) {
               >
                 {a.discharge_type || "—"}
               </Badge>
+              <Button
+                size="icon"
+                variant="ghost"
+                className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                onClick={() => handleDelete(a.id)}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </Button>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm">
