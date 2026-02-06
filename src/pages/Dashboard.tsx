@@ -14,6 +14,8 @@ import type { Tables } from "@/integrations/supabase/types";
 import AddPatientDialog from "@/components/dashboard/AddPatientDialog";
 import AddTaskDialog from "@/components/dashboard/AddTaskDialog";
 import AddConsultDialog from "@/components/dashboard/AddConsultDialog";
+import RoleSelector from "@/components/dashboard/RoleSelector";
+import { useUserRole } from "@/hooks/useUserRole";
 
 type Patient = Tables<"patients">;
 type Task = Tables<"tasks">;
@@ -22,6 +24,7 @@ export default function Dashboard() {
   const { signOut, user } = useAuth();
   const navigate = useNavigate();
   const { teams, selectedTeam, selectedTeamId, setSelectedTeamId, loading: teamsLoading } = useTeams();
+  const { role, permissions, changeRole } = useUserRole();
 
   const [patients, setPatients] = useState<Patient[]>([]);
   const [tasks, setTasks] = useState<(Task & { patient_name?: string })[]>([]);
@@ -110,8 +113,9 @@ export default function Dashboard() {
               <Home className="h-4 w-4" />
             </Button>
           </div>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-muted-foreground flex items-center gap-2">
             Welcome, <span className="font-medium text-foreground">{user?.user_metadata?.full_name?.split(" ")[0] || "User"}</span>
+            <RoleSelector currentRole={role} onChangeRole={changeRole} />
           </p>
           <div className="flex items-center gap-2">
             {/* Team selector */}
@@ -145,7 +149,7 @@ export default function Dashboard() {
               icon={<Users className="h-5 w-5 text-primary" />}
               title="Patients"
               count={inpatients.length}
-              action={selectedTeamId ? <AddPatientDialog teamId={selectedTeamId} onAdded={fetchDashboardData} /> : undefined}
+              action={selectedTeamId && permissions.canWrite ? <AddPatientDialog teamId={selectedTeamId} onAdded={fetchDashboardData} /> : undefined}
             >
               {inpatients.length === 0 ? (
                 <p className="text-sm text-muted-foreground py-4">No inpatients for this team.</p>
@@ -187,12 +191,18 @@ export default function Dashboard() {
               title="Tasks"
               count={activeTasks.length}
               action={
-                <div className="flex gap-2">
-                  <AddTaskDialog patients={patients} onAdded={fetchDashboardData} />
+                permissions.canWrite ? (
+                  <div className="flex gap-2">
+                    <AddTaskDialog patients={patients} onAdded={fetchDashboardData} />
+                    <Button size="sm" variant="outline" onClick={() => navigate("/tasks")}>
+                      View All
+                    </Button>
+                  </div>
+                ) : (
                   <Button size="sm" variant="outline" onClick={() => navigate("/tasks")}>
                     View All
                   </Button>
-                </div>
+                )
               }
             >
               {activeTasks.length === 0 ? (
@@ -219,7 +229,7 @@ export default function Dashboard() {
               icon={<Stethoscope className="h-5 w-5 text-primary" />}
               title="Consults"
               count={consults.length}
-              action={selectedTeamId ? <AddConsultDialog teamId={selectedTeamId} patients={patients} onAdded={fetchDashboardData} /> : undefined}
+              action={selectedTeamId && permissions.canWrite ? <AddConsultDialog teamId={selectedTeamId} patients={patients} onAdded={fetchDashboardData} /> : undefined}
             >
               {consults.length === 0 ? (
                 <p className="text-sm text-muted-foreground py-4">No consults yet.</p>
@@ -240,7 +250,7 @@ export default function Dashboard() {
               icon={<CalendarCheck className="h-5 w-5 text-primary" />}
               title="Outpatients"
               count={outpatients.length}
-              action={selectedTeamId ? <AddPatientDialog teamId={selectedTeamId} onAdded={fetchDashboardData} /> : undefined}
+              action={selectedTeamId && permissions.canWrite ? <AddPatientDialog teamId={selectedTeamId} onAdded={fetchDashboardData} /> : undefined}
             >
               {outpatients.length === 0 ? (
                 <p className="text-sm text-muted-foreground py-4">No outpatients for this team.</p>
