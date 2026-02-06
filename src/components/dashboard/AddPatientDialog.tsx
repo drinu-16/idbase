@@ -20,7 +20,9 @@ export default function AddPatientDialog({ teamId, onAdded }: Props) {
   const [surname, setSurname] = useState("");
   const [mrn, setMrn] = useState("");
   const [ward, setWard] = useState("");
-  const [dob, setDob] = useState("");
+  const [diagnosis, setDiagnosis] = useState("");
+  const [age, setAge] = useState("");
+  const [dateOfAdmission, setDateOfAdmission] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -29,7 +31,9 @@ export default function AddPatientDialog({ teamId, onAdded }: Props) {
       surname: surname || null,
       medical_record_number: mrn || null,
       ward: ward || null,
-      date_of_birth: dob || null,
+      diagnosis: diagnosis || null,
+      age: age ? parseInt(age) : null,
+      date_of_admission: dateOfAdmission || null,
       team_id: teamId,
       created_by: user?.id,
     });
@@ -38,7 +42,8 @@ export default function AddPatientDialog({ teamId, onAdded }: Props) {
     } else {
       toast.success("Patient added");
       setOpen(false);
-      setName(""); setSurname(""); setMrn(""); setWard(""); setDob("");
+      setName(""); setSurname(""); setMrn(""); setWard("");
+      setDiagnosis(""); setAge(""); setDateOfAdmission("");
       onAdded();
     }
   };
@@ -65,7 +70,7 @@ export default function AddPatientDialog({ teamId, onAdded }: Props) {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label>MRN</Label>
+              <Label>ID (MRN)</Label>
               <Input value={mrn} onChange={(e) => setMrn(e.target.value)} />
             </div>
             <div className="space-y-1">
@@ -74,8 +79,18 @@ export default function AddPatientDialog({ teamId, onAdded }: Props) {
             </div>
           </div>
           <div className="space-y-1">
-            <Label>Date of Birth</Label>
-            <Input type="date" value={dob} onChange={(e) => setDob(e.target.value)} />
+            <Label>Diagnosis</Label>
+            <Input value={diagnosis} onChange={(e) => setDiagnosis(e.target.value)} />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <Label>Age</Label>
+              <Input type="number" min="0" max="150" value={age} onChange={(e) => setAge(e.target.value)} />
+            </div>
+            <div className="space-y-1">
+              <Label>Date of Admission</Label>
+              <Input type="date" value={dateOfAdmission} onChange={(e) => setDateOfAdmission(e.target.value)} />
+            </div>
           </div>
           <Button type="submit" className="w-full">Add Patient</Button>
         </form>
