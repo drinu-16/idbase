@@ -8,7 +8,8 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { ArrowUpRight, ArrowDownRight, ArrowRight, ChevronDown, Plus, Trash2, ChevronsUpDown, X, Pencil, Search, Check } from "lucide-react";
+import { ArrowUpRight, ArrowDownRight, ArrowRight, ChevronDown, Plus, Trash2, ChevronsUpDown, X, Pencil, Search, Check, ArrowUpDown } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
@@ -38,10 +39,11 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
   const [grouped, setGrouped] = useState<GroupedResult[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Filter state
+  // Filter & sort state
   const [filterSearch, setFilterSearch] = useState("");
   const [selectedFilters, setSelectedFilters] = useState<Set<string>>(new Set());
   const [filterPopoverOpen, setFilterPopoverOpen] = useState(false);
+  const [sortBy, setSortBy] = useState<"alpha" | "alpha-desc" | "improving" | "worsening" | "latest-date">("alpha");
 
   // Add dialog state
   const [open, setOpen] = useState(false);
@@ -152,15 +154,34 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
   // Available test names from actual results (for filter dropdown)
   const availableTestNames = useMemo(() => grouped.map((g) => g.test_name).sort(), [grouped]);
 
-  // Filtered groups
+  // Filtered & sorted groups
   const filteredGrouped = useMemo(() => {
-    if (selectedFilters.size === 0 && !filterSearch) return grouped;
-    return grouped.filter((g) => {
-      if (selectedFilters.size > 0 && !selectedFilters.has(g.test_name)) return false;
-      if (filterSearch && !g.test_name.toLowerCase().includes(filterSearch.toLowerCase())) return false;
-      return true;
-    });
-  }, [grouped, selectedFilters, filterSearch]);
+    let results = grouped;
+    if (selectedFilters.size > 0 || filterSearch) {
+      results = results.filter((g) => {
+        if (selectedFilters.size > 0 && !selectedFilters.has(g.test_name)) return false;
+        if (filterSearch && !g.test_name.toLowerCase().includes(filterSearch.toLowerCase())) return false;
+        return true;
+      });
+    }
+    const getChange = (g: GroupedResult) => {
+      if (g.first == null || g.latest == null) return 0;
+      return g.latest - g.first;
+    };
+    const sorted = [...results];
+    switch (sortBy) {
+      case "alpha": sorted.sort((a, b) => a.test_name.localeCompare(b.test_name)); break;
+      case "alpha-desc": sorted.sort((a, b) => b.test_name.localeCompare(a.test_name)); break;
+      case "improving": sorted.sort((a, b) => getChange(a) - getChange(b)); break;
+      case "worsening": sorted.sort((a, b) => getChange(b) - getChange(a)); break;
+      case "latest-date": sorted.sort((a, b) => {
+        const aDate = a.history[a.history.length - 1]?.date || "";
+        const bDate = b.history[b.history.length - 1]?.date || "";
+        return bDate.localeCompare(aDate);
+      }); break;
+    }
+    return sorted;
+  }, [grouped, selectedFilters, filterSearch, sortBy]);
 
   const toggleFilter = (name: string) => {
     setSelectedFilters((prev) => {
@@ -224,6 +245,20 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
             )}
           </PopoverContent>
         </Popover>
+
+        <Select value={sortBy} onValueChange={(v) => setSortBy(v as any)}>
+          <SelectTrigger className="h-9 w-[140px] shrink-0">
+            <ArrowUpDown className="mr-1 h-3.5 w-3.5" />
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent className="bg-popover border border-border shadow-md z-50">
+            <SelectItem value="alpha">A → Z</SelectItem>
+            <SelectItem value="alpha-desc">Z → A</SelectItem>
+            <SelectItem value="worsening">Worsening ↑</SelectItem>
+            <SelectItem value="improving">Improving ↓</SelectItem>
+            <SelectItem value="latest-date">Most recent</SelectItem>
+          </SelectContent>
+        </Select>
 
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
