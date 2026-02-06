@@ -60,6 +60,26 @@ export default function PatientDetail() {
                 patientName={`${patient.name} ${patient.surname || ""}`.trim()}
               />
             )}
+            {patient.discharged_at && (
+              <Button
+                size="sm"
+                className="bg-green-600 hover:bg-green-700 text-white"
+                onClick={async () => {
+                  const { error } = await supabase
+                    .from("patients")
+                    .update({ discharged_at: null, discharge_type: null })
+                    .eq("id", patient.id);
+                  if (error) {
+                    toast.error(error.message);
+                  } else {
+                    toast.success(`${patient.name} re-admitted`);
+                    fetchPatient();
+                  }
+                }}
+              >
+                Re-admit
+              </Button>
+            )}
             <span className="font-medium">{patient.name} {patient.surname || ""}</span>
             {patient.medical_record_number && (
               <span className="text-muted-foreground">ID: {patient.medical_record_number}</span>

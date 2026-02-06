@@ -366,6 +366,7 @@ export default function Dashboard() {
               icon={<Archive className="h-5 w-5 text-primary" />}
               title="Discharge Archive"
               count={dischargedPatients.length}
+              onTitleClick={() => navigate("/discharge-archive")}
             >
               {dischargedPatients.length === 0 ? (
                 <p className="text-sm text-muted-foreground py-4">
