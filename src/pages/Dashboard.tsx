@@ -105,7 +105,7 @@ export default function Dashboard() {
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
           <div className="flex items-center gap-3">
             <Droplets className="h-6 w-6 text-primary" />
-            <h1 className="text-xl font-bold tracking-tight">BloodTrack</h1>
+            <h1 className="text-xl font-bold tracking-tight">IDBase</h1>
           </div>
           <div className="flex items-center gap-2">
             {/* Team selector */}
