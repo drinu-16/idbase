@@ -17,15 +17,14 @@ import { useUserRole } from "@/hooks/useUserRole";
 type Patient = Tables<"patients">;
 
 const COLUMNS = [
+  { key: "ward", label: "Ward" },
+  { key: "bed", label: "Bed" },
   { key: "name", label: "Name" },
   { key: "surname", label: "Surname" },
   { key: "id", label: "ID" },
-  { key: "ward", label: "Ward" },
-  { key: "bed", label: "Bed" },
-  { key: "diagnosis", label: "Diagnosis" },
-  { key: "dob", label: "DOB" },
-  { key: "admitted", label: "Admitted" },
+  { key: "age", label: "Age" },
   { key: "los", label: "LOS" },
+  { key: "diagnosis", label: "Diagnosis" },
 ];
 
 export default function PatientListPage() {
@@ -35,7 +34,7 @@ export default function PatientListPage() {
   const { permissions } = useUserRole();
   const [patients, setPatients] = useState<Patient[]>([]);
   const [loading, setLoading] = useState(true);
-  const [sortKey, setSortKey] = useState("name");
+  const [sortKey, setSortKey] = useState("ward");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
 
   const fetchPatients = async () => {
@@ -72,6 +71,12 @@ export default function PatientListPage() {
     return Math.floor((Date.now() - new Date(p.date_of_admission).getTime()) / (1000 * 60 * 60 * 24));
   };
 
+  const getAge = (p: Patient) => {
+    if (p.age != null) return p.age;
+    if (!p.date_of_birth) return null;
+    return Math.floor((Date.now() - new Date(p.date_of_birth).getTime()) / (1000 * 60 * 60 * 24 * 365.25));
+  };
+
   const sortedPatients = [...inpatients].sort((a, b) => {
     const dir = sortDir === "asc" ? 1 : -1;
     let av: any, bv: any;
@@ -82,8 +87,7 @@ export default function PatientListPage() {
       case "ward": av = a.ward?.toLowerCase() || ""; bv = b.ward?.toLowerCase() || ""; break;
       case "bed": av = a.bed?.toLowerCase() || ""; bv = b.bed?.toLowerCase() || ""; break;
       case "diagnosis": av = a.diagnosis?.toLowerCase() || ""; bv = b.diagnosis?.toLowerCase() || ""; break;
-      case "dob": av = a.date_of_birth || ""; bv = b.date_of_birth || ""; break;
-      case "admitted": av = a.date_of_admission || ""; bv = b.date_of_admission || ""; break;
+      case "age": av = getAge(a) ?? 999; bv = getAge(b) ?? 999; break;
       case "los": av = getLOS(a) ?? -1; bv = getLOS(b) ?? -1; break;
       default: av = a.name?.toLowerCase() || ""; bv = b.name?.toLowerCase() || "";
     }
@@ -159,15 +163,14 @@ export default function PatientListPage() {
                     <TableBody>
                       {sortedPatients.map((p) => (
                         <TableRow key={p.id} className="cursor-pointer hover:bg-secondary/50" onClick={() => navigate(`/patient/${p.id}`)}>
+                          <TableCell><Badge variant="outline">{p.ward}</Badge></TableCell>
+                          <TableCell>{p.bed || "—"}</TableCell>
                           <TableCell className="font-medium">{p.name}</TableCell>
                           <TableCell>{p.surname || "—"}</TableCell>
                           <TableCell className="text-muted-foreground">{p.medical_record_number || "—"}</TableCell>
-                          <TableCell><Badge variant="outline">{p.ward}</Badge></TableCell>
-                          <TableCell>{p.bed || "—"}</TableCell>
-                          <TableCell>{p.diagnosis || "—"}</TableCell>
-                          <TableCell className="text-muted-foreground">{p.date_of_birth || "—"}</TableCell>
-                          <TableCell className="text-muted-foreground">{p.date_of_admission || "—"}</TableCell>
+                          <TableCell>{getAge(p) != null ? getAge(p) : "—"}</TableCell>
                           <TableCell>{getLOS(p) != null ? `${getLOS(p)}d` : "—"}</TableCell>
+                          <TableCell>{p.diagnosis || "—"}</TableCell>
                           <TableCell onClick={(e) => e.stopPropagation()}>
                             {permissions.canWrite && <EditPatientDialog patient={p} onUpdated={fetchPatients} />}
                           </TableCell>
