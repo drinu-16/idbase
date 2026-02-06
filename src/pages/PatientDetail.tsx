@@ -4,7 +4,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Cross, Home, Pencil } from "lucide-react";
+import { Cross, Pencil } from "lucide-react";
+import AppHeader from "@/components/AppHeader";
 import { toast } from "sonner";
 import type { Tables } from "@/integrations/supabase/types";
 import BloodResultsTab from "@/components/patient/BloodResultsTab";
@@ -39,14 +40,15 @@ export default function PatientDetail() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-10 border-b border-border bg-card/80 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
-          <Cross className="h-6 w-6 text-primary" />
-          <h1 className="text-xl font-bold tracking-tight">IDBase</h1>
-          <Button variant="ghost" size="icon" onClick={() => navigate("/")} className="ml-1">
-            <Home className="h-4 w-4" />
-          </Button>
-          <div className="ml-auto flex items-center gap-4 text-sm">
+      <AppHeader
+        left={
+          <>
+            <Cross className="h-6 w-6 text-primary shrink-0" />
+            <h1 className="text-xl font-bold tracking-tight truncate">IDBase</h1>
+          </>
+        }
+        right={
+          <div className="flex flex-wrap items-center gap-3 text-sm">
             <EditPatientDialog
               patient={patient}
               onUpdated={fetchPatient}
@@ -85,8 +87,8 @@ export default function PatientDetail() {
               </span>
             )}
           </div>
-        </div>
-      </header>
+        }
+      />
 
       <main className="mx-auto max-w-6xl p-4">
         <Tabs defaultValue="investigations" className="w-full">
