@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { ArrowUpRight, ArrowDownRight, ArrowRight, ChevronDown, Plus, Trash2, ChevronsUpDown, X } from "lucide-react";
+import { ArrowUpRight, ArrowDownRight, ArrowRight, ChevronDown, Plus, Trash2, ChevronsUpDown, X, Pencil } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
@@ -126,6 +126,17 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
     else fetchResults();
   };
 
+  const renameTest = async (oldName: string, newName: string) => {
+    if (!newName || newName === oldName) return;
+    const { error } = await supabase
+      .from("blood_results")
+      .update({ test_name: newName })
+      .eq("patient_id", patientId)
+      .eq("test_name", oldName);
+    if (error) toast.error(error.message);
+    else { toast.success(`Renamed "${oldName}" → "${newName}"`); fetchResults(); }
+  };
+
   const getTrend = (first: number | null, latest: number | null) => {
     if (first === null || latest === null) return { icon: <ArrowRight className="h-4 w-4" />, color: "text-muted-foreground" };
     if (latest > first) return { icon: <ArrowUpRight className="h-4 w-4" />, color: "text-destructive" };
@@ -225,7 +236,10 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
               <Card>
                 <CollapsibleTrigger asChild>
                   <CardContent className="flex cursor-pointer items-center justify-between p-4">
-                    <span className="font-medium">{g.test_name}</span>
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium">{g.test_name}</span>
+                      <RenameTestButton currentName={g.test_name} allTestNames={allTestNames} onRename={renameTest} />
+                    </div>
                     <div className="flex items-center gap-2">
                       <span className="text-muted-foreground">{g.first}{g.unit && ` ${g.unit}`}</span>
                       <span className={trend.color}>{trend.icon}</span>
@@ -334,5 +348,54 @@ function InlineAddResult({ testName, patientId, onAdded }: { testName: string; p
         <Plus className="h-3 w-3" />
       </Button>
     </div>
+  );
+}
+
+function RenameTestButton({ currentName, allTestNames, onRename }: { currentName: string; allTestNames: string[]; onRename: (oldName: string, newName: string) => Promise<void> }) {
+  const [renameOpen, setRenameOpen] = useState(false);
+  const [search, setSearch] = useState("");
+
+  return (
+    <Popover open={renameOpen} onOpenChange={setRenameOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-6 w-6"
+          onClick={(e) => { e.stopPropagation(); setRenameOpen(true); }}
+        >
+          <Pencil className="h-3 w-3 text-muted-foreground" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-56 p-0" align="start" onClick={(e) => e.stopPropagation()}>
+        <Command>
+          <CommandInput placeholder="Rename to..." value={search} onValueChange={setSearch} />
+          <CommandList>
+            <CommandEmpty>
+              {search && (
+                <button
+                  type="button"
+                  className="w-full px-3 py-2 text-sm text-left hover:bg-secondary/50"
+                  onClick={() => { onRename(currentName, search); setRenameOpen(false); setSearch(""); }}
+                >
+                  Use "{search}"
+                </button>
+              )}
+            </CommandEmpty>
+            <CommandGroup>
+              {allTestNames.filter((n) => n !== currentName).map((name) => (
+                <CommandItem
+                  key={name}
+                  value={name}
+                  onSelect={(v) => { onRename(currentName, v); setRenameOpen(false); setSearch(""); }}
+                >
+                  {name}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
   );
 }
