@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { ArrowUpRight, ArrowDownRight, ArrowRight, ChevronDown, Plus } from "lucide-react";
+import { ArrowUpRight, ArrowDownRight, ArrowRight, ChevronDown, Plus, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import type { Tables } from "@/integrations/supabase/types";
@@ -18,7 +18,7 @@ interface GroupedResult {
   unit: string | null;
   first: number | null;
   latest: number | null;
-  history: { value: number | null; date: string }[];
+  history: { id: string; value: number | null; date: string }[];
 }
 
 export default function BloodResultsTab({ patientId }: { patientId: string }) {
@@ -53,6 +53,7 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
             map[r.test_name].latest = r.result_value;
           }
           map[r.test_name].history.push({
+            id: r.id,
             value: r.result_value,
             date: r.collected_at,
           });
@@ -81,6 +82,12 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
       setTestName(""); setResultValue(""); setUnit(""); setCollectedAt("");
       fetchResults();
     }
+  };
+
+  const deleteResult = async (id: string) => {
+    const { error } = await supabase.from("blood_results").delete().eq("id", id);
+    if (error) toast.error(error.message);
+    else fetchResults();
   };
 
   const getTrend = (first: number | null, latest: number | null) => {
@@ -152,13 +159,19 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
                         <tr className="text-muted-foreground">
                           <th className="text-left font-medium pb-1">Date</th>
                           <th className="text-right font-medium pb-1">Value</th>
+                          <th className="w-8"></th>
                         </tr>
                       </thead>
                       <tbody>
-                        {g.history.map((h, i) => (
-                          <tr key={i} className="border-t border-border/50">
+                        {g.history.map((h) => (
+                          <tr key={h.id} className="border-t border-border/50">
                             <td className="py-1">{format(new Date(h.date), "MMM d, yyyy")}</td>
                             <td className="text-right py-1">{h.value}{g.unit && ` ${g.unit}`}</td>
+                            <td className="py-1 text-right">
+                              <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => deleteResult(h.id)}>
+                                <Trash2 className="h-3 w-3 text-muted-foreground" />
+                              </Button>
+                            </td>
                           </tr>
                         ))}
                       </tbody>
