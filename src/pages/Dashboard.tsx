@@ -150,7 +150,7 @@ export default function Dashboard() {
                       <TableRow>
                         <TableHead>Name</TableHead>
                         <TableHead>Surname</TableHead>
-                        <TableHead>ID (MRN)</TableHead>
+                         <TableHead>ID</TableHead>
                         <TableHead>Ward</TableHead>
                       </TableRow>
                     </TableHeader>
@@ -245,7 +245,7 @@ export default function Dashboard() {
                       <TableRow>
                         <TableHead>Name</TableHead>
                         <TableHead>Surname</TableHead>
-                        <TableHead>ID (MRN)</TableHead>
+                        <TableHead>ID</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>

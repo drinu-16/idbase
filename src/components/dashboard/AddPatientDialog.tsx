@@ -70,7 +70,7 @@ export default function AddPatientDialog({ teamId, onAdded }: Props) {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label>ID (MRN)</Label>
+              <Label>ID</Label>
               <Input value={mrn} onChange={(e) => setMrn(e.target.value)} />
             </div>
             <div className="space-y-1">
