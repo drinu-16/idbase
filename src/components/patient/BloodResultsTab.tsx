@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -6,10 +6,22 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { ArrowUpRight, ArrowDownRight, ArrowRight, ChevronDown, Plus, Trash2 } from "lucide-react";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { ArrowUpRight, ArrowDownRight, ArrowRight, ChevronDown, Plus, Trash2, ChevronsUpDown } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import type { Tables } from "@/integrations/supabase/types";
+
+const COMMON_TESTS = [
+  "WBC", "Hb", "Plt", "Neutrophils", "Lymphocytes", "CRP", "ESR", "PCT",
+  "Na", "K", "Urea", "Creatinine", "eGFR", "Albumin", "ALP", "ALT", "AST",
+  "GGT", "Bilirubin", "LDH", "Calcium", "Phosphate", "Magnesium",
+  "HbA1c", "Glucose", "Lactate", "Troponin", "BNP", "D-dimer", "Fibrinogen",
+  "INR", "PT", "APTT", "Ferritin", "Iron", "TIBC", "Transferrin",
+  "TSH", "Free T4", "Free T3", "Vitamin D", "Vitamin B12", "Folate",
+  "Amylase", "Lipase", "CK", "Cortisol", "Procalcitonin",
+];
 
 type BloodResult = Tables<"blood_results">;
 
@@ -28,9 +40,16 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
   // Add dialog state
   const [open, setOpen] = useState(false);
   const [testName, setTestName] = useState("");
+  const [testComboOpen, setTestComboOpen] = useState(false);
   const [resultValue, setResultValue] = useState("");
-  const [unit, setUnit] = useState("");
-  const [collectedAt, setCollectedAt] = useState("");
+  const [collectedAt, setCollectedAt] = useState(format(new Date(), "yyyy-MM-dd"));
+
+  // Build unique test names from existing data + common tests
+  const allTestNames = useMemo(() => {
+    const existing = grouped.map((g) => g.test_name);
+    const combined = new Set([...COMMON_TESTS, ...existing]);
+    return Array.from(combined).sort();
+  }, [grouped]);
 
   const fetchResults = () => {
     supabase
@@ -71,15 +90,15 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
       patient_id: patientId,
       test_name: testName,
       result_value: resultValue ? parseFloat(resultValue) : null,
-      unit: unit || null,
-      collected_at: collectedAt || new Date().toISOString(),
+      unit: null,
+      collected_at: collectedAt || format(new Date(), "yyyy-MM-dd"),
     });
     if (error) {
       toast.error(error.message);
     } else {
       toast.success("Result added");
       setOpen(false);
-      setTestName(""); setResultValue(""); setUnit(""); setCollectedAt("");
+      setTestName(""); setResultValue(""); setCollectedAt(format(new Date(), "yyyy-MM-dd"));
       fetchResults();
     }
   };
@@ -112,21 +131,49 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
           <form onSubmit={handleAdd} className="space-y-4">
             <div className="space-y-1">
               <Label>Test Name *</Label>
-              <Input value={testName} onChange={(e) => setTestName(e.target.value)} required placeholder="e.g. HbA1c, CRP, WBC" />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label>Value</Label>
-                <Input type="number" step="any" value={resultValue} onChange={(e) => setResultValue(e.target.value)} />
-              </div>
-              <div className="space-y-1">
-                <Label>Unit</Label>
-                <Input value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="e.g. mmol/L" />
-              </div>
+              <Popover open={testComboOpen} onOpenChange={setTestComboOpen}>
+                <PopoverTrigger asChild>
+                  <Button variant="outline" role="combobox" className="w-full justify-between font-normal">
+                    {testName || "Select or type a test..."}
+                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-full p-0" align="start">
+                  <Command>
+                    <CommandInput placeholder="Search tests..." onValueChange={(v) => setTestName(v)} />
+                    <CommandList>
+                      <CommandEmpty>
+                        <button
+                          type="button"
+                          className="w-full px-3 py-2 text-sm text-left hover:bg-secondary/50"
+                          onClick={() => { setTestComboOpen(false); }}
+                        >
+                          Use "{testName}"
+                        </button>
+                      </CommandEmpty>
+                      <CommandGroup>
+                        {allTestNames.map((name) => (
+                          <CommandItem
+                            key={name}
+                            value={name}
+                            onSelect={(v) => { setTestName(v); setTestComboOpen(false); }}
+                          >
+                            {name}
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
             </div>
             <div className="space-y-1">
-              <Label>Collected Date</Label>
-              <Input type="datetime-local" value={collectedAt} onChange={(e) => setCollectedAt(e.target.value)} />
+              <Label>Value</Label>
+              <Input type="number" step="any" value={resultValue} onChange={(e) => setResultValue(e.target.value)} />
+            </div>
+            <div className="space-y-1">
+              <Label>Date</Label>
+              <Input type="date" value={collectedAt} onChange={(e) => setCollectedAt(e.target.value)} />
             </div>
             <Button type="submit" className="w-full">Add Result</Button>
           </form>
