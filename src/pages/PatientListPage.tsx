@@ -4,11 +4,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useTeams } from "@/hooks/useTeams";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ArrowLeft, Users } from "lucide-react";
+import { ArrowLeft, Users, ArrowUpDown, ChevronUp, ChevronDown } from "lucide-react";
 import type { Tables } from "@/integrations/supabase/types";
 import AddPatientDialog from "@/components/dashboard/AddPatientDialog";
 import EditPatientDialog from "@/components/dashboard/EditPatientDialog";
@@ -16,13 +16,27 @@ import { useUserRole } from "@/hooks/useUserRole";
 
 type Patient = Tables<"patients">;
 
+const COLUMNS = [
+  { key: "name", label: "Name" },
+  { key: "surname", label: "Surname" },
+  { key: "id", label: "ID" },
+  { key: "ward", label: "Ward" },
+  { key: "bed", label: "Bed" },
+  { key: "diagnosis", label: "Diagnosis" },
+  { key: "dob", label: "DOB" },
+  { key: "admitted", label: "Admitted" },
+  { key: "los", label: "LOS" },
+];
+
 export default function PatientListPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { teams, selectedTeam, selectedTeamId, setSelectedTeamId, loading: teamsLoading } = useTeams();
+  const { teams, selectedTeamId, setSelectedTeamId, loading: teamsLoading } = useTeams();
   const { permissions } = useUserRole();
   const [patients, setPatients] = useState<Patient[]>([]);
   const [loading, setLoading] = useState(true);
+  const [sortKey, setSortKey] = useState("name");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
 
   const fetchPatients = async () => {
     if (!selectedTeamId) return;
@@ -40,9 +54,48 @@ export default function PatientListPage() {
     if (selectedTeamId) fetchPatients();
   }, [selectedTeamId]);
 
-  const activePatients = patients.filter((p) => !p.discharged_at);
-  const inpatients = activePatients.filter((p) => p.ward && p.ward.trim() !== "");
-  const outpatients = activePatients.filter((p) => !p.ward || p.ward.trim() === "");
+  const inpatients = patients
+    .filter((p) => !p.discharged_at)
+    .filter((p) => p.ward && p.ward.trim() !== "");
+
+  const toggleSort = (key: string) => {
+    if (sortKey === key) {
+      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    } else {
+      setSortKey(key);
+      setSortDir("asc");
+    }
+  };
+
+  const getLOS = (p: Patient) => {
+    if (!p.date_of_admission) return null;
+    return Math.floor((Date.now() - new Date(p.date_of_admission).getTime()) / (1000 * 60 * 60 * 24));
+  };
+
+  const sortedPatients = [...inpatients].sort((a, b) => {
+    const dir = sortDir === "asc" ? 1 : -1;
+    let av: any, bv: any;
+    switch (sortKey) {
+      case "name": av = a.name?.toLowerCase() || ""; bv = b.name?.toLowerCase() || ""; break;
+      case "surname": av = a.surname?.toLowerCase() || ""; bv = b.surname?.toLowerCase() || ""; break;
+      case "id": av = a.medical_record_number?.toLowerCase() || ""; bv = b.medical_record_number?.toLowerCase() || ""; break;
+      case "ward": av = a.ward?.toLowerCase() || ""; bv = b.ward?.toLowerCase() || ""; break;
+      case "bed": av = a.bed?.toLowerCase() || ""; bv = b.bed?.toLowerCase() || ""; break;
+      case "diagnosis": av = a.diagnosis?.toLowerCase() || ""; bv = b.diagnosis?.toLowerCase() || ""; break;
+      case "dob": av = a.date_of_birth || ""; bv = b.date_of_birth || ""; break;
+      case "admitted": av = a.date_of_admission || ""; bv = b.date_of_admission || ""; break;
+      case "los": av = getLOS(a) ?? -1; bv = getLOS(b) ?? -1; break;
+      default: av = a.name?.toLowerCase() || ""; bv = b.name?.toLowerCase() || "";
+    }
+    if (av < bv) return -1 * dir;
+    if (av > bv) return 1 * dir;
+    return 0;
+  });
+
+  const SortIcon = ({ col }: { col: string }) => {
+    if (sortKey !== col) return <ArrowUpDown className="inline ml-1 h-3 w-3 opacity-40" />;
+    return sortDir === "asc" ? <ChevronUp className="inline ml-1 h-3 w-3" /> : <ChevronDown className="inline ml-1 h-3 w-3" />;
+  };
 
   if (teamsLoading) {
     return <div className="flex min-h-screen items-center justify-center text-muted-foreground">Loading...</div>;
@@ -58,6 +111,7 @@ export default function PatientListPage() {
             </Button>
             <Users className="h-5 w-5 text-primary" />
             <h1 className="text-xl font-bold tracking-tight">Patient List</h1>
+            <Badge variant="secondary">{inpatients.length}</Badge>
           </div>
           <div className="flex items-center gap-2">
             <Select value={selectedTeamId || ""} onValueChange={setSelectedTeamId}>
@@ -77,54 +131,54 @@ export default function PatientListPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl p-4 space-y-6">
+      <main className="mx-auto max-w-6xl p-4">
         {loading ? (
           <div className="text-center text-muted-foreground py-12">Loading...</div>
         ) : (
-          <>
-            <Card>
-              <CardContent className={inpatients.length === 0 ? "py-8" : "p-0"}>
-                {inpatients.length === 0 ? (
-                  <p className="text-sm text-muted-foreground text-center">No inpatients.</p>
-                ) : (
-                  <div className="overflow-x-auto">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Name</TableHead>
-                          <TableHead>Surname</TableHead>
-                          <TableHead>ID</TableHead>
-                          <TableHead>Ward</TableHead>
-                          <TableHead>Bed</TableHead>
-                          <TableHead>Diagnosis</TableHead>
-                          <TableHead>DOB</TableHead>
-                          <TableHead>Admitted</TableHead>
-                          <TableHead></TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {inpatients.map((p) => (
-                          <TableRow key={p.id} className="cursor-pointer hover:bg-secondary/50" onClick={() => navigate(`/patient/${p.id}`)}>
-                            <TableCell className="font-medium">{p.name}</TableCell>
-                            <TableCell>{p.surname || "—"}</TableCell>
-                            <TableCell className="text-muted-foreground">{p.medical_record_number || "—"}</TableCell>
-                            <TableCell><Badge variant="outline">{p.ward}</Badge></TableCell>
-                            <TableCell>{p.bed || "—"}</TableCell>
-                            <TableCell>{p.diagnosis || "—"}</TableCell>
-                            <TableCell className="text-muted-foreground">{p.date_of_birth || "—"}</TableCell>
-                            <TableCell className="text-muted-foreground">{p.date_of_admission || "—"}</TableCell>
-                            <TableCell onClick={(e) => e.stopPropagation()}>
-                              {permissions.canWrite && <EditPatientDialog patient={p} onUpdated={fetchPatients} />}
-                            </TableCell>
-                          </TableRow>
+          <Card>
+            <CardContent className={inpatients.length === 0 ? "py-8" : "p-0"}>
+              {inpatients.length === 0 ? (
+                <p className="text-sm text-muted-foreground text-center">No inpatients.</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        {COLUMNS.map((col) => (
+                          <TableHead
+                            key={col.key}
+                            className="cursor-pointer select-none hover:text-foreground"
+                            onClick={() => toggleSort(col.key)}
+                          >
+                            {col.label}<SortIcon col={col.key} />
+                          </TableHead>
                         ))}
-                      </TableBody>
-                    </Table>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </>
+                        <TableHead></TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {sortedPatients.map((p) => (
+                        <TableRow key={p.id} className="cursor-pointer hover:bg-secondary/50" onClick={() => navigate(`/patient/${p.id}`)}>
+                          <TableCell className="font-medium">{p.name}</TableCell>
+                          <TableCell>{p.surname || "—"}</TableCell>
+                          <TableCell className="text-muted-foreground">{p.medical_record_number || "—"}</TableCell>
+                          <TableCell><Badge variant="outline">{p.ward}</Badge></TableCell>
+                          <TableCell>{p.bed || "—"}</TableCell>
+                          <TableCell>{p.diagnosis || "—"}</TableCell>
+                          <TableCell className="text-muted-foreground">{p.date_of_birth || "—"}</TableCell>
+                          <TableCell className="text-muted-foreground">{p.date_of_admission || "—"}</TableCell>
+                          <TableCell>{getLOS(p) != null ? `${getLOS(p)}d` : "—"}</TableCell>
+                          <TableCell onClick={(e) => e.stopPropagation()}>
+                            {permissions.canWrite && <EditPatientDialog patient={p} onUpdated={fetchPatients} />}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
         )}
       </main>
     </div>
