@@ -49,6 +49,14 @@ export default function PatientDetail() {
             {(patient as any).bed && (
               <span className="text-muted-foreground">Bed: {(patient as any).bed}</span>
             )}
+            {patient.age != null && (
+              <span className="text-muted-foreground">Age: {patient.age}</span>
+            )}
+            {patient.date_of_admission && (
+              <span className="text-muted-foreground">
+                LOS: {Math.max(0, Math.floor((Date.now() - new Date(patient.date_of_admission).getTime()) / 86400000))}d
+              </span>
+            )}
           </div>
         </div>
       </header>
