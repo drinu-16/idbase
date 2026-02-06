@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { ArrowUpRight, ArrowDownRight, ArrowRight, ChevronDown, Plus, Trash2, ChevronsUpDown, X, Pencil } from "lucide-react";
+import { ArrowUpRight, ArrowDownRight, ArrowRight, ChevronDown, Plus, Trash2, ChevronsUpDown, X, Pencil, Search, Check } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
@@ -37,6 +37,11 @@ interface GroupedResult {
 export default function BloodResultsTab({ patientId }: { patientId: string }) {
   const [grouped, setGrouped] = useState<GroupedResult[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // Filter state
+  const [filterSearch, setFilterSearch] = useState("");
+  const [selectedFilters, setSelectedFilters] = useState<Set<string>>(new Set());
+  const [filterPopoverOpen, setFilterPopoverOpen] = useState(false);
 
   // Add dialog state
   const [open, setOpen] = useState(false);
@@ -144,16 +149,88 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
     return { icon: <ArrowRight className="h-4 w-4" />, color: "text-muted-foreground" };
   };
 
+  // Available test names from actual results (for filter dropdown)
+  const availableTestNames = useMemo(() => grouped.map((g) => g.test_name).sort(), [grouped]);
+
+  // Filtered groups
+  const filteredGrouped = useMemo(() => {
+    if (selectedFilters.size === 0 && !filterSearch) return grouped;
+    return grouped.filter((g) => {
+      if (selectedFilters.size > 0 && !selectedFilters.has(g.test_name)) return false;
+      if (filterSearch && !g.test_name.toLowerCase().includes(filterSearch.toLowerCase())) return false;
+      return true;
+    });
+  }, [grouped, selectedFilters, filterSearch]);
+
+  const toggleFilter = (name: string) => {
+    setSelectedFilters((prev) => {
+      const next = new Set(prev);
+      if (next.has(name)) next.delete(name);
+      else next.add(name);
+      return next;
+    });
+  };
+
   if (loading) return <p className="text-muted-foreground">Loading results...</p>;
 
   return (
     <div className="space-y-3">
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogTrigger asChild>
-          <Button size="sm" variant="outline">
-            <Plus className="mr-1 h-4 w-4" /> Add
-          </Button>
-        </DialogTrigger>
+      {/* Filter bar */}
+      <div className="flex items-center gap-2">
+        <div className="relative flex-1">
+          <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            placeholder="Search investigations..."
+            value={filterSearch}
+            onChange={(e) => setFilterSearch(e.target.value)}
+            className="pl-9 h-9"
+          />
+        </div>
+        <Popover open={filterPopoverOpen} onOpenChange={setFilterPopoverOpen}>
+          <PopoverTrigger asChild>
+            <Button variant="outline" size="sm" className="h-9 shrink-0">
+              <ChevronsUpDown className="mr-1 h-4 w-4" />
+              Filter{selectedFilters.size > 0 && ` (${selectedFilters.size})`}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-56 p-0 bg-popover border border-border shadow-md z-50" align="end">
+            <Command>
+              <CommandInput placeholder="Find test..." />
+              <CommandList>
+                <CommandEmpty>No tests found.</CommandEmpty>
+                <CommandGroup>
+                  {availableTestNames.map((name) => (
+                    <CommandItem
+                      key={name}
+                      value={name}
+                      onSelect={() => toggleFilter(name)}
+                      className="flex items-center gap-2"
+                    >
+                      <div className={`flex h-4 w-4 items-center justify-center rounded border ${selectedFilters.has(name) ? "bg-primary border-primary" : "border-muted-foreground/30"}`}>
+                        {selectedFilters.has(name) && <Check className="h-3 w-3 text-primary-foreground" />}
+                      </div>
+                      <span>{name}</span>
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              </CommandList>
+            </Command>
+            {selectedFilters.size > 0 && (
+              <div className="border-t border-border p-1">
+                <Button variant="ghost" size="sm" className="w-full text-xs" onClick={() => setSelectedFilters(new Set())}>
+                  Clear filters
+                </Button>
+              </div>
+            )}
+          </PopoverContent>
+        </Popover>
+
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogTrigger asChild>
+            <Button size="sm" variant="outline" className="h-9 shrink-0">
+              <Plus className="mr-1 h-4 w-4" /> Add
+            </Button>
+          </DialogTrigger>
         <DialogContent>
           <DialogHeader><DialogTitle>Add Investigation Result</DialogTitle></DialogHeader>
           <form onSubmit={handleAdd} className="space-y-4">
@@ -217,12 +294,13 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
             <Button type="submit" className="w-full">Add Result</Button>
           </form>
         </DialogContent>
-      </Dialog>
+        </Dialog>
+      </div>
 
-      {grouped.length === 0 ? (
-        <p className="text-muted-foreground">No investigation results yet.</p>
+      {filteredGrouped.length === 0 ? (
+        <p className="text-muted-foreground">{grouped.length === 0 ? "No investigation results yet." : "No matching investigations."}</p>
       ) : (
-        grouped.map((g) => {
+        filteredGrouped.map((g) => {
           const trend = getTrend(g.first, g.latest);
           const chartData = g.history
             .filter((h) => h.value !== null)
