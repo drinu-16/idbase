@@ -356,19 +356,25 @@ export type Database = {
         Row: {
           created_at: string
           created_by: string | null
+          google_sheet_url: string | null
           id: string
+          last_sync_at: string | null
           name: string
         }
         Insert: {
           created_at?: string
           created_by?: string | null
+          google_sheet_url?: string | null
           id?: string
+          last_sync_at?: string | null
           name: string
         }
         Update: {
           created_at?: string
           created_by?: string | null
+          google_sheet_url?: string | null
           id?: string
+          last_sync_at?: string | null
           name?: string
         }
         Relationships: []
