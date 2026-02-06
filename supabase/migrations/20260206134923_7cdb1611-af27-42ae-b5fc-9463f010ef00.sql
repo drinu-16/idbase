@@ -1,0 +1,4 @@
+
+ALTER TABLE public.teams
+  ADD COLUMN google_sheet_url TEXT DEFAULT NULL,
+  ADD COLUMN last_sync_at TIMESTAMP WITH TIME ZONE DEFAULT NULL;
