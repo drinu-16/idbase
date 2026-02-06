@@ -8,12 +8,13 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { ArrowUpRight, ArrowDownRight, ArrowRight, ChevronDown, Plus, Trash2, ChevronsUpDown } from "lucide-react";
+import { ArrowUpRight, ArrowDownRight, ArrowRight, ChevronDown, Plus, Trash2, ChevronsUpDown, X } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
+import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 import type { Tables } from "@/integrations/supabase/types";
 
-const COMMON_TESTS = [
+const DEFAULT_COMMON_TESTS = [
   "WBC", "Hb", "Plt", "Neutrophils", "Lymphocytes", "CRP", "ESR", "PCT",
   "Na", "K", "Urea", "Creatinine", "eGFR", "Albumin", "ALP", "ALT", "AST",
   "GGT", "Bilirubin", "LDH", "Calcium", "Phosphate", "Magnesium",
@@ -44,12 +45,28 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
   const [resultValue, setResultValue] = useState("");
   const [collectedAt, setCollectedAt] = useState(format(new Date(), "yyyy-MM-dd"));
 
-  // Build unique test names from existing data + common tests
+  // Track removed dropdown items (persisted in localStorage per patient)
+  const storageKey = `hidden-tests-${patientId}`;
+  const [hiddenTests, setHiddenTests] = useState<Set<string>>(() => {
+    try {
+      const saved = localStorage.getItem(storageKey);
+      return saved ? new Set(JSON.parse(saved)) : new Set();
+    } catch { return new Set(); }
+  });
+
+  const removeFromDropdown = (name: string) => {
+    const next = new Set(hiddenTests);
+    next.add(name);
+    setHiddenTests(next);
+    localStorage.setItem(storageKey, JSON.stringify(Array.from(next)));
+  };
+
+  // Build unique test names from existing data + common tests, minus hidden
   const allTestNames = useMemo(() => {
     const existing = grouped.map((g) => g.test_name);
-    const combined = new Set([...COMMON_TESTS, ...existing]);
-    return Array.from(combined).sort();
-  }, [grouped]);
+    const combined = new Set([...DEFAULT_COMMON_TESTS, ...existing]);
+    return Array.from(combined).filter((n) => !hiddenTests.has(n)).sort();
+  }, [grouped, hiddenTests]);
 
   const fetchResults = () => {
     supabase
@@ -157,8 +174,19 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
                             key={name}
                             value={name}
                             onSelect={(v) => { setTestName(v); setTestComboOpen(false); }}
+                            className="flex items-center justify-between"
                           >
-                            {name}
+                            <span>{name}</span>
+                            <button
+                              type="button"
+                              className="ml-2 rounded p-0.5 hover:bg-destructive/10"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                removeFromDropdown(name);
+                              }}
+                            >
+                              <X className="h-3 w-3 text-muted-foreground hover:text-destructive" />
+                            </button>
                           </CommandItem>
                         ))}
                       </CommandGroup>
@@ -185,6 +213,13 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
       ) : (
         grouped.map((g) => {
           const trend = getTrend(g.first, g.latest);
+          const chartData = g.history
+            .filter((h) => h.value !== null)
+            .map((h) => ({
+              date: format(new Date(h.date), "MMM d"),
+              value: h.value,
+            }));
+
           return (
             <Collapsible key={g.test_name}>
               <Card>
@@ -223,6 +258,39 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
                         ))}
                       </tbody>
                     </table>
+
+                    {chartData.length >= 2 && (
+                      <div className="mt-4 border-t border-border/50 pt-3">
+                        <ResponsiveContainer width="100%" height={120}>
+                          <LineChart data={chartData}>
+                            <XAxis
+                              dataKey="date"
+                              tick={{ fontSize: 10 }}
+                              tickLine={false}
+                              axisLine={false}
+                            />
+                            <YAxis
+                              tick={{ fontSize: 10 }}
+                              tickLine={false}
+                              axisLine={false}
+                              width={40}
+                              domain={["auto", "auto"]}
+                            />
+                            <Tooltip
+                              contentStyle={{ fontSize: 12, borderRadius: 8, border: "1px solid hsl(var(--border))" }}
+                            />
+                            <Line
+                              type="monotone"
+                              dataKey="value"
+                              stroke="hsl(var(--primary))"
+                              strokeWidth={1.5}
+                              dot={{ r: 2.5, fill: "hsl(var(--primary))" }}
+                              activeDot={{ r: 4 }}
+                            />
+                          </LineChart>
+                        </ResponsiveContainer>
+                      </div>
+                    )}
                   </div>
                 </CollapsibleContent>
               </Card>
