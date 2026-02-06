@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Cross, LogOut, Users, ClipboardList, Stethoscope, CalendarCheck, Archive, Home } from "lucide-react";
+import { Cross, LogOut, Users, ClipboardList, Stethoscope, CalendarCheck, Archive, Home, ArrowUpDown, ChevronUp, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 import type { Tables } from "@/integrations/supabase/types";
 import AddPatientDialog from "@/components/dashboard/AddPatientDialog";
@@ -30,6 +30,58 @@ export default function Dashboard() {
   const [tasks, setTasks] = useState<(Task & { patient_name?: string })[]>([]);
   const [consults, setConsults] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [sortKey, setSortKey] = useState<string>("name");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
+
+  const toggleSort = (key: string) => {
+    if (sortKey === key) {
+      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    } else {
+      setSortKey(key);
+      setSortDir("asc");
+    }
+  };
+
+  const getLOS = (p: Patient) => {
+    if (!p.date_of_admission) return null;
+    const diff = Date.now() - new Date(p.date_of_admission).getTime();
+    return Math.floor(diff / (1000 * 60 * 60 * 24));
+  };
+
+  const getAge = (p: Patient) => {
+    if (p.age != null) return p.age;
+    if (!p.date_of_birth) return null;
+    const diff = Date.now() - new Date(p.date_of_birth).getTime();
+    return Math.floor(diff / (1000 * 60 * 60 * 24 * 365.25));
+  };
+
+  const sortPatients = (list: Patient[]) => {
+    const sorted = [...list];
+    const dir = sortDir === "asc" ? 1 : -1;
+    sorted.sort((a, b) => {
+      let av: any, bv: any;
+      switch (sortKey) {
+        case "name": av = a.name?.toLowerCase() || ""; bv = b.name?.toLowerCase() || ""; break;
+        case "surname": av = a.surname?.toLowerCase() || ""; bv = b.surname?.toLowerCase() || ""; break;
+        case "id": av = a.medical_record_number?.toLowerCase() || ""; bv = b.medical_record_number?.toLowerCase() || ""; break;
+        case "ward": av = a.ward?.toLowerCase() || ""; bv = b.ward?.toLowerCase() || ""; break;
+        case "bed": av = a.bed?.toLowerCase() || ""; bv = b.bed?.toLowerCase() || ""; break;
+        case "diagnosis": av = a.diagnosis?.toLowerCase() || ""; bv = b.diagnosis?.toLowerCase() || ""; break;
+        case "age": av = getAge(a) ?? 999; bv = getAge(b) ?? 999; break;
+        case "los": av = getLOS(a) ?? -1; bv = getLOS(b) ?? -1; break;
+        default: av = a.name?.toLowerCase() || ""; bv = b.name?.toLowerCase() || "";
+      }
+      if (av < bv) return -1 * dir;
+      if (av > bv) return 1 * dir;
+      return 0;
+    });
+    return sorted;
+  };
+
+  const SortIcon = ({ col }: { col: string }) => {
+    if (sortKey !== col) return <ArrowUpDown className="inline ml-1 h-3 w-3 opacity-40" />;
+    return sortDir === "asc" ? <ChevronUp className="inline ml-1 h-3 w-3" /> : <ChevronDown className="inline ml-1 h-3 w-3" />;
+  };
 
   const fetchDashboardData = async () => {
     if (!selectedTeamId) return;
@@ -149,6 +201,7 @@ export default function Dashboard() {
               icon={<Users className="h-5 w-5 text-primary" />}
               title="Patients"
               count={inpatients.length}
+              onTitleClick={() => navigate("/patients")}
               action={selectedTeamId && permissions.canWrite ? <AddPatientDialog teamId={selectedTeamId} onAdded={fetchDashboardData} /> : undefined}
             >
               {inpatients.length === 0 ? (
@@ -158,14 +211,28 @@ export default function Dashboard() {
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>Name</TableHead>
-                        <TableHead>Surname</TableHead>
-                         <TableHead>ID</TableHead>
-                        <TableHead>Ward</TableHead>
+                        {[
+                          { key: "name", label: "Name" },
+                          { key: "surname", label: "Surname" },
+                          { key: "id", label: "ID" },
+                          { key: "ward", label: "Ward" },
+                          { key: "bed", label: "Bed" },
+                          { key: "diagnosis", label: "Diagnosis" },
+                          { key: "age", label: "Age" },
+                          { key: "los", label: "LOS" },
+                        ].map((col) => (
+                          <TableHead
+                            key={col.key}
+                            className="cursor-pointer select-none hover:text-foreground"
+                            onClick={() => toggleSort(col.key)}
+                          >
+                            {col.label}<SortIcon col={col.key} />
+                          </TableHead>
+                        ))}
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {inpatients.map((p) => (
+                      {sortPatients(inpatients).map((p) => (
                         <TableRow
                           key={p.id}
                           className="cursor-pointer hover:bg-secondary/50"
@@ -174,9 +241,11 @@ export default function Dashboard() {
                           <TableCell className="font-medium">{p.name}</TableCell>
                           <TableCell>{p.surname || "—"}</TableCell>
                           <TableCell className="text-muted-foreground">{p.medical_record_number || "—"}</TableCell>
-                          <TableCell>
-                            <Badge variant="outline">{p.ward}</Badge>
-                          </TableCell>
+                          <TableCell><Badge variant="outline">{p.ward}</Badge></TableCell>
+                          <TableCell>{p.bed || "—"}</TableCell>
+                          <TableCell>{p.diagnosis || "—"}</TableCell>
+                          <TableCell>{getAge(p) != null ? getAge(p) : "—"}</TableCell>
+                          <TableCell>{getLOS(p) != null ? `${getLOS(p)}d` : "—"}</TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
@@ -304,12 +373,14 @@ function DashboardSection({
   title,
   count,
   action,
+  onTitleClick,
   children,
 }: {
   icon: React.ReactNode;
   title: string;
   count: number;
   action?: React.ReactNode;
+  onTitleClick?: () => void;
   children: React.ReactNode;
 }) {
   return (
@@ -317,7 +388,12 @@ function DashboardSection({
       <CardHeader className="flex flex-row items-center justify-between pb-2">
         <div className="flex items-center gap-2">
           {icon}
-          <CardTitle className="text-lg">{title}</CardTitle>
+          <CardTitle
+            className={`text-lg ${onTitleClick ? "cursor-pointer hover:underline" : ""}`}
+            onClick={onTitleClick}
+          >
+            {title}
+          </CardTitle>
           <Badge variant="secondary" className="ml-1">{count}</Badge>
         </div>
         {action}
