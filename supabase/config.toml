@@ -1,1 +1,4 @@
 project_id = "gbltpwcinodzerqgeorx"
+
+[functions.change-role]
+verify_jwt = false
