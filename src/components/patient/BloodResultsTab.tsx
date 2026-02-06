@@ -259,34 +259,16 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
                       </tbody>
                     </table>
 
+                    <InlineAddResult testName={g.test_name} patientId={patientId} onAdded={fetchResults} />
+
                     {chartData.length >= 2 && (
                       <div className="mt-4 border-t border-border/50 pt-3">
                         <ResponsiveContainer width="100%" height={120}>
                           <LineChart data={chartData}>
-                            <XAxis
-                              dataKey="date"
-                              tick={{ fontSize: 10 }}
-                              tickLine={false}
-                              axisLine={false}
-                            />
-                            <YAxis
-                              tick={{ fontSize: 10 }}
-                              tickLine={false}
-                              axisLine={false}
-                              width={40}
-                              domain={["auto", "auto"]}
-                            />
-                            <Tooltip
-                              contentStyle={{ fontSize: 12, borderRadius: 8, border: "1px solid hsl(var(--border))" }}
-                            />
-                            <Line
-                              type="monotone"
-                              dataKey="value"
-                              stroke="hsl(var(--primary))"
-                              strokeWidth={1.5}
-                              dot={{ r: 2.5, fill: "hsl(var(--primary))" }}
-                              activeDot={{ r: 4 }}
-                            />
+                            <XAxis dataKey="date" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} />
+                            <YAxis tick={{ fontSize: 10 }} tickLine={false} axisLine={false} width={40} domain={["auto", "auto"]} />
+                            <Tooltip contentStyle={{ fontSize: 12, borderRadius: 8, border: "1px solid hsl(var(--border))" }} />
+                            <Line type="monotone" dataKey="value" stroke="hsl(var(--primary))" strokeWidth={1.5} dot={{ r: 2.5, fill: "hsl(var(--primary))" }} activeDot={{ r: 4 }} />
                           </LineChart>
                         </ResponsiveContainer>
                       </div>
@@ -298,6 +280,59 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
           );
         })
       )}
+    </div>
+  );
+}
+
+function InlineAddResult({ testName, patientId, onAdded }: { testName: string; patientId: string; onAdded: () => void }) {
+  const [value, setValue] = useState("");
+  const [date, setDate] = useState(format(new Date(), "yyyy-MM-dd"));
+  const [adding, setAdding] = useState(false);
+
+  const handleSubmit = async () => {
+    if (!value) return;
+    setAdding(true);
+    const { error } = await supabase.from("blood_results").insert({
+      patient_id: patientId,
+      test_name: testName,
+      result_value: parseFloat(value),
+      unit: null,
+      collected_at: date || format(new Date(), "yyyy-MM-dd"),
+    });
+    if (error) {
+      toast.error(error.message);
+    } else {
+      setValue("");
+      setDate(format(new Date(), "yyyy-MM-dd"));
+      onAdded();
+    }
+    setAdding(false);
+  };
+
+  return (
+    <div className="mt-2 flex items-end gap-2 border-t border-border/50 pt-2">
+      <div className="flex-1">
+        <Input
+          type="number"
+          step="any"
+          placeholder="Value"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          className="h-8 text-sm"
+          onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
+        />
+      </div>
+      <div>
+        <Input
+          type="date"
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+          className="h-8 text-sm w-36"
+        />
+      </div>
+      <Button size="sm" variant="outline" className="h-8" onClick={handleSubmit} disabled={!value || adding}>
+        <Plus className="h-3 w-3" />
+      </Button>
     </div>
   );
 }
