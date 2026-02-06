@@ -40,8 +40,9 @@ export default function PatientListPage() {
     if (selectedTeamId) fetchPatients();
   }, [selectedTeamId]);
 
-  const inpatients = patients.filter((p) => p.ward && p.ward.trim() !== "");
-  const outpatients = patients.filter((p) => !p.ward || p.ward.trim() === "");
+  const activePatients = patients.filter((p) => !p.discharged_at);
+  const inpatients = activePatients.filter((p) => p.ward && p.ward.trim() !== "");
+  const outpatients = activePatients.filter((p) => !p.ward || p.ward.trim() === "");
 
   if (teamsLoading) {
     return <div className="flex min-h-screen items-center justify-center text-muted-foreground">Loading...</div>;
