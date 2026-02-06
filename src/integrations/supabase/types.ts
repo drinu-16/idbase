@@ -14,6 +14,50 @@ export type Database = {
   }
   public: {
     Tables: {
+      admissions: {
+        Row: {
+          admitted_at: string | null
+          bed: string | null
+          created_at: string
+          diagnosis: string | null
+          discharge_type: string | null
+          discharged_at: string | null
+          id: string
+          patient_id: string
+          ward: string | null
+        }
+        Insert: {
+          admitted_at?: string | null
+          bed?: string | null
+          created_at?: string
+          diagnosis?: string | null
+          discharge_type?: string | null
+          discharged_at?: string | null
+          id?: string
+          patient_id: string
+          ward?: string | null
+        }
+        Update: {
+          admitted_at?: string | null
+          bed?: string | null
+          created_at?: string
+          diagnosis?: string | null
+          discharge_type?: string | null
+          discharged_at?: string | null
+          id?: string
+          patient_id?: string
+          ward?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admissions_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       blood_results: {
         Row: {
           collected_at: string

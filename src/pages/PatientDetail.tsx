@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import type { Tables } from "@/integrations/supabase/types";
 import BloodResultsTab from "@/components/patient/BloodResultsTab";
 import NotesTab from "@/components/patient/NotesTab";
+import AdmissionsTab from "@/components/patient/AdmissionsTab";
 import PhotosTab from "@/components/patient/PhotosTab";
 import EditPatientDialog from "@/components/dashboard/EditPatientDialog";
 import ReAdmitPatientDialog from "@/components/dashboard/ReAdmitPatientDialog";
@@ -56,10 +57,7 @@ export default function PatientDetail() {
               }
             />
             {!patient.discharged_at && (
-              <DischargePatientDialog
-                patientId={patient.id}
-                patientName={`${patient.name} ${patient.surname || ""}`.trim()}
-              />
+              <DischargePatientDialog patient={patient} />
             )}
             {patient.discharged_at && (
               <ReAdmitPatientDialog patient={patient} onReadmitted={fetchPatient} />
@@ -96,6 +94,7 @@ export default function PatientDetail() {
             <TabsTrigger value="investigations">Investigations</TabsTrigger>
             <TabsTrigger value="notes">Notes</TabsTrigger>
             <TabsTrigger value="attachments">Attachments</TabsTrigger>
+            <TabsTrigger value="admissions">Admissions</TabsTrigger>
           </TabsList>
           <TabsContent value="investigations">
             <BloodResultsTab patientId={patient.id} />
@@ -105,6 +104,9 @@ export default function PatientDetail() {
           </TabsContent>
           <TabsContent value="attachments">
             <PhotosTab patientId={patient.id} />
+          </TabsContent>
+          <TabsContent value="admissions">
+            <AdmissionsTab patientId={patient.id} />
           </TabsContent>
         </Tabs>
       </main>
