@@ -8,7 +8,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ArrowLeft, Users, ArrowUpDown, ChevronUp, ChevronDown } from "lucide-react";
+import { Users, ArrowUpDown, ChevronUp, ChevronDown } from "lucide-react";
+import AppHeader from "@/components/AppHeader";
 import type { Tables } from "@/integrations/supabase/types";
 import AddPatientDialog from "@/components/dashboard/AddPatientDialog";
 import EditPatientDialog from "@/components/dashboard/EditPatientDialog";
@@ -107,17 +108,16 @@ export default function PatientListPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-10 border-b border-border bg-card/80 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3 min-w-0">
-            <Button variant="ghost" size="icon" onClick={() => navigate("/")} className="shrink-0">
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
+      <AppHeader
+        left={
+          <>
             <Users className="h-5 w-5 text-primary shrink-0" />
             <h1 className="text-xl font-bold tracking-tight truncate">Patient List</h1>
             <Badge variant="secondary">{inpatients.length}</Badge>
-          </div>
-          <div className="flex items-center gap-2">
+          </>
+        }
+        right={
+          <>
             <Select value={selectedTeamId || ""} onValueChange={setSelectedTeamId}>
               <SelectTrigger className="w-36 h-9">
                 <SelectValue placeholder="Select team" />
@@ -131,9 +131,9 @@ export default function PatientListPage() {
             {selectedTeamId && permissions.canWrite && (
               <AddPatientDialog teamId={selectedTeamId} onAdded={fetchPatients} />
             )}
-          </div>
-        </div>
-      </header>
+          </>
+        }
+      />
 
       <main className="mx-auto max-w-6xl p-4">
         {loading ? (

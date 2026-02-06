@@ -9,7 +9,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { Cross, ArrowLeft, Plus, Trash2, Check, Home } from "lucide-react";
+import { Cross, Plus, Trash2, Check, ClipboardList } from "lucide-react";
+import AppHeader from "@/components/AppHeader";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import type { Tables } from "@/integrations/supabase/types";
@@ -102,16 +103,14 @@ export default function TasksPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-10 border-b border-border bg-card/80 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
-          <Cross className="h-6 w-6 text-primary" />
-          <h1 className="text-xl font-bold tracking-tight">IDBase</h1>
-          <Button variant="ghost" size="icon" onClick={() => navigate("/")} className="ml-1">
-            <Home className="h-4 w-4" />
-          </Button>
-          <span className="ml-2 text-lg font-semibold text-muted-foreground">/ Tasks</span>
-        </div>
-      </header>
+      <AppHeader
+        left={
+          <>
+            <ClipboardList className="h-5 w-5 text-primary shrink-0" />
+            <h1 className="text-xl font-bold tracking-tight truncate">Tasks</h1>
+          </>
+        }
+      />
 
       <main className="mx-auto max-w-6xl p-4">
         {/* Filters + Add */}

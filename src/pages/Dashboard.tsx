@@ -8,7 +8,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Cross, LogOut, Users, ClipboardList, Stethoscope, CalendarCheck, Archive, Home, ArrowUpDown, ChevronUp, ChevronDown } from "lucide-react";
+import { Cross, LogOut, Users, ClipboardList, Stethoscope, CalendarCheck, Archive, ArrowUpDown, ChevronUp, ChevronDown } from "lucide-react";
+import AppHeader from "@/components/AppHeader";
 import { toast } from "sonner";
 import type { Tables } from "@/integrations/supabase/types";
 import AddPatientDialog from "@/components/dashboard/AddPatientDialog";
@@ -158,16 +159,15 @@ export default function Dashboard() {
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <header className="sticky top-0 z-10 border-b border-border bg-card/80 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3 min-w-0">
+      <AppHeader
+        left={
+          <>
             <Cross className="h-6 w-6 shrink-0 text-primary" />
             <h1 className="text-xl font-bold tracking-tight truncate">IDBase</h1>
-            <Button variant="ghost" size="icon" onClick={() => navigate("/")} className="ml-1 shrink-0">
-              <Home className="h-4 w-4" />
-            </Button>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
+          </>
+        }
+        right={
+          <>
             <p className="text-sm text-muted-foreground flex items-center gap-2 mr-2">
               <span className="font-medium text-foreground truncate max-w-[120px]">{user?.user_metadata?.full_name?.split(" ")[0] || "User"}</span>
               <RoleSelector currentRole={role} onChangeRole={changeRole} />
@@ -188,9 +188,9 @@ export default function Dashboard() {
             <Button variant="ghost" size="icon" onClick={signOut}>
               <LogOut className="h-4 w-4" />
             </Button>
-          </div>
-        </div>
-      </header>
+          </>
+        }
+      />
 
       <main className="mx-auto max-w-6xl p-4 space-y-6">
         {loading ? (

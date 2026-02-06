@@ -8,7 +8,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ArrowLeft, Archive, Search } from "lucide-react";
+import { Archive, Search } from "lucide-react";
+import AppHeader from "@/components/AppHeader";
 import type { Tables } from "@/integrations/supabase/types";
 
 type Patient = Tables<"patients">;
@@ -55,17 +56,16 @@ export default function DischargeArchivePage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-10 border-b border-border bg-card/80 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" onClick={() => navigate("/")}>
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
-            <Archive className="h-5 w-5 text-primary" />
-            <h1 className="text-xl font-bold tracking-tight">Discharge Archive</h1>
-          </div>
+      <AppHeader
+        left={
+          <>
+            <Archive className="h-5 w-5 text-primary shrink-0" />
+            <h1 className="text-xl font-bold tracking-tight truncate">Discharge Archive</h1>
+          </>
+        }
+        right={
           <Select value={selectedTeamId || ""} onValueChange={setSelectedTeamId}>
-            <SelectTrigger className="w-44 h-9">
+            <SelectTrigger className="w-36 h-9">
               <SelectValue placeholder="Select team" />
             </SelectTrigger>
             <SelectContent>
@@ -74,8 +74,8 @@ export default function DischargeArchivePage() {
               ))}
             </SelectContent>
           </Select>
-        </div>
-      </header>
+        }
+      />
 
       <main className="mx-auto max-w-6xl p-4 space-y-4">
         <div className="relative">
