@@ -108,18 +108,18 @@ export default function PatientListPage() {
   return (
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-10 border-b border-border bg-card/80 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" onClick={() => navigate("/")}>
+        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3 min-w-0">
+            <Button variant="ghost" size="icon" onClick={() => navigate("/")} className="shrink-0">
               <ArrowLeft className="h-4 w-4" />
             </Button>
-            <Users className="h-5 w-5 text-primary" />
-            <h1 className="text-xl font-bold tracking-tight">Patient List</h1>
+            <Users className="h-5 w-5 text-primary shrink-0" />
+            <h1 className="text-xl font-bold tracking-tight truncate">Patient List</h1>
             <Badge variant="secondary">{inpatients.length}</Badge>
           </div>
           <div className="flex items-center gap-2">
             <Select value={selectedTeamId || ""} onValueChange={setSelectedTeamId}>
-              <SelectTrigger className="w-44 h-9">
+              <SelectTrigger className="w-36 h-9">
                 <SelectValue placeholder="Select team" />
               </SelectTrigger>
               <SelectContent>
@@ -144,14 +144,14 @@ export default function PatientListPage() {
               {inpatients.length === 0 ? (
                 <p className="text-sm text-muted-foreground text-center">No inpatients.</p>
               ) : (
-                <div className="overflow-x-auto">
-                  <Table>
+                <div className="overflow-x-auto -mx-4 sm:mx-0">
+                  <Table className="min-w-[700px]">
                     <TableHeader>
                       <TableRow>
                         {COLUMNS.map((col) => (
                           <TableHead
                             key={col.key}
-                            className="cursor-pointer select-none hover:text-foreground"
+                            className="cursor-pointer select-none whitespace-nowrap hover:text-foreground"
                             onClick={() => toggleSort(col.key)}
                           >
                             {col.label}<SortIcon col={col.key} />
@@ -163,14 +163,14 @@ export default function PatientListPage() {
                     <TableBody>
                       {sortedPatients.map((p) => (
                         <TableRow key={p.id} className="cursor-pointer hover:bg-secondary/50" onClick={() => navigate(`/patient/${p.id}`)}>
-                          <TableCell><Badge variant="outline">{p.ward}</Badge></TableCell>
-                          <TableCell>{p.bed || "—"}</TableCell>
-                          <TableCell className="font-medium">{p.name}</TableCell>
-                          <TableCell>{p.surname || "—"}</TableCell>
-                          <TableCell className="text-muted-foreground">{p.medical_record_number || "—"}</TableCell>
-                          <TableCell>{getAge(p) != null ? getAge(p) : "—"}</TableCell>
-                          <TableCell>{getLOS(p) != null ? `${getLOS(p)}d` : "—"}</TableCell>
-                          <TableCell>{p.diagnosis || "—"}</TableCell>
+                          <TableCell className="whitespace-nowrap"><Badge variant="outline">{p.ward}</Badge></TableCell>
+                          <TableCell className="whitespace-nowrap">{p.bed || "—"}</TableCell>
+                          <TableCell className="font-medium whitespace-nowrap">{p.name}</TableCell>
+                          <TableCell className="whitespace-nowrap">{p.surname || "—"}</TableCell>
+                          <TableCell className="text-muted-foreground whitespace-nowrap">{p.medical_record_number || "—"}</TableCell>
+                          <TableCell className="whitespace-nowrap">{getAge(p) != null ? getAge(p) : "—"}</TableCell>
+                          <TableCell className="whitespace-nowrap">{getLOS(p) != null ? `${getLOS(p)}d` : "—"}</TableCell>
+                          <TableCell className="max-w-[200px] truncate">{p.diagnosis || "—"}</TableCell>
                           <TableCell onClick={(e) => e.stopPropagation()}>
                             {permissions.canWrite && <EditPatientDialog patient={p} onUpdated={fetchPatients} />}
                           </TableCell>
