@@ -325,6 +325,7 @@ export default function Dashboard() {
               icon={<CalendarCheck className="h-5 w-5 text-primary" />}
               title="Outpatients"
               count={outpatients.length}
+              onTitleClick={() => navigate("/outpatients")}
               action={selectedTeamId && permissions.canWrite ? <AddPatientDialog teamId={selectedTeamId} onAdded={fetchDashboardData} /> : undefined}
             >
               {outpatients.length === 0 ? (

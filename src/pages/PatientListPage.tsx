@@ -82,17 +82,10 @@ export default function PatientListPage() {
           <div className="text-center text-muted-foreground py-12">Loading...</div>
         ) : (
           <>
-            {/* Inpatients */}
             <Card>
-              <CardHeader className="pb-2">
-                <div className="flex items-center gap-2">
-                  <CardTitle className="text-lg">Inpatients</CardTitle>
-                  <Badge variant="secondary">{inpatients.length}</Badge>
-                </div>
-              </CardHeader>
-              <CardContent>
+              <CardContent className={inpatients.length === 0 ? "py-8" : "p-0"}>
                 {inpatients.length === 0 ? (
-                  <p className="text-sm text-muted-foreground py-4">No inpatients.</p>
+                  <p className="text-sm text-muted-foreground text-center">No inpatients.</p>
                 ) : (
                   <div className="overflow-x-auto">
                     <Table>
@@ -120,50 +113,6 @@ export default function PatientListPage() {
                             <TableCell>{p.diagnosis || "—"}</TableCell>
                             <TableCell className="text-muted-foreground">{p.date_of_birth || "—"}</TableCell>
                             <TableCell className="text-muted-foreground">{p.date_of_admission || "—"}</TableCell>
-                            <TableCell onClick={(e) => e.stopPropagation()}>
-                              {permissions.canWrite && <EditPatientDialog patient={p} onUpdated={fetchPatients} />}
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-
-            {/* Outpatients */}
-            <Card>
-              <CardHeader className="pb-2">
-                <div className="flex items-center gap-2">
-                  <CardTitle className="text-lg">Outpatients</CardTitle>
-                  <Badge variant="secondary">{outpatients.length}</Badge>
-                </div>
-              </CardHeader>
-              <CardContent>
-                {outpatients.length === 0 ? (
-                  <p className="text-sm text-muted-foreground py-4">No outpatients.</p>
-                ) : (
-                  <div className="overflow-x-auto">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Name</TableHead>
-                          <TableHead>Surname</TableHead>
-                          <TableHead>ID</TableHead>
-                          <TableHead>Diagnosis</TableHead>
-                          <TableHead>DOB</TableHead>
-                          <TableHead></TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {outpatients.map((p) => (
-                          <TableRow key={p.id} className="cursor-pointer hover:bg-secondary/50" onClick={() => navigate(`/patient/${p.id}`)}>
-                            <TableCell className="font-medium">{p.name}</TableCell>
-                            <TableCell>{p.surname || "—"}</TableCell>
-                            <TableCell className="text-muted-foreground">{p.medical_record_number || "—"}</TableCell>
-                            <TableCell>{p.diagnosis || "—"}</TableCell>
-                            <TableCell className="text-muted-foreground">{p.date_of_birth || "—"}</TableCell>
                             <TableCell onClick={(e) => e.stopPropagation()}>
                               {permissions.canWrite && <EditPatientDialog patient={p} onUpdated={fetchPatients} />}
                             </TableCell>
