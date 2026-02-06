@@ -65,9 +65,16 @@ export default function PatientDetail() {
                 size="sm"
                 className="bg-green-600 hover:bg-green-700 text-white"
                 onClick={async () => {
+                  const today = new Date().toISOString().split("T")[0];
                   const { error } = await supabase
                     .from("patients")
-                    .update({ discharged_at: null, discharge_type: null })
+                    .update({
+                      discharged_at: null,
+                      discharge_type: null,
+                      date_of_admission: today,
+                      ward: null,
+                      bed: "",
+                    })
                     .eq("id", patient.id);
                   if (error) {
                     toast.error(error.message);
