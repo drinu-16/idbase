@@ -2,115 +2,123 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useTeams } from "@/hooks/useTeams";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Droplets, Plus, Search, LogOut, ListTodo, ArrowUpRight, ArrowDownRight, ArrowRight } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Droplets, LogOut, Users, ClipboardList, Stethoscope, CalendarCheck, Archive } from "lucide-react";
 import { toast } from "sonner";
 import type { Tables } from "@/integrations/supabase/types";
 
 type Patient = Tables<"patients">;
-
-interface PatientWithResults extends Patient {
-  bloodSummary: { test_name: string; first: number | null; latest: number | null }[];
-}
+type Task = Tables<"tasks">;
 
 export default function Dashboard() {
-  const { user, signOut } = useAuth();
+  const { signOut } = useAuth();
   const navigate = useNavigate();
-  const [patients, setPatients] = useState<PatientWithResults[]>([]);
-  const [search, setSearch] = useState("");
-  const [addOpen, setAddOpen] = useState(false);
-  const [newName, setNewName] = useState("");
-  const [newDob, setNewDob] = useState("");
-  const [newMrn, setNewMrn] = useState("");
+  const { teams, selectedTeam, selectedTeamId, setSelectedTeamId, loading: teamsLoading } = useTeams();
+
+  const [patients, setPatients] = useState<Patient[]>([]);
+  const [tasks, setTasks] = useState<(Task & { patient_name?: string })[]>([]);
+  const [consults, setConsults] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const fetchPatients = async () => {
-    const { data: patientsData, error } = await supabase
-      .from("patients")
-      .select("*")
-      .order("name");
+  const fetchDashboardData = async () => {
+    if (!selectedTeamId) return;
+    setLoading(true);
 
-    if (error) { toast.error(error.message); return; }
+    const [patientsRes, tasksRes, consultsRes] = await Promise.all([
+      supabase
+        .from("patients")
+        .select("*")
+        .eq("team_id", selectedTeamId)
+        .order("name"),
+      supabase
+        .from("tasks")
+        .select("*")
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("consults")
+        .select("*")
+        .eq("team_id", selectedTeamId)
+        .order("created_at", { ascending: false }),
+    ]);
 
-    // Fetch blood results summary for each patient
-    const enriched: PatientWithResults[] = await Promise.all(
-      (patientsData || []).map(async (p) => {
-        const { data: results } = await supabase
-          .from("blood_results")
-          .select("test_name, result_value, collected_at")
-          .eq("patient_id", p.id)
-          .order("collected_at", { ascending: true });
+    const patientsData = patientsRes.data || [];
+    setPatients(patientsData);
 
-        const grouped: Record<string, { first: number | null; latest: number | null }> = {};
-        (results || []).forEach((r) => {
-          if (!grouped[r.test_name]) {
-            grouped[r.test_name] = { first: r.result_value, latest: r.result_value };
-          } else {
-            grouped[r.test_name].latest = r.result_value;
-          }
-        });
+    // Map patient names for tasks
+    const patientMap: Record<string, string> = {};
+    patientsData.forEach((p) => {
+      patientMap[p.id] = `${p.name} ${p.surname || ""}`.trim();
+    });
 
-        return {
-          ...p,
-          bloodSummary: Object.entries(grouped).map(([test_name, vals]) => ({
-            test_name,
-            ...vals,
-          })),
-        };
-      })
+    // Filter tasks linked to this team's patients or unlinked
+    const teamPatientIds = new Set(patientsData.map((p) => p.id));
+    const filteredTasks = (tasksRes.data || []).filter(
+      (t) => !t.patient_id || teamPatientIds.has(t.patient_id)
+    );
+    setTasks(
+      filteredTasks.map((t) => ({
+        ...t,
+        patient_name: t.patient_id ? patientMap[t.patient_id] : undefined,
+      }))
     );
 
-    setPatients(enriched);
+    setConsults(consultsRes.data || []);
     setLoading(false);
   };
 
-  useEffect(() => { fetchPatients(); }, []);
+  useEffect(() => {
+    if (selectedTeamId) fetchDashboardData();
+  }, [selectedTeamId]);
 
-  const addPatient = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const { error } = await supabase.from("patients").insert({
-      name: newName,
-      date_of_birth: newDob || null,
-      medical_record_number: newMrn || null,
-      created_by: user?.id,
-    });
-    if (error) toast.error(error.message);
-    else {
-      toast.success("Patient added");
-      setAddOpen(false);
-      setNewName(""); setNewDob(""); setNewMrn("");
-      fetchPatients();
-    }
+  // Derived lists
+  const inpatients = patients.filter((p) => p.ward && p.ward.trim() !== "");
+  const outpatients = patients.filter((p) => !p.ward || p.ward.trim() === "");
+  // Discharge archive: placeholder — no discharge status yet, show empty
+  const activeTasks = tasks.filter((t) => t.status !== "done");
+
+  const priorityColor: Record<string, string> = {
+    high: "bg-destructive text-destructive-foreground",
+    medium: "bg-secondary text-secondary-foreground",
+    low: "bg-muted text-muted-foreground",
   };
 
-  const filtered = patients.filter((p) =>
-    p.name.toLowerCase().includes(search.toLowerCase()) ||
-    p.medical_record_number?.toLowerCase().includes(search.toLowerCase())
-  );
-
-  const getTrendIcon = (first: number | null, latest: number | null) => {
-    if (first === null || latest === null) return <ArrowRight className="h-3 w-3 text-muted-foreground" />;
-    if (latest > first) return <ArrowUpRight className="h-3 w-3 text-destructive" />;
-    if (latest < first) return <ArrowDownRight className="h-3 w-3 text-success" />;
-    return <ArrowRight className="h-3 w-3 text-muted-foreground" />;
-  };
+  if (teamsLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center text-muted-foreground">
+        Loading...
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
       <header className="sticky top-0 z-10 border-b border-border bg-card/80 backdrop-blur-sm">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
             <Droplets className="h-6 w-6 text-primary" />
             <h1 className="text-xl font-bold tracking-tight">BloodTrack</h1>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm" onClick={() => navigate("/tasks")}>
-              <ListTodo className="mr-1 h-4 w-4" /> Tasks
-            </Button>
+            {/* Team selector */}
+            <Select value={selectedTeamId || ""} onValueChange={setSelectedTeamId}>
+              <SelectTrigger className="w-44 h-9">
+                <Users className="mr-1.5 h-4 w-4 text-muted-foreground" />
+                <SelectValue placeholder="Select team" />
+              </SelectTrigger>
+              <SelectContent>
+                {teams.map((t) => (
+                  <SelectItem key={t.id} value={t.id}>
+                    {t.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <Button variant="ghost" size="icon" onClick={signOut}>
               <LogOut className="h-4 w-4" />
             </Button>
@@ -118,75 +126,178 @@ export default function Dashboard() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl p-4">
-        {/* Search + Add */}
-        <div className="mb-6 flex items-center gap-3">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              placeholder="Search patients..."
-              className="pl-9"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-          <Dialog open={addOpen} onOpenChange={setAddOpen}>
-            <DialogTrigger asChild>
-              <Button><Plus className="mr-1 h-4 w-4" /> Add Patient</Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Add New Patient</DialogTitle>
-              </DialogHeader>
-              <form onSubmit={addPatient} className="space-y-4">
-                <Input placeholder="Patient name" value={newName} onChange={(e) => setNewName(e.target.value)} required />
-                <Input type="date" placeholder="Date of birth" value={newDob} onChange={(e) => setNewDob(e.target.value)} />
-                <Input placeholder="Medical record number" value={newMrn} onChange={(e) => setNewMrn(e.target.value)} />
-                <Button type="submit" className="w-full">Add Patient</Button>
-              </form>
-            </DialogContent>
-          </Dialog>
-        </div>
-
-        {/* Patient List */}
+      <main className="mx-auto max-w-6xl p-4 space-y-6">
         {loading ? (
-          <div className="text-center text-muted-foreground py-12">Loading...</div>
-        ) : filtered.length === 0 ? (
-          <div className="text-center text-muted-foreground py-12">
-            {patients.length === 0 ? "No patients yet. Add your first patient." : "No patients match your search."}
-          </div>
+          <div className="text-center text-muted-foreground py-12">Loading dashboard...</div>
         ) : (
-          <div className="grid gap-3">
-            {filtered.map((patient) => (
-              <Card
-                key={patient.id}
-                className="cursor-pointer transition-colors hover:bg-secondary/50"
-                onClick={() => navigate(`/patient/${patient.id}`)}
-              >
-                <CardContent className="flex items-center justify-between p-4">
-                  <div>
-                    <p className="font-semibold">{patient.name}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {patient.medical_record_number && `MRN: ${patient.medical_record_number}`}
-                      {patient.date_of_birth && ` · DOB: ${patient.date_of_birth}`}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap gap-3 text-xs">
-                    {patient.bloodSummary.slice(0, 3).map((b) => (
-                      <span key={b.test_name} className="flex items-center gap-1 rounded-md bg-secondary px-2 py-1">
-                        <span className="text-muted-foreground">{b.test_name}:</span>
-                        <span>{b.first}</span>
-                        {getTrendIcon(b.first, b.latest)}
-                        <span className="font-medium">{b.latest}</span>
-                      </span>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+          <>
+            {/* ── Patients ── */}
+            <DashboardSection
+              icon={<Users className="h-5 w-5 text-primary" />}
+              title="Patients"
+              count={inpatients.length}
+            >
+              {inpatients.length === 0 ? (
+                <p className="text-sm text-muted-foreground py-4">No inpatients for this team.</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Name</TableHead>
+                        <TableHead>Surname</TableHead>
+                        <TableHead>ID (MRN)</TableHead>
+                        <TableHead>Ward</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {inpatients.map((p) => (
+                        <TableRow
+                          key={p.id}
+                          className="cursor-pointer hover:bg-secondary/50"
+                          onClick={() => navigate(`/patient/${p.id}`)}
+                        >
+                          <TableCell className="font-medium">{p.name}</TableCell>
+                          <TableCell>{p.surname || "—"}</TableCell>
+                          <TableCell className="text-muted-foreground">{p.medical_record_number || "—"}</TableCell>
+                          <TableCell>
+                            <Badge variant="outline">{p.ward}</Badge>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </DashboardSection>
+
+            {/* ── Tasks ── */}
+            <DashboardSection
+              icon={<ClipboardList className="h-5 w-5 text-primary" />}
+              title="Tasks"
+              count={activeTasks.length}
+              action={
+                <Button size="sm" variant="outline" onClick={() => navigate("/tasks")}>
+                  View All
+                </Button>
+              }
+            >
+              {activeTasks.length === 0 ? (
+                <p className="text-sm text-muted-foreground py-4">No active tasks.</p>
+              ) : (
+                <div className="space-y-1">
+                  {activeTasks.slice(0, 5).map((t) => (
+                    <div key={t.id} className="flex items-center justify-between rounded-md px-3 py-2 hover:bg-secondary/50">
+                      <div>
+                        <p className="text-sm font-medium">{t.title}</p>
+                        {t.patient_name && (
+                          <p className="text-xs text-muted-foreground">🩸 {t.patient_name}</p>
+                        )}
+                      </div>
+                      <Badge className={priorityColor[t.priority] || ""}>{t.priority}</Badge>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </DashboardSection>
+
+            {/* ── Consults ── */}
+            <DashboardSection
+              icon={<Stethoscope className="h-5 w-5 text-primary" />}
+              title="Consults"
+              count={consults.length}
+            >
+              {consults.length === 0 ? (
+                <p className="text-sm text-muted-foreground py-4">No consults yet.</p>
+              ) : (
+                <div className="space-y-1">
+                  {consults.slice(0, 5).map((c: any) => (
+                    <div key={c.id} className="flex items-center justify-between rounded-md px-3 py-2 hover:bg-secondary/50">
+                      <p className="text-sm">{c.reason || "Consult"}</p>
+                      <Badge variant="outline">{c.status}</Badge>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </DashboardSection>
+
+            {/* ── Outpatients ── */}
+            <DashboardSection
+              icon={<CalendarCheck className="h-5 w-5 text-primary" />}
+              title="Outpatients"
+              count={outpatients.length}
+            >
+              {outpatients.length === 0 ? (
+                <p className="text-sm text-muted-foreground py-4">No outpatients for this team.</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Name</TableHead>
+                        <TableHead>Surname</TableHead>
+                        <TableHead>ID (MRN)</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {outpatients.map((p) => (
+                        <TableRow
+                          key={p.id}
+                          className="cursor-pointer hover:bg-secondary/50"
+                          onClick={() => navigate(`/patient/${p.id}`)}
+                        >
+                          <TableCell className="font-medium">{p.name}</TableCell>
+                          <TableCell>{p.surname || "—"}</TableCell>
+                          <TableCell className="text-muted-foreground">{p.medical_record_number || "—"}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </DashboardSection>
+
+            {/* ── Discharge Archive ── */}
+            <DashboardSection
+              icon={<Archive className="h-5 w-5 text-primary" />}
+              title="Discharge Archive"
+              count={0}
+            >
+              <p className="text-sm text-muted-foreground py-4">
+                No discharged patients yet.
+              </p>
+            </DashboardSection>
+          </>
         )}
       </main>
     </div>
+  );
+}
+
+function DashboardSection({
+  icon,
+  title,
+  count,
+  action,
+  children,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  count: number;
+  action?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between pb-2">
+        <div className="flex items-center gap-2">
+          {icon}
+          <CardTitle className="text-lg">{title}</CardTitle>
+          <Badge variant="secondary" className="ml-1">{count}</Badge>
+        </div>
+        {action}
+      </CardHeader>
+      <CardContent>{children}</CardContent>
+    </Card>
   );
 }

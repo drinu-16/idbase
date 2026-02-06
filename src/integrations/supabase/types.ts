@@ -52,6 +52,54 @@ export type Database = {
           },
         ]
       }
+      consults: {
+        Row: {
+          created_at: string
+          id: string
+          patient_id: string | null
+          reason: string
+          requested_by: string | null
+          status: string
+          team_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          patient_id?: string | null
+          reason?: string
+          requested_by?: string | null
+          status?: string
+          team_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          patient_id?: string | null
+          reason?: string
+          requested_by?: string | null
+          status?: string
+          team_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "consults_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "consults_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       patient_notes: {
         Row: {
           content: string
@@ -97,7 +145,10 @@ export type Database = {
           last_sync_at: string | null
           medical_record_number: string | null
           name: string
+          surname: string | null
+          team_id: string | null
           updated_at: string
+          ward: string | null
         }
         Insert: {
           created_at?: string
@@ -108,7 +159,10 @@ export type Database = {
           last_sync_at?: string | null
           medical_record_number?: string | null
           name: string
+          surname?: string | null
+          team_id?: string | null
           updated_at?: string
+          ward?: string | null
         }
         Update: {
           created_at?: string
@@ -119,9 +173,20 @@ export type Database = {
           last_sync_at?: string | null
           medical_record_number?: string | null
           name?: string
+          surname?: string | null
+          team_id?: string | null
           updated_at?: string
+          ward?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "patients_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       photos: {
         Row: {
@@ -254,6 +319,59 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      team_members: {
+        Row: {
+          created_at: string
+          id: string
+          role: string
+          team_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role?: string
+          team_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: string
+          team_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "team_members_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      teams: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          name: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name?: string
+        }
+        Relationships: []
       }
     }
     Views: {
