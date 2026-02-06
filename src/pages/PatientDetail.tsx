@@ -4,12 +4,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Cross, Home } from "lucide-react";
+import { ArrowLeft, Cross, Home, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import type { Tables } from "@/integrations/supabase/types";
 import BloodResultsTab from "@/components/patient/BloodResultsTab";
 import NotesTab from "@/components/patient/NotesTab";
 import PhotosTab from "@/components/patient/PhotosTab";
+import EditPatientDialog from "@/components/dashboard/EditPatientDialog";
 
 type Patient = Tables<"patients">;
 
@@ -18,13 +19,17 @@ export default function PatientDetail() {
   const navigate = useNavigate();
   const [patient, setPatient] = useState<Patient | null>(null);
 
-  useEffect(() => {
+  const fetchPatient = () => {
     if (!id) return;
     supabase.from("patients").select("*").eq("id", id).single()
       .then(({ data, error }) => {
         if (error) { toast.error("Patient not found"); navigate("/"); }
         else setPatient(data);
       });
+  };
+
+  useEffect(() => {
+    fetchPatient();
   }, [id]);
 
   if (!patient) return <div className="flex min-h-screen items-center justify-center text-muted-foreground">Loading...</div>;
@@ -39,6 +44,15 @@ export default function PatientDetail() {
             <Home className="h-4 w-4" />
           </Button>
           <div className="ml-auto flex items-center gap-4 text-sm">
+            <EditPatientDialog
+              patient={patient}
+              onUpdated={fetchPatient}
+              trigger={
+                <Button size="sm" variant="outline">
+                  <Pencil className="mr-1 h-3.5 w-3.5" /> Edit
+                </Button>
+              }
+            />
             <span className="font-medium">{patient.name} {patient.surname || ""}</span>
             {patient.medical_record_number && (
               <span className="text-muted-foreground">ID: {patient.medical_record_number}</span>

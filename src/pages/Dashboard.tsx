@@ -12,6 +12,7 @@ import { Cross, LogOut, Users, ClipboardList, Stethoscope, CalendarCheck, Archiv
 import { toast } from "sonner";
 import type { Tables } from "@/integrations/supabase/types";
 import AddPatientDialog from "@/components/dashboard/AddPatientDialog";
+import EditPatientDialog from "@/components/dashboard/EditPatientDialog";
 import AddTaskDialog from "@/components/dashboard/AddTaskDialog";
 import AddConsultDialog from "@/components/dashboard/AddConsultDialog";
 import RoleSelector from "@/components/dashboard/RoleSelector";
@@ -220,6 +221,7 @@ export default function Dashboard() {
                           { key: "diagnosis", label: "Diagnosis" },
                           { key: "age", label: "Age" },
                           { key: "los", label: "LOS" },
+                          { key: "_edit", label: "" },
                         ].map((col) => (
                           <TableHead
                             key={col.key}
@@ -246,6 +248,9 @@ export default function Dashboard() {
                           <TableCell>{p.diagnosis || "—"}</TableCell>
                           <TableCell>{getAge(p) != null ? getAge(p) : "—"}</TableCell>
                           <TableCell>{getLOS(p) != null ? `${getLOS(p)}d` : "—"}</TableCell>
+                          <TableCell onClick={(e) => e.stopPropagation()}>
+                            {permissions.canWrite && <EditPatientDialog patient={p} onUpdated={fetchDashboardData} />}
+                          </TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
@@ -331,6 +336,7 @@ export default function Dashboard() {
                         <TableHead>Name</TableHead>
                         <TableHead>Surname</TableHead>
                         <TableHead>ID</TableHead>
+                        <TableHead></TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -343,6 +349,9 @@ export default function Dashboard() {
                           <TableCell className="font-medium">{p.name}</TableCell>
                           <TableCell>{p.surname || "—"}</TableCell>
                           <TableCell className="text-muted-foreground">{p.medical_record_number || "—"}</TableCell>
+                          <TableCell onClick={(e) => e.stopPropagation()}>
+                            {permissions.canWrite && <EditPatientDialog patient={p} onUpdated={fetchDashboardData} />}
+                          </TableCell>
                         </TableRow>
                       ))}
                     </TableBody>

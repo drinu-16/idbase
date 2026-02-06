@@ -11,6 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ArrowLeft, Users } from "lucide-react";
 import type { Tables } from "@/integrations/supabase/types";
 import AddPatientDialog from "@/components/dashboard/AddPatientDialog";
+import EditPatientDialog from "@/components/dashboard/EditPatientDialog";
 import { useUserRole } from "@/hooks/useUserRole";
 
 type Patient = Tables<"patients">;
@@ -104,6 +105,7 @@ export default function PatientListPage() {
                           <TableHead>Diagnosis</TableHead>
                           <TableHead>DOB</TableHead>
                           <TableHead>Admitted</TableHead>
+                          <TableHead></TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -117,6 +119,9 @@ export default function PatientListPage() {
                             <TableCell>{p.diagnosis || "—"}</TableCell>
                             <TableCell className="text-muted-foreground">{p.date_of_birth || "—"}</TableCell>
                             <TableCell className="text-muted-foreground">{p.date_of_admission || "—"}</TableCell>
+                            <TableCell onClick={(e) => e.stopPropagation()}>
+                              {permissions.canWrite && <EditPatientDialog patient={p} onUpdated={fetchPatients} />}
+                            </TableCell>
                           </TableRow>
                         ))}
                       </TableBody>
@@ -147,6 +152,7 @@ export default function PatientListPage() {
                           <TableHead>ID</TableHead>
                           <TableHead>Diagnosis</TableHead>
                           <TableHead>DOB</TableHead>
+                          <TableHead></TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -157,6 +163,9 @@ export default function PatientListPage() {
                             <TableCell className="text-muted-foreground">{p.medical_record_number || "—"}</TableCell>
                             <TableCell>{p.diagnosis || "—"}</TableCell>
                             <TableCell className="text-muted-foreground">{p.date_of_birth || "—"}</TableCell>
+                            <TableCell onClick={(e) => e.stopPropagation()}>
+                              {permissions.canWrite && <EditPatientDialog patient={p} onUpdated={fetchPatients} />}
+                            </TableCell>
                           </TableRow>
                         ))}
                       </TableBody>
