@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Cross, LogOut, Users, ClipboardList, Stethoscope, CalendarCheck, Archive } from "lucide-react";
+import { Cross, LogOut, Users, ClipboardList, Stethoscope, CalendarCheck, Archive, Home } from "lucide-react";
 import { toast } from "sonner";
 import type { Tables } from "@/integrations/supabase/types";
 import AddPatientDialog from "@/components/dashboard/AddPatientDialog";
@@ -106,6 +106,9 @@ export default function Dashboard() {
           <div className="flex items-center gap-3">
             <Cross className="h-6 w-6 text-primary" />
             <h1 className="text-xl font-bold tracking-tight">IDBase</h1>
+            <Button variant="ghost" size="icon" onClick={() => navigate("/")} className="ml-1">
+              <Home className="h-4 w-4" />
+            </Button>
           </div>
           <p className="text-sm text-muted-foreground">
             Welcome, <span className="font-medium text-foreground">{user?.user_metadata?.full_name?.split(" ")[0] || "User"}</span>
