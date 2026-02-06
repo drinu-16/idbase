@@ -31,7 +31,7 @@ export default function Dashboard() {
   const [tasks, setTasks] = useState<(Task & { patient_name?: string })[]>([]);
   const [consults, setConsults] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [sortKey, setSortKey] = useState<string>("name");
+  const [sortKey, setSortKey] = useState<string>("ward");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
 
   const toggleSort = (key: string) => {
@@ -214,14 +214,14 @@ export default function Dashboard() {
                     <TableHeader>
                       <TableRow>
                         {[
+                          { key: "ward", label: "Ward" },
+                          { key: "bed", label: "Bed" },
                           { key: "name", label: "Name" },
                           { key: "surname", label: "Surname" },
                           { key: "id", label: "ID" },
-                          { key: "ward", label: "Ward" },
-                          { key: "bed", label: "Bed" },
-                          { key: "diagnosis", label: "Diagnosis" },
                           { key: "age", label: "Age" },
                           { key: "los", label: "LOS" },
+                          { key: "diagnosis", label: "Diagnosis" },
                           { key: "_edit", label: "" },
                         ].map((col) => (
                           <TableHead
@@ -241,14 +241,14 @@ export default function Dashboard() {
                           className="cursor-pointer hover:bg-secondary/50"
                           onClick={() => navigate(`/patient/${p.id}`)}
                         >
+                          <TableCell><Badge variant="outline">{p.ward}</Badge></TableCell>
+                          <TableCell>{p.bed || "—"}</TableCell>
                           <TableCell className="font-medium">{p.name}</TableCell>
                           <TableCell>{p.surname || "—"}</TableCell>
                           <TableCell className="text-muted-foreground">{p.medical_record_number || "—"}</TableCell>
-                          <TableCell><Badge variant="outline">{p.ward}</Badge></TableCell>
-                          <TableCell>{p.bed || "—"}</TableCell>
-                          <TableCell>{p.diagnosis || "—"}</TableCell>
                           <TableCell>{getAge(p) != null ? getAge(p) : "—"}</TableCell>
                           <TableCell>{getLOS(p) != null ? `${getLOS(p)}d` : "—"}</TableCell>
+                          <TableCell>{p.diagnosis || "—"}</TableCell>
                           <TableCell onClick={(e) => e.stopPropagation()}>
                             {permissions.canWrite && <EditPatientDialog patient={p} onUpdated={fetchDashboardData} />}
                           </TableCell>
