@@ -63,8 +63,12 @@ export default function PatientDetail() {
             {(patient as any).bed && (
               <span className="text-muted-foreground">Bed: {(patient as any).bed}</span>
             )}
-            {patient.age != null && (
-              <span className="text-muted-foreground">Age: {patient.age}</span>
+            {(patient.date_of_birth || patient.age != null) && (
+              <span className="text-muted-foreground">
+                Age: {patient.date_of_birth
+                  ? Math.floor((Date.now() - new Date(patient.date_of_birth).getTime()) / (1000 * 60 * 60 * 24 * 365.25))
+                  : patient.age}
+              </span>
             )}
             {patient.date_of_admission && (
               <span className="text-muted-foreground">
