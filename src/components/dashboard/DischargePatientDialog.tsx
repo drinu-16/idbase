@@ -5,6 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { LogOut } from "lucide-react";
 import { toast } from "sonner";
+import type { Tables } from "@/integrations/supabase/types";
+
+type Patient = Tables<"patients">;
 
 const DISCHARGE_TYPES = [
   "Own Home",
@@ -17,26 +20,45 @@ const DISCHARGE_TYPES = [
 ] as const;
 
 interface Props {
-  patientId: string;
-  patientName: string;
+  patient: Patient;
 }
 
-export default function DischargePatientDialog({ patientId, patientName }: Props) {
+export default function DischargePatientDialog({ patient }: Props) {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
 
   const handleDischarge = async (type: string) => {
+    const now = new Date().toISOString();
+
+    // Log the admission record
+    const { error: admissionError } = await supabase.from("admissions").insert({
+      patient_id: patient.id,
+      admitted_at: patient.date_of_admission,
+      discharged_at: now,
+      discharge_type: type,
+      ward: patient.ward || null,
+      bed: patient.bed || null,
+      diagnosis: patient.diagnosis || null,
+    });
+
+    if (admissionError) {
+      toast.error(admissionError.message);
+      return;
+    }
+
+    // Update patient as discharged
     const { error } = await supabase
       .from("patients")
       .update({
-        discharged_at: new Date().toISOString(),
+        discharged_at: now,
         discharge_type: type,
       })
-      .eq("id", patientId);
+      .eq("id", patient.id);
 
     if (error) {
       toast.error(error.message);
     } else {
+      const patientName = `${patient.name} ${patient.surname || ""}`.trim();
       toast.success(`${patientName} discharged (${type})`);
       setOpen(false);
       navigate("/");
@@ -52,7 +74,7 @@ export default function DischargePatientDialog({ patientId, patientName }: Props
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Discharge {patientName}</DialogTitle>
+          <DialogTitle>Discharge {patient.name} {patient.surname || ""}</DialogTitle>
         </DialogHeader>
         <p className="text-sm text-muted-foreground mb-4">
           Select the type of discharge:
