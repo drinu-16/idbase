@@ -11,6 +11,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Droplets, LogOut, Users, ClipboardList, Stethoscope, CalendarCheck, Archive } from "lucide-react";
 import { toast } from "sonner";
 import type { Tables } from "@/integrations/supabase/types";
+import AddPatientDialog from "@/components/dashboard/AddPatientDialog";
+import AddTaskDialog from "@/components/dashboard/AddTaskDialog";
+import AddConsultDialog from "@/components/dashboard/AddConsultDialog";
 
 type Patient = Tables<"patients">;
 type Task = Tables<"tasks">;
@@ -136,6 +139,7 @@ export default function Dashboard() {
               icon={<Users className="h-5 w-5 text-primary" />}
               title="Patients"
               count={inpatients.length}
+              action={selectedTeamId ? <AddPatientDialog teamId={selectedTeamId} onAdded={fetchDashboardData} /> : undefined}
             >
               {inpatients.length === 0 ? (
                 <p className="text-sm text-muted-foreground py-4">No inpatients for this team.</p>
@@ -177,9 +181,12 @@ export default function Dashboard() {
               title="Tasks"
               count={activeTasks.length}
               action={
-                <Button size="sm" variant="outline" onClick={() => navigate("/tasks")}>
-                  View All
-                </Button>
+                <div className="flex gap-2">
+                  <AddTaskDialog patients={patients} onAdded={fetchDashboardData} />
+                  <Button size="sm" variant="outline" onClick={() => navigate("/tasks")}>
+                    View All
+                  </Button>
+                </div>
               }
             >
               {activeTasks.length === 0 ? (
@@ -206,6 +213,7 @@ export default function Dashboard() {
               icon={<Stethoscope className="h-5 w-5 text-primary" />}
               title="Consults"
               count={consults.length}
+              action={selectedTeamId ? <AddConsultDialog teamId={selectedTeamId} patients={patients} onAdded={fetchDashboardData} /> : undefined}
             >
               {consults.length === 0 ? (
                 <p className="text-sm text-muted-foreground py-4">No consults yet.</p>
@@ -226,6 +234,7 @@ export default function Dashboard() {
               icon={<CalendarCheck className="h-5 w-5 text-primary" />}
               title="Outpatients"
               count={outpatients.length}
+              action={selectedTeamId ? <AddPatientDialog teamId={selectedTeamId} onAdded={fetchDashboardData} /> : undefined}
             >
               {outpatients.length === 0 ? (
                 <p className="text-sm text-muted-foreground py-4">No outpatients for this team.</p>
