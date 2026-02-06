@@ -144,6 +144,8 @@ export type Database = {
           date_of_admission: string | null
           date_of_birth: string | null
           diagnosis: string | null
+          discharge_type: string | null
+          discharged_at: string | null
           google_sheet_url: string | null
           id: string
           last_sync_at: string | null
@@ -162,6 +164,8 @@ export type Database = {
           date_of_admission?: string | null
           date_of_birth?: string | null
           diagnosis?: string | null
+          discharge_type?: string | null
+          discharged_at?: string | null
           google_sheet_url?: string | null
           id?: string
           last_sync_at?: string | null
@@ -180,6 +184,8 @@ export type Database = {
           date_of_admission?: string | null
           date_of_birth?: string | null
           diagnosis?: string | null
+          discharge_type?: string | null
+          discharged_at?: string | null
           google_sheet_url?: string | null
           id?: string
           last_sync_at?: string | null

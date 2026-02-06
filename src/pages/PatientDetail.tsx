@@ -11,6 +11,7 @@ import BloodResultsTab from "@/components/patient/BloodResultsTab";
 import NotesTab from "@/components/patient/NotesTab";
 import PhotosTab from "@/components/patient/PhotosTab";
 import EditPatientDialog from "@/components/dashboard/EditPatientDialog";
+import DischargePatientDialog from "@/components/dashboard/DischargePatientDialog";
 
 type Patient = Tables<"patients">;
 
@@ -53,6 +54,12 @@ export default function PatientDetail() {
                 </Button>
               }
             />
+            {!patient.discharged_at && (
+              <DischargePatientDialog
+                patientId={patient.id}
+                patientName={`${patient.name} ${patient.surname || ""}`.trim()}
+              />
+            )}
             <span className="font-medium">{patient.name} {patient.surname || ""}</span>
             {patient.medical_record_number && (
               <span className="text-muted-foreground">ID: {patient.medical_record_number}</span>
