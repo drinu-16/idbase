@@ -364,7 +364,7 @@ export default function PrintablePatientListPage() {
               return (
                 <tr key={p.id} className="even:bg-gray-50 align-top" style={{ borderBottom: `${noteSpacing} solid transparent` }}>
                   <td className="border border-gray-300 px-1 py-1 whitespace-nowrap">{p.ward || "—"}</td>
-                  <td className="border border-gray-300 px-1 py-1 whitespace-nowrap">{p.bed || "—"}</td>
+                  <td className="border border-gray-300 px-1 py-1 whitespace-nowrap">{p.bed ? p.bed.replace(/room\s*\d+\s*/i, "").trim() || p.bed : "—"}</td>
                   <td className="border border-gray-300 px-1 py-1 font-medium">{p.name}</td>
                   <td className="border border-gray-300 px-1 py-1">{p.surname || "—"}</td>
                   <td className="border border-gray-300 px-1 py-1 text-[10px]">{p.medical_record_number || "—"}</td>
