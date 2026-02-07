@@ -170,15 +170,17 @@ export default function Dashboard() {
           <p className="text-sm text-muted-foreground flex items-center gap-2">
             <span className="font-medium text-foreground truncate max-w-[120px]">{user?.user_metadata?.full_name?.split(" ")[0] || "User"}</span>
             <RoleSelector currentRole={role} onChangeRole={changeRole} />
-            {selectedTeam && (
-              <span className="text-muted-foreground">{selectedTeam.name} Team</span>
-            )}
           </p>
         }
         right={
-          <Button variant="ghost" size="icon" onClick={signOut}>
-            <LogOut className="h-4 w-4" />
-          </Button>
+          <div className="flex items-center gap-2">
+            {selectedTeam && (
+              <span className="text-sm text-muted-foreground">{selectedTeam.name} Team</span>
+            )}
+            <Button variant="ghost" size="icon" onClick={signOut}>
+              <LogOut className="h-4 w-4" />
+            </Button>
+          </div>
         }
       />
 
