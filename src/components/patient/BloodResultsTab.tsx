@@ -32,7 +32,7 @@ type BloodResult = Tables<"blood_results">;
 interface GroupedResult {
   test_name: string;
   unit: string | null;
-  first: number | null;
+  previous: number | null;
   latest: number | null;
   history: { id: string; value: number | null; date: string }[];
 }
@@ -160,11 +160,12 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
             map[r.test_name] = {
               test_name: r.test_name,
               unit: r.unit,
-              first: r.result_value,
+              previous: null,
               latest: r.result_value,
               history: [],
             };
           } else {
+            map[r.test_name].previous = map[r.test_name].latest;
             map[r.test_name].latest = r.result_value;
           }
           map[r.test_name].history.push({
@@ -216,10 +217,10 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
     else { toast.success(`Renamed "${oldName}" → "${newName}"`); fetchResults(); }
   };
 
-  const getTrend = (first: number | null, latest: number | null) => {
-    if (first === null || latest === null) return { icon: <ArrowRight className="h-4 w-4" />, color: "text-muted-foreground" };
-    if (latest > first) return { icon: <ArrowUpRight className="h-4 w-4" />, color: "text-destructive" };
-    if (latest < first) return { icon: <ArrowDownRight className="h-4 w-4" />, color: "text-success" };
+  const getTrend = (previous: number | null, latest: number | null) => {
+    if (previous === null || latest === null) return { icon: <ArrowRight className="h-4 w-4" />, color: "text-muted-foreground" };
+    if (latest > previous) return { icon: <ArrowUpRight className="h-4 w-4" />, color: "text-destructive" };
+    if (latest < previous) return { icon: <ArrowDownRight className="h-4 w-4" />, color: "text-success" };
     return { icon: <ArrowRight className="h-4 w-4" />, color: "text-muted-foreground" };
   };
 
@@ -237,8 +238,8 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
       });
     }
     const getChange = (g: GroupedResult) => {
-      if (g.first == null || g.latest == null) return 0;
-      return g.latest - g.first;
+      if (g.previous == null || g.latest == null) return 0;
+      return g.latest - g.previous;
     };
     const sorted = [...results];
     switch (sortBy) {
@@ -267,7 +268,7 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
   if (loading) return <p className="text-muted-foreground">Loading results...</p>;
 
   const renderResultCard = (g: GroupedResult) => {
-    const trend = getTrend(g.first, g.latest);
+    const trend = getTrend(g.previous, g.latest);
     const chartData = g.history
       .filter((h) => h.value !== null)
       .map((h) => ({
@@ -287,7 +288,7 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-muted-foreground">{g.first}{g.unit && ` ${g.unit}`}</span>
+                <span className="text-muted-foreground">{g.previous != null ? `${g.previous}${g.unit ? ` ${g.unit}` : ''}` : '—'}</span>
                 <span className={trend.color}>{trend.icon}</span>
                 <span className="font-semibold">{g.latest}{g.unit && ` ${g.unit}`}</span>
                 <ChevronDown className="ml-2 h-4 w-4 text-muted-foreground" />
