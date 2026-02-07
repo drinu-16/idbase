@@ -186,11 +186,12 @@ export default function PrintPatientResultsPage() {
     <div className="min-h-screen bg-white text-black">
       <style>{`
         @media print {
-          @page { size: A4 portrait; margin: 12mm; }
+          @page { size: A4 portrait; margin: 10mm; }
           html, body { height: auto; overflow: visible; margin: 0; padding: 0; }
           body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
           .print-hide { display: none !important; }
-          .print-container { max-width: 100% !important; padding: 0 !important; }
+          .print-container { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
+          table { font-size: 11px; }
         }
       `}</style>
 
@@ -212,7 +213,7 @@ export default function PrintPatientResultsPage() {
       </div>
 
       {/* Content */}
-      <div className="p-6 mx-auto print-container" style={{ maxWidth: "900px" }}>
+      <div className="p-6 mx-auto print-container" style={{ maxWidth: "780px" }}>
         {/* Patient header */}
         <div className="mb-4">
           <h1 className="text-lg font-bold">
@@ -325,8 +326,7 @@ export default function PrintPatientResultsPage() {
             {/* Microbiology - fully fleshed out */}
             {selectedMicroItems.length > 0 && (
               <div>
-                <hr className="border-t border-gray-300 mb-4" />
-                <h2 className="font-bold text-base mb-4 text-center">Microbiology Results</h2>
+                <h2 className="font-bold text-base mb-3">Microbiology Results</h2>
                 <div className="space-y-5">
                   {selectedMicroItems.map((m, i) => (
                     <div key={i} className="border border-gray-200 rounded p-4">
