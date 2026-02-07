@@ -2,8 +2,9 @@ import { useEffect, useState, useMemo } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Printer, Check, ArrowUp, ArrowDown, Minus } from "lucide-react";
+import { ArrowLeft, Printer, Check, ArrowUp, ArrowDown, Minus, RotateCcw } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useResizableColumns } from "@/hooks/useResizableColumns";
 import type { Tables } from "@/integrations/supabase/types";
 
 type Patient = Tables<"patients">;
@@ -260,6 +261,21 @@ export default function PrintablePatientListPage() {
     return "4px";
   }, [patients.length]);
 
+  const COLUMNS = useMemo(() => [
+    { key: "ward", label: "Ward", minWidth: 2 },
+    { key: "bed", label: "Bed", minWidth: 2 },
+    { key: "name", label: "Name", minWidth: 3 },
+    { key: "surname", label: "Surname", minWidth: 3 },
+    { key: "id", label: "ID", minWidth: 3 },
+    { key: "age", label: "Age", minWidth: 2 },
+    { key: "los", label: "LOS", minWidth: 2 },
+    { key: "diagnosis", label: "Diagnosis", minWidth: 5 },
+    { key: "investigations", label: "Investigations", minWidth: 10 },
+  ], []);
+
+  const DEFAULT_WIDTHS = useMemo(() => [4, 3, 7, 7, 8, 3, 3, 12, 53], []);
+  const { widths, onMouseDown, containerRef, resetWidths } = useResizableColumns(COLUMNS, DEFAULT_WIDTHS);
+
   if (loading) {
     return <div className="flex min-h-screen items-center justify-center text-muted-foreground">Loading...</div>;
   }
@@ -277,9 +293,14 @@ export default function PrintablePatientListPage() {
           .print-table { font-size: ${printFontSize}; width: 100% !important; table-layout: fixed; border-collapse: collapse; }
           .print-table th, .print-table td { padding: 1px 2px; word-wrap: break-word; overflow-wrap: break-word; overflow: hidden; }
           .print-table tbody tr { page-break-inside: avoid; }
-          .print-wrapper { width: 100%; }
+          .resize-handle { display: none !important; }
           * { box-sizing: border-box; }
         }
+        .resize-handle {
+          position: absolute; right: -2px; top: 0; bottom: 0; width: 5px;
+          cursor: col-resize; z-index: 2; background: transparent; transition: background 0.15s;
+        }
+        .resize-handle:hover, .resize-handle:active { background: rgba(59,130,246,0.4); }
       `}</style>
 
       {/* Screen-only controls */}
@@ -296,12 +317,15 @@ export default function PrintablePatientListPage() {
             <Printer className="h-4 w-4 mr-1" /> Print
           </Button>
         )}
+        <Button variant="ghost" size="sm" onClick={resetWidths} className="print-hide" title="Reset column widths">
+          <RotateCcw className="h-3.5 w-3.5 mr-1" /> Reset columns
+        </Button>
         <span className="text-sm text-gray-500 ml-2">{patients.length} patients</span>
-        {!ready && <span className="text-xs text-gray-400 ml-2">Toggle investigations & microbiology per patient, then press Ready</span>}
+        {!ready && <span className="text-xs text-gray-400 ml-2">Drag column borders to resize · Toggle investigations · Press Ready</span>}
       </div>
 
-      {/* Content */}
-      <div className="p-4 mx-auto print-container" style={{ maxWidth: "1200px" }}>
+      {/* A4 landscape preview: 297mm - 10mm margins = 287mm */}
+      <div ref={containerRef} className="p-4 mx-auto print-container" style={{ maxWidth: "287mm" }}>
         <div className="flex items-baseline justify-between mb-0.5">
           <h1 className="text-lg font-bold print:text-sm">
             Patient List for {teamName || "—"}
@@ -315,15 +339,18 @@ export default function PrintablePatientListPage() {
         <table className="w-full text-xs border-collapse border border-gray-300 print-table">
           <thead>
             <tr className="bg-gray-100">
-              <th style={{ width: "4%" }} className="border border-gray-300 px-1 py-1 text-left">Ward</th>
-              <th style={{ width: "3%" }} className="border border-gray-300 px-1 py-1 text-left">Bed</th>
-              <th style={{ width: "7%" }} className="border border-gray-300 px-1 py-1 text-left">Name</th>
-              <th style={{ width: "7%" }} className="border border-gray-300 px-1 py-1 text-left">Surname</th>
-              <th style={{ width: "8%" }} className="border border-gray-300 px-1 py-1 text-left">ID</th>
-              <th style={{ width: "3%" }} className="border border-gray-300 px-1 py-1 text-left">Age</th>
-              <th style={{ width: "3%" }} className="border border-gray-300 px-1 py-1 text-left">LOS</th>
-              <th style={{ width: "12%" }} className="border border-gray-300 px-1 py-1 text-left">Diagnosis</th>
-              <th style={{ width: "53%" }} className="border border-gray-300 px-1 py-1 text-left">Investigations</th>
+              {COLUMNS.map((col, i) => (
+                <th
+                  key={col.key}
+                  style={{ width: `${widths[i]}%`, position: "relative" }}
+                  className="border border-gray-300 px-1 py-1 text-left"
+                >
+                  {col.label}
+                  {i < COLUMNS.length - 1 && (
+                    <div className="resize-handle print-hide" onMouseDown={(e) => onMouseDown(i, e)} />
+                  )}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
