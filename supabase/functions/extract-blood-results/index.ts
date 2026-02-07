@@ -38,17 +38,20 @@ serve(async (req) => {
         messages: [
           {
             role: "system",
-            content: `You are a clinical laboratory results extractor. Given an image of blood test results (lab report, screenshot, or photo), extract every test name and its numeric value. 
+            content: `You are a clinical laboratory results extractor. Given an image of blood test results in ANY format (lab report, screenshot, photo, spreadsheet, hospital system, EMR), extract every test name and its numeric value.
+
+The image may be a multi-column table/grid with dates across the top and test names down the left side. If so, extract EACH date's results as SEPARATE entries.
 
 Rules:
-- Return ONLY valid JSON array with objects having "test_name" (string) and "value" (number or null).
-- Use standard clinical abbreviations where possible (e.g., "Hb" not "Hemoglobin", "WBC" not "White Blood Cell Count", "CRP" not "C-Reactive Protein").
-- If a value is not numeric (e.g., "Positive", "Negative", "<0.1"), set value to null.
-- If you see units, ignore them (we only need the test name and numeric value).
-- If the image is not a lab report or contains no results, return an empty array [].
-- Extract the date of collection if visible, in YYYY-MM-DD format, as a "collected_at" field on each object. If no date is visible, omit the field.
-- Do NOT include reference ranges as results.
-- Be thorough - extract every single test result visible in the image.`,
+- Return ONLY a valid JSON array with objects having "test_name" (string), "value" (number or null), and "collected_at" (string, YYYY-MM-DD format).
+- If multiple date columns exist, create separate entries per date. E.g. "Hb" with values 10.4 on 25Jan26 and 10.3 on 28Jan26 becomes two objects.
+- Parse date headers like "25Jan26" as "2026-01-25", "03Feb26" as "2026-02-03".
+- Use standard clinical abbreviations (e.g., "Hb", "WBC", "CRP", "Na", "K", "Cr", "Plt", "MCV", "MCH", "MCHC", "RCC", "Hct", "ALP", "GGT", "ALT", "RDW", "MPV", "ESR", "eGFR", "Adj Ca", "PO4", "Mg", "Cl", "Bili", "Alb", "Urea").
+- If a value is not numeric (e.g., "Specimen...", "Insuffic...", "<0.1"), set value to null.
+- Ignore units, arrows, asterisks, colors - just extract numeric values.
+- If no results found, return [].
+- Do NOT include reference ranges.
+- Be thorough - extract EVERY result across ALL date columns.`,
           },
           {
             role: "user",
@@ -67,7 +70,7 @@ Rules:
           },
         ],
         temperature: 0,
-        max_tokens: 4096,
+        max_tokens: 16384,
       }),
     });
 
