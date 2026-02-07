@@ -350,30 +350,36 @@ export default function PrintablePatientListPage() {
                           </div>
                         )}
                         {/* Microbiology */}
-                        {patientMicro.filter((_, i) => selMicro.has(i)).map((m, i) => (
-                          <div key={i} className="text-[0.85em]">
-                            <span className="font-medium italic">{m.specimenType}</span>
-                            <span className="text-gray-400"> ({new Date(m.specimenDate).toLocaleDateString("en-GB", { day: "2-digit", month: "short" })})</span>
-                            {m.organisms.map((org, oi) => (
-                              <span key={oi}>
-                                {" "}<span className="font-medium">{org.name}</span>
-                                {org.sensitivities.length > 0 && (
-                                  <span className="text-gray-500">
-                                    {" ["}
-                                    {org.sensitivities.map((s, si) => (
-                                      <span key={si}>
-                                        {si > 0 && ", "}
-                                        {s.antibiotic} <SensitivityTag result={s.result} />
+                        {patientMicro.filter((_, i) => selMicro.has(i)).length > 0 && (
+                          <>
+                            <hr className="border-t border-gray-300 my-1" />
+                            <p className="text-center font-semibold text-[0.85em] italic">Microbiology Results</p>
+                            {patientMicro.filter((_, i) => selMicro.has(i)).map((m, i) => (
+                              <div key={i} className="text-[0.85em]">
+                                <span className="font-medium italic">{m.specimenType}</span>
+                                <span className="text-gray-400"> ({new Date(m.specimenDate).toLocaleDateString("en-GB", { day: "2-digit", month: "short" })})</span>
+                                {m.organisms.map((org, oi) => (
+                                  <span key={oi}>
+                                    {" "}<span className="font-medium">{org.name}</span>
+                                    {org.sensitivities.length > 0 && (
+                                      <span className="text-gray-500">
+                                        {" ["}
+                                        {org.sensitivities.map((s, si) => (
+                                          <span key={si}>
+                                            {si > 0 && ", "}
+                                            {s.antibiotic} <SensitivityTag result={s.result} />
+                                          </span>
+                                        ))}
+                                        {"]"}
                                       </span>
-                                    ))}
-                                    {"]"}
+                                    )}
+                                    {oi < m.organisms.length - 1 && ";"}
                                   </span>
-                                )}
-                                {oi < m.organisms.length - 1 && ";"}
-                              </span>
+                                ))}
+                              </div>
                             ))}
-                          </div>
-                        ))}
+                          </>
+                        )}
                         {trendedResults.length === 0 && patientMicro.filter((_, i) => selMicro.has(i)).length === 0 && (
                           <span className="text-gray-400">—</span>
                         )}
