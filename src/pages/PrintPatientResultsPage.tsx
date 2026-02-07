@@ -177,10 +177,6 @@ export default function PrintPatientResultsPage() {
     return Math.floor((Date.now() - new Date(p.date_of_admission).getTime()) / (1000 * 60 * 60 * 24));
   };
 
-  if (loading || !patient) {
-    return <div className="flex min-h-screen items-center justify-center text-muted-foreground">Loading...</div>;
-  }
-
   const fetchTestGroups = async (names: string[]) => {
     if (names.length === 0) return;
     setGroupingLoading(true);
@@ -204,8 +200,8 @@ export default function PrintPatientResultsPage() {
     setReady(true);
   };
 
-  const selectedTrended = Array.from(selectedTests).map(getTrended);
-  const selectedMicroItems = microData.filter((_, i) => selectedMicro.has(i));
+  const selectedTrended = useMemo(() => Array.from(selectedTests).map(getTrended), [selectedTests, bloodResults]);
+  const selectedMicroItems = useMemo(() => microData.filter((_, i) => selectedMicro.has(i)), [microData, selectedMicro]);
 
   // Group selected trended results by AI categories
   const groupedTrended = useMemo(() => {
@@ -223,13 +219,16 @@ export default function PrintPatientResultsPage() {
         tests.forEach((t) => placed.add(t.testName));
       }
     }
-    // Any remaining tests not placed by AI
     const remaining = selectedTrended.filter((t) => !placed.has(t.testName));
     if (remaining.length > 0) {
       result.push({ category: "Other", tests: remaining });
     }
     return result;
   }, [testGroups, selectedTrended, selectedTests]);
+
+  if (loading || !patient) {
+    return <div className="flex min-h-screen items-center justify-center text-muted-foreground">Loading...</div>;
+  }
 
   return (
     <div className="min-h-screen bg-white text-black print-root">
