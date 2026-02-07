@@ -168,7 +168,7 @@ export default function Dashboard() {
         }
         center={
           <p className="text-sm text-muted-foreground flex items-center gap-2">
-            <span className="font-medium text-foreground truncate max-w-[120px]">{user?.user_metadata?.full_name?.split(" ")[0] || "User"}</span>
+            <span className="font-medium text-foreground truncate max-w-[200px]">Dr {user?.user_metadata?.full_name || "User"}</span>
             <RoleSelector currentRole={role} onChangeRole={changeRole} />
           </p>
         }
