@@ -101,6 +101,31 @@ function AntibioticInput({ value, onChange }: { value: string; onChange: (v: str
   );
 }
 
+function SpecimenTypeSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const isOther = !SPECIMEN_TYPES.includes(value) || value === "Other";
+  const selectValue = isOther ? "Other" : value;
+
+  return (
+    <div className="space-y-1.5">
+      <Label>Specimen Type</Label>
+      <Select value={selectValue} onValueChange={(v) => onChange(v === "Other" ? "" : v)}>
+        <SelectTrigger><SelectValue /></SelectTrigger>
+        <SelectContent>
+          {SPECIMEN_TYPES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+        </SelectContent>
+      </Select>
+      {isOther && (
+        <Input
+          placeholder="Specify specimen type..."
+          value={value === "Other" ? "" : value}
+          onChange={(e) => onChange(e.target.value)}
+          autoFocus
+        />
+      )}
+    </div>
+  );
+}
+
 function StatusLabel({ status }: { status: string }) {
   const colors: Record<string, string> = {
     pending: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200",
@@ -257,15 +282,7 @@ export default function MicrobiologyTab({ patientId }: { patientId: string }) {
           <DialogHeader><DialogTitle>Add Culture / Specimen</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label>Specimen Type</Label>
-                <Select value={addForm.specimen_type} onValueChange={(v) => setAddForm((f) => ({ ...f, specimen_type: v }))}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {SPECIMEN_TYPES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
+              <SpecimenTypeSelect value={addForm.specimen_type} onChange={(v) => setAddForm((f) => ({ ...f, specimen_type: v }))} />
               <div>
                 <Label>Specimen Date</Label>
                 <Input type="date" value={addForm.specimen_date} onChange={(e) => setAddForm((f) => ({ ...f, specimen_date: e.target.value }))} />
@@ -343,15 +360,7 @@ export default function MicrobiologyTab({ patientId }: { patientId: string }) {
           <DialogHeader><DialogTitle>Edit Culture</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label>Specimen Type</Label>
-                <Select value={editForm.specimen_type} onValueChange={(v) => setEditForm((f) => ({ ...f, specimen_type: v }))}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {SPECIMEN_TYPES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
+              <SpecimenTypeSelect value={editForm.specimen_type} onChange={(v) => setEditForm((f) => ({ ...f, specimen_type: v }))} />
               <div>
                 <Label>Specimen Date</Label>
                 <Input type="date" value={editForm.specimen_date} onChange={(e) => setEditForm((f) => ({ ...f, specimen_date: e.target.value }))} />
