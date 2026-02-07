@@ -305,10 +305,10 @@ export default function PrintPatientResultsPage() {
                 <table className="w-full text-sm border-collapse border border-gray-300">
                   <thead>
                     <tr className="bg-gray-100">
-                      <th className="border border-gray-300 px-3 py-2 text-left font-semibold">Test</th>
-                      <th className="border border-gray-300 px-3 py-2 text-right font-semibold w-28">Previous</th>
-                      <th className="border border-gray-300 px-3 py-2 text-center font-semibold w-16">Trend</th>
-                      <th className="border border-gray-300 px-3 py-2 text-right font-semibold w-28">Latest</th>
+                      <th className="border border-gray-300 px-3 py-2 text-left font-semibold" style={{ width: "40%" }}>Test</th>
+                      <th className="border border-gray-300 px-3 py-2 text-right font-semibold" style={{ width: "25%" }}>Previous</th>
+                      <th className="border border-gray-300 px-3 py-2 text-center font-semibold" style={{ width: "10%" }}>Trend</th>
+                      <th className="border border-gray-300 px-3 py-2 text-right font-semibold" style={{ width: "25%" }}>Latest</th>
                     </tr>
                   </thead>
                   <tbody>
