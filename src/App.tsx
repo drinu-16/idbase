@@ -12,6 +12,7 @@ import PatientListPage from "./pages/PatientListPage";
 import PrintablePatientListPage from "./pages/PrintablePatientListPage";
 import DischargeArchivePage from "./pages/DischargeArchivePage";
 import OutpatientListPage from "./pages/OutpatientListPage";
+import PrintPatientResultsPage from "./pages/PrintPatientResultsPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -28,6 +29,7 @@ const AppRoutes = () => (
     <Route path="/auth" element={<AuthPage />} />
     <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
     <Route path="/patient/:id" element={<ProtectedRoute><PatientDetail /></ProtectedRoute>} />
+    <Route path="/patient/:id/print" element={<ProtectedRoute><PrintPatientResultsPage /></ProtectedRoute>} />
     <Route path="/tasks" element={<ProtectedRoute><TasksPage /></ProtectedRoute>} />
     <Route path="/patients" element={<ProtectedRoute><PatientListPage /></ProtectedRoute>} />
     <Route path="/patients/print" element={<ProtectedRoute><PrintablePatientListPage /></ProtectedRoute>} />
