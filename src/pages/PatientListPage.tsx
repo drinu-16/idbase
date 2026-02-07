@@ -118,16 +118,6 @@ export default function PatientListPage() {
         }
         right={
           <>
-            <Select value={selectedTeamId || ""} onValueChange={setSelectedTeamId}>
-              <SelectTrigger className="w-36 h-9">
-                <SelectValue placeholder="Select team" />
-              </SelectTrigger>
-              <SelectContent>
-                {teams.map((t) => (
-                  <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
             {selectedTeamId && (
               <Button
                 size="sm"

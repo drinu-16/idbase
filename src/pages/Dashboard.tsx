@@ -5,7 +5,6 @@ import { useAuth } from "@/hooks/useAuth";
 import { useTeams } from "@/hooks/useTeams";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Cross, LogOut, Users, ClipboardList, Stethoscope, CalendarCheck, Archive, ArrowUpDown, ChevronUp, ChevronDown } from "lucide-react";
@@ -172,20 +171,10 @@ export default function Dashboard() {
             <p className="text-sm text-muted-foreground flex items-center gap-2 mr-2">
               <span className="font-medium text-foreground truncate max-w-[120px]">{user?.user_metadata?.full_name?.split(" ")[0] || "User"}</span>
               <RoleSelector currentRole={role} onChangeRole={changeRole} />
+              {selectedTeam && (
+                <span className="text-muted-foreground">• {selectedTeam.name}</span>
+              )}
             </p>
-            <Select value={selectedTeamId || ""} onValueChange={setSelectedTeamId}>
-              <SelectTrigger className="w-36 h-9">
-                <Users className="mr-1.5 h-4 w-4 text-muted-foreground" />
-                <SelectValue placeholder="Select team" />
-              </SelectTrigger>
-              <SelectContent>
-                {teams.map((t) => (
-                  <SelectItem key={t.id} value={t.id}>
-                    {t.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
             <Button variant="ghost" size="icon" onClick={signOut}>
               <LogOut className="h-4 w-4" />
             </Button>

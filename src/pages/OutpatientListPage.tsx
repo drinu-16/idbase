@@ -4,7 +4,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { useTeams } from "@/hooks/useTeams";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { CalendarCheck } from "lucide-react";
@@ -56,16 +55,6 @@ export default function OutpatientListPage() {
         }
         right={
           <>
-            <Select value={selectedTeamId || ""} onValueChange={setSelectedTeamId}>
-              <SelectTrigger className="w-36 h-9">
-                <SelectValue placeholder="Select team" />
-              </SelectTrigger>
-              <SelectContent>
-                {teams.map((t) => (
-                  <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
             {selectedTeamId && permissions.canWrite && (
               <AddPatientDialog teamId={selectedTeamId} onAdded={fetchPatients} />
             )}
