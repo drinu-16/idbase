@@ -4,7 +4,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { useTeams } from "@/hooks/useTeams";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -63,18 +62,7 @@ export default function DischargeArchivePage() {
             <h1 className="text-xl font-bold tracking-tight truncate">Discharge Archive</h1>
           </>
         }
-        right={
-          <Select value={selectedTeamId || ""} onValueChange={setSelectedTeamId}>
-            <SelectTrigger className="w-36 h-9">
-              <SelectValue placeholder="Select team" />
-            </SelectTrigger>
-            <SelectContent>
-              {teams.map((t) => (
-                <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        }
+        right={null}
       />
 
       <main className="mx-auto max-w-6xl p-4 space-y-4">
