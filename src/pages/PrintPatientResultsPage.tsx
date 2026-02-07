@@ -48,6 +48,8 @@ export default function PrintPatientResultsPage() {
   const [ready, setReady] = useState(false);
   const [selectedTests, setSelectedTests] = useState<Set<string>>(new Set());
   const [selectedMicro, setSelectedMicro] = useState<Set<number>>(new Set());
+  const [testGroups, setTestGroups] = useState<Record<string, string[]> | null>(null);
+  const [groupingLoading, setGroupingLoading] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -179,8 +181,55 @@ export default function PrintPatientResultsPage() {
     return <div className="flex min-h-screen items-center justify-center text-muted-foreground">Loading...</div>;
   }
 
+  const fetchTestGroups = async (names: string[]) => {
+    if (names.length === 0) return;
+    setGroupingLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("group-blood-tests", {
+        body: { testNames: names },
+      });
+      if (!error && data?.groups) {
+        setTestGroups(data.groups);
+      }
+    } catch (e) {
+      console.error("Failed to group tests:", e);
+    } finally {
+      setGroupingLoading(false);
+    }
+  };
+
+  const handleReady = async () => {
+    const selectedNames = Array.from(selectedTests);
+    await fetchTestGroups(selectedNames);
+    setReady(true);
+  };
+
   const selectedTrended = Array.from(selectedTests).map(getTrended);
   const selectedMicroItems = microData.filter((_, i) => selectedMicro.has(i));
+
+  // Group selected trended results by AI categories
+  const groupedTrended = useMemo(() => {
+    if (!testGroups || selectedTrended.length === 0) {
+      return [{ category: "Blood Investigations", tests: selectedTrended }];
+    }
+    const result: { category: string; tests: TrendedResult[] }[] = [];
+    const placed = new Set<string>();
+    for (const [category, names] of Object.entries(testGroups)) {
+      const tests = names
+        .filter((n) => selectedTests.has(n))
+        .map(getTrended);
+      if (tests.length > 0) {
+        result.push({ category, tests });
+        tests.forEach((t) => placed.add(t.testName));
+      }
+    }
+    // Any remaining tests not placed by AI
+    const remaining = selectedTrended.filter((t) => !placed.has(t.testName));
+    if (remaining.length > 0) {
+      result.push({ category: "Other", tests: remaining });
+    }
+    return result;
+  }, [testGroups, selectedTrended, selectedTests]);
 
   return (
     <div className="min-h-screen bg-white text-black print-root">
@@ -202,12 +251,12 @@ export default function PrintPatientResultsPage() {
 
       {/* Controls */}
       <div className="print-hide sticky top-0 z-10 bg-background border-b border-border p-3 flex items-center gap-2">
-        <Button variant="secondary" size="sm" onClick={() => { if (ready) setReady(false); else navigate(`/patient/${id}`); }}>
+        <Button variant="secondary" size="sm" onClick={() => { if (ready) { setReady(false); setTestGroups(null); } else navigate(`/patient/${id}`); }}>
           <ArrowLeft className="h-4 w-4 mr-1" /> {ready ? "Edit" : "Back"}
         </Button>
         {!ready ? (
-          <Button size="sm" onClick={() => setReady(true)} className="bg-green-600 hover:bg-green-700 text-white">
-            <Check className="h-4 w-4 mr-1" /> Ready
+          <Button size="sm" onClick={handleReady} disabled={groupingLoading} className="bg-green-600 hover:bg-green-700 text-white">
+            {groupingLoading ? "Grouping..." : <><Check className="h-4 w-4 mr-1" /> Ready</>}
           </Button>
         ) : (
           <Button size="sm" onClick={() => window.print()} className="bg-green-600 hover:bg-green-700 text-white">
@@ -299,32 +348,37 @@ export default function PrintPatientResultsPage() {
         ) : (
           /* Print preview */
           <div className="space-y-6 text-sm">
-            {/* Blood investigations as a table */}
+            {/* Blood investigations grouped by category */}
             {selectedTrended.length > 0 && (
-              <div>
-                <h2 className="font-bold text-base mb-3">Blood Investigations</h2>
-                <table className="w-full text-sm border-collapse border border-gray-300">
-                  <thead>
-                    <tr className="bg-gray-100">
-                      <th className="border border-gray-300 px-3 py-2 text-left font-semibold" style={{ width: "40%" }}>Test</th>
-                      <th className="border border-gray-300 px-3 py-2 text-right font-semibold" style={{ width: "25%" }}>Previous</th>
-                      <th className="border border-gray-300 px-3 py-2 text-center font-semibold" style={{ width: "10%" }}>Trend</th>
-                      <th className="border border-gray-300 px-3 py-2 text-right font-semibold" style={{ width: "25%" }}>Latest</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {selectedTrended.map((t) => (
-                      <tr key={t.testName}>
-                        <td className="border border-gray-300 px-3 py-1.5 font-medium">{t.testName}</td>
-                        <td className="border border-gray-300 px-3 py-1.5 text-right text-gray-500">{t.previous ?? "—"}</td>
-                        <td className="border border-gray-300 px-3 py-1.5 text-center">
-                          <TrendArrow latest={t.latest} previous={t.previous} />
-                        </td>
-                        <td className="border border-gray-300 px-3 py-1.5 text-right font-semibold">{t.latest ?? "—"}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div className="space-y-5">
+                <h2 className="font-bold text-base mb-1">Blood Investigations</h2>
+                {groupedTrended.map((group) => (
+                  <div key={group.category}>
+                    <h3 className="font-semibold text-sm text-gray-700 mb-1">{group.category}</h3>
+                    <table className="w-full text-sm border-collapse border border-gray-300 mb-2">
+                      <thead>
+                        <tr className="bg-gray-100">
+                          <th className="border border-gray-300 px-3 py-2 text-left font-semibold" style={{ width: "40%" }}>Test</th>
+                          <th className="border border-gray-300 px-3 py-2 text-right font-semibold" style={{ width: "25%" }}>Previous</th>
+                          <th className="border border-gray-300 px-3 py-2 text-center font-semibold" style={{ width: "10%" }}>Trend</th>
+                          <th className="border border-gray-300 px-3 py-2 text-right font-semibold" style={{ width: "25%" }}>Latest</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {group.tests.map((t) => (
+                          <tr key={t.testName}>
+                            <td className="border border-gray-300 px-3 py-1.5 font-medium">{t.testName}</td>
+                            <td className="border border-gray-300 px-3 py-1.5 text-right text-gray-500">{t.previous ?? "—"}</td>
+                            <td className="border border-gray-300 px-3 py-1.5 text-center">
+                              <TrendArrow latest={t.latest} previous={t.previous} />
+                            </td>
+                            <td className="border border-gray-300 px-3 py-1.5 text-right font-semibold">{t.latest ?? "—"}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ))}
               </div>
             )}
 
