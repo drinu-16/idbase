@@ -17,6 +17,7 @@ import EditPatientDialog from "@/components/dashboard/EditPatientDialog";
 import AddTaskDialog from "@/components/dashboard/AddTaskDialog";
 import AddConsultDialog from "@/components/dashboard/AddConsultDialog";
 import RoleSelector from "@/components/dashboard/RoleSelector";
+import SmartUploadDialog from "@/components/dashboard/SmartUploadDialog";
 import { useUserRole } from "@/hooks/useUserRole";
 
 type Patient = Tables<"patients">;
@@ -203,7 +204,12 @@ export default function Dashboard() {
               title="Patients"
               count={inpatients.length}
               onTitleClick={() => navigate("/patients")}
-              action={selectedTeamId && permissions.canWrite ? <AddPatientDialog teamId={selectedTeamId} onAdded={fetchDashboardData} /> : undefined}
+              action={selectedTeamId && permissions.canWrite ? (
+                <div className="flex gap-2">
+                  <SmartUploadDialog teamId={selectedTeamId} onCreated={fetchDashboardData} />
+                  <AddPatientDialog teamId={selectedTeamId} onAdded={fetchDashboardData} />
+                </div>
+              ) : undefined}
             >
               {inpatients.length === 0 ? (
                 <p className="text-sm text-muted-foreground py-4">No inpatients for this team.</p>
