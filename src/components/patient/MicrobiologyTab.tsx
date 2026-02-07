@@ -603,8 +603,10 @@ export default function MicrobiologyTab({ patientId }: { patientId: string }) {
                       </CardTitle>
                       <div className="flex items-center gap-2 flex-wrap">
                         <StatusLabel status={culture.status} />
-                        {cultureOrgs.map((o) => (
-                          <span key={o.id} className="text-sm font-medium">{o.name}</span>
+                        {cultureOrgs.map((o, idx) => (
+                          <span key={o.id} className="text-sm font-medium">
+                            {cultureOrgs.length > 1 ? `${idx + 1}. ` : ""}{o.name}
+                          </span>
                         ))}
                       </div>
                       {culture.notes && <p className="text-xs text-muted-foreground">{culture.notes}</p>}
@@ -616,12 +618,14 @@ export default function MicrobiologyTab({ patientId }: { patientId: string }) {
                 </CardHeader>
                 {cultureOrgs.some((o) => (sensitivities[o.id] || []).length > 0) && (
                   <CardContent className="pt-0 space-y-3">
-                    {cultureOrgs.map((org) => {
+                    {cultureOrgs.map((org, idx) => {
                       const orgSens = sensitivities[org.id] || [];
                       if (orgSens.length === 0) return null;
                       return (
                         <div key={org.id}>
-                          <p className="text-sm font-semibold mb-1">{org.name}</p>
+                          <p className="text-sm font-semibold mb-1">
+                            {cultureOrgs.length > 1 ? `${idx + 1}. ` : ""}{org.name}
+                          </p>
                           <table className="w-full text-sm border-collapse">
                             <thead>
                               <tr className="border-b border-border">
