@@ -40,7 +40,7 @@ interface Sensitivity {
 
 const SPECIMEN_TYPES = [
   "Blood", "Urine", "Sputum", "Wound swab", "CSF", "Stool",
-  "Tissue", "Pleural fluid", "Ascitic fluid", "BAL", "Throat swab", "Other",
+  "Tissue", "Pleural fluid", "Ascitic fluid", "BAL", "Throat swab", "Respiratory Screen", "Nasal Swab", "Other",
 ];
 
 const COMMON_ORGANISMS = [

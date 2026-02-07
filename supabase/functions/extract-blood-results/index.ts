@@ -66,7 +66,7 @@ Array of { "test_name": string, "value": number|null, "collected_at": "YYYY-MM-D
 
 === MICROBIOLOGY ===
 Array of {
-  "specimen_type": string (e.g. "Blood", "Urine", "Sputum", "Wound swab", "CSF"),
+  "specimen_type": string (e.g. "Blood", "Urine", "Sputum", "Wound swab", "CSF", "Respiratory Screen", "Nasal Swab"),
   "specimen_date": "YYYY-MM-DD",
   "status": "pending" | "preliminary" | "final" | "no growth",
   "notes": string (any extra info),
@@ -79,6 +79,8 @@ Array of {
     }
   ]
 }
+- For "Respiratory Screen" or PCR panel results: use specimen_type "Respiratory Screen". Skip the paragraph listing which organisms the panel screens for. Only extract the actual result (e.g. "Not Detected", organism names if detected). Set status to "no growth" if "Not Detected", or "final" if organisms are found.
+- The specimen_type from the document (e.g. "Nasal Swab") should be used as specimen_type if more specific than the test name.
 
 === NOTES ===
 Array of { "content": string, "date": "YYYY-MM-DD" | null }
