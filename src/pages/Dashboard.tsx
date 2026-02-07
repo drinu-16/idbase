@@ -18,7 +18,7 @@ import AddPatientDialog from "@/components/dashboard/AddPatientDialog";
 import EditPatientDialog from "@/components/dashboard/EditPatientDialog";
 import AddTaskDialog from "@/components/dashboard/AddTaskDialog";
 import AddConsultDialog from "@/components/dashboard/AddConsultDialog";
-import RoleSelector from "@/components/dashboard/RoleSelector";
+
 import SmartUploadDialog from "@/components/dashboard/SmartUploadDialog";
 import { useUserRole } from "@/hooks/useUserRole";
 
@@ -29,7 +29,7 @@ export default function Dashboard() {
   const { signOut, user } = useAuth();
   const navigate = useNavigate();
   const { teams, selectedTeam, selectedTeamId, setSelectedTeamId, loading: teamsLoading } = useTeams();
-  const { role, permissions, changeRole } = useUserRole();
+  const { role, permissions } = useUserRole();
 
   const [patients, setPatients] = useState<Patient[]>([]);
   const [tasks, setTasks] = useState<(Task & { patient_name?: string })[]>([]);
@@ -206,7 +206,7 @@ export default function Dashboard() {
             >
               {getPrefix()} {user?.user_metadata?.full_name || "User"}
             </button>
-            <RoleSelector currentRole={role} onChangeRole={changeRole} />
+            <span className="text-xs px-1.5 py-0.5 rounded bg-muted text-muted-foreground">{role}</span>
           </p>
         }
         right={

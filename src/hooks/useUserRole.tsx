@@ -37,22 +37,7 @@ export function useUserRole() {
     fetchRole();
   }, [user]);
 
-  const changeRole = async (newRole: AppRole, password: string): Promise<{ success: boolean; error?: string }> => {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) return { success: false, error: "Not authenticated" };
-
-    const res = await supabase.functions.invoke("change-role", {
-      body: { role: newRole, password },
-    });
-
-    if (res.error) return { success: false, error: res.error.message };
-    if (res.data?.error) return { success: false, error: res.data.error };
-
-    setRole(newRole);
-    return { success: true };
-  };
-
   const permissions = ROLE_PERMISSIONS[role];
 
-  return { role, permissions, loading, changeRole, refetch: fetchRole };
+  return { role, permissions, loading, refetch: fetchRole };
 }
