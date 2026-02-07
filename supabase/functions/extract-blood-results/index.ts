@@ -38,27 +38,64 @@ serve(async (req) => {
         messages: [
           {
             role: "system",
-            content: `You are a clinical laboratory results extractor. Given an image of blood test results in ANY format (lab report, screenshot, photo, spreadsheet, hospital system, EMR), extract every test name and its numeric value.
+            content: `You are a clinical data extractor. Given an image from a hospital/clinical system, extract ALL relevant data.
 
-The image may be a multi-column table/grid with dates across the top and test names down the left side. If so, extract EACH date's results as SEPARATE entries.
+First, determine what type of clinical data is shown:
+- "blood" = laboratory blood test results (FBC, U&E, LFT, CRP, etc.)
+- "microbiology" = culture results, organisms, antibiotic sensitivities
+- "notes" = clinical notes, ward round notes, discharge summaries, progress notes
+- "radiology" = radiology/imaging reports (CT, MRI, X-ray, ultrasound)
 
-Rules:
-- Return ONLY a valid JSON array with objects having "test_name" (string), "value" (number or null), and "collected_at" (string, YYYY-MM-DD format).
-- If multiple date columns exist, create separate entries per date. E.g. "Hb" with values 10.4 on 25Jan26 and 10.3 on 28Jan26 becomes two objects.
-- Parse date headers like "25Jan26" as "2026-01-25", "03Feb26" as "2026-02-03".
-- Use standard clinical abbreviations (e.g., "Hb", "WBC", "CRP", "Na", "K", "Cr", "Plt", "MCV", "MCH", "MCHC", "RCC", "Hct", "ALP", "GGT", "ALT", "RDW", "MPV", "ESR", "eGFR", "Adj Ca", "PO4", "Mg", "Cl", "Bili", "Alb", "Urea").
-- If a value is not numeric (e.g., "Specimen...", "Insuffic...", "<0.1"), set value to null.
-- Ignore units, arrows, asterisks, colors - just extract numeric values.
-- If no results found, return [].
-- Do NOT include reference ranges.
-- Be thorough - extract EVERY result across ALL date columns.`,
+Return a JSON object with this structure:
+{
+  "type": "blood" | "microbiology" | "notes" | "radiology",
+  "blood_results": [...],
+  "microbiology_results": [...],
+  "notes_results": [...],
+  "radiology_results": [...]
+}
+
+Only populate the array matching the detected type. Leave others as empty arrays.
+
+=== BLOOD RESULTS ===
+Array of { "test_name": string, "value": number|null, "collected_at": "YYYY-MM-DD" }
+- Multi-column tables with dates across top: create separate entries per date.
+- Parse dates like "25Jan26" as "2026-01-25".
+- Use clinical abbreviations: Hb, WBC, CRP, Na, K, Cr, Plt, MCV, MCH, MCHC, RCC, Hct, ALP, GGT, ALT, RDW, MPV, ESR, eGFR, Adj Ca, PO4, Mg, Cl, Bili, Alb, Urea.
+- Non-numeric values → null. Ignore units/arrows/asterisks/reference ranges.
+
+=== MICROBIOLOGY ===
+Array of {
+  "specimen_type": string (e.g. "Blood", "Urine", "Sputum", "Wound swab", "CSF"),
+  "specimen_date": "YYYY-MM-DD",
+  "status": "pending" | "preliminary" | "final" | "no growth",
+  "notes": string (any extra info),
+  "organisms": [
+    {
+      "name": string (e.g. "Staphylococcus aureus", "Escherichia coli"),
+      "sensitivities": [
+        { "antibiotic": string, "result": "S" | "I" | "R" }
+      ]
+    }
+  ]
+}
+
+=== NOTES ===
+Array of { "content": string, "date": "YYYY-MM-DD" | null }
+- Extract the full text content of each note.
+- Preserve formatting, line breaks, and structure.
+
+=== RADIOLOGY ===
+Array of { "modality": string, "body_part": string, "findings": string, "date": "YYYY-MM-DD" | null }
+
+Return ONLY valid JSON. No markdown, no explanation.`,
           },
           {
             role: "user",
             content: [
               {
                 type: "text",
-                text: "Extract all blood test results from this image. Return JSON array only.",
+                text: "Extract all clinical data from this image. Return JSON only.",
               },
               {
                 type: "image_url",
@@ -97,17 +134,31 @@ Rules:
     const data = await response.json();
     const content = data.choices?.[0]?.message?.content || "";
 
-    // Extract JSON array from response
-    const jsonMatch = content.match(/\[[\s\S]*\]/);
+    // Extract JSON object from response
+    const jsonMatch = content.match(/\{[\s\S]*\}/);
     if (!jsonMatch) {
-      return new Response(JSON.stringify({ results: [], raw: content }), {
+      // Fallback: try array format (backward compat)
+      const arrayMatch = content.match(/\[[\s\S]*\]/);
+      if (arrayMatch) {
+        const results = JSON.parse(arrayMatch[0]);
+        return new Response(JSON.stringify({ type: "blood", blood_results: results, microbiology_results: [], notes_results: [], radiology_results: [] }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      return new Response(JSON.stringify({ type: "unknown", blood_results: [], microbiology_results: [], notes_results: [], radiology_results: [], raw: content }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    const results = JSON.parse(jsonMatch[0]);
+    const parsed = JSON.parse(jsonMatch[0]);
 
-    return new Response(JSON.stringify({ results }), {
+    return new Response(JSON.stringify({
+      type: parsed.type || "unknown",
+      blood_results: parsed.blood_results || [],
+      microbiology_results: parsed.microbiology_results || [],
+      notes_results: parsed.notes_results || [],
+      radiology_results: parsed.radiology_results || [],
+    }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (error) {
