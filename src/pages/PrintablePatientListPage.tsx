@@ -274,7 +274,7 @@ export default function PrintablePatientListPage() {
   ], []);
 
   const DEFAULT_WIDTHS = useMemo(() => [4, 3, 7, 7, 8, 3, 3, 12, 53], []);
-  const { widths, onMouseDown, containerRef, resetWidths } = useResizableColumns(COLUMNS, DEFAULT_WIDTHS);
+  const { widths, onMouseDown, onDoubleClick, containerRef, tableRef, resetWidths } = useResizableColumns(COLUMNS, DEFAULT_WIDTHS);
 
   if (loading) {
     return <div className="flex min-h-screen items-center justify-center text-muted-foreground">Loading...</div>;
@@ -297,10 +297,10 @@ export default function PrintablePatientListPage() {
           * { box-sizing: border-box; }
         }
         .resize-handle {
-          position: absolute; right: -2px; top: 0; bottom: 0; width: 5px;
+          position: absolute; right: -4px; top: 0; bottom: 0; width: 9px;
           cursor: col-resize; z-index: 2; background: transparent; transition: background 0.15s;
         }
-        .resize-handle:hover, .resize-handle:active { background: rgba(59,130,246,0.4); }
+        .resize-handle:hover, .resize-handle:active { background: rgba(59,130,246,0.35); border-radius: 2px; }
       `}</style>
 
       {/* Screen-only controls */}
@@ -336,7 +336,7 @@ export default function PrintablePatientListPage() {
           {new Date().toLocaleDateString("en-GB", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" })}
         </p>
 
-        <table className="w-full text-xs border-collapse border border-gray-300 print-table">
+        <table ref={tableRef} className="w-full text-xs border-collapse border border-gray-300 print-table">
           <thead>
             <tr className="bg-gray-100">
               {COLUMNS.map((col, i) => (
@@ -347,7 +347,7 @@ export default function PrintablePatientListPage() {
                 >
                   {col.label}
                   {i < COLUMNS.length - 1 && (
-                    <div className="resize-handle print-hide" onMouseDown={(e) => onMouseDown(i, e)} />
+                    <div className="resize-handle print-hide" onMouseDown={(e) => onMouseDown(i, e)} onDoubleClick={() => onDoubleClick(i)} />
                   )}
                 </th>
               ))}
