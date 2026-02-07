@@ -17,6 +17,9 @@ interface ExtractedBlood {
   value: number | null;
   collected_at?: string;
   selected: boolean;
+  isDuplicate?: boolean;
+  isAmendment?: boolean;
+  amendmentNote?: string;
 }
 
 interface ExtractedSensitivity {
@@ -36,12 +39,16 @@ interface ExtractedMicro {
   notes: string;
   organisms: ExtractedOrganism[];
   selected: boolean;
+  isDuplicate?: boolean;
+  isAmendment?: boolean;
+  amendmentNote?: string;
 }
 
 interface ExtractedNote {
   content: string;
   date: string | null;
   selected: boolean;
+  isDuplicate?: boolean;
 }
 
 interface ExtractedRadiology {
@@ -51,6 +58,9 @@ interface ExtractedRadiology {
   reporting_doctor: string | null;
   status: string;
   selected: boolean;
+  isDuplicate?: boolean;
+  isAmendment?: boolean;
+  amendmentNote?: string;
 }
 
 type DetectedType = "blood" | "microbiology" | "notes" | "radiology" | "unknown";
@@ -58,6 +68,23 @@ type DetectedType = "blood" | "microbiology" | "notes" | "radiology" | "unknown"
 interface ScanResultsDialogProps {
   patientId: string;
   onResultsAdded: () => void;
+}
+
+// ---- Deduplication helpers ----
+
+function normalizeDate(d: string | null | undefined): string {
+  if (!d) return "";
+  return d.substring(0, 10); // YYYY-MM-DD
+}
+
+function roughlyEqual(a: number | null, b: number | null): boolean {
+  if (a === null && b === null) return true;
+  if (a === null || b === null) return false;
+  return Math.abs(a - b) < 0.01;
+}
+
+function normalizeText(s: string): string {
+  return s.replace(/\s+/g, " ").trim().toLowerCase();
 }
 
 export default function ScanResultsDialog({ patientId, onResultsAdded }: ScanResultsDialogProps) {
@@ -72,6 +99,7 @@ export default function ScanResultsDialog({ patientId, onResultsAdded }: ScanRes
   const [microResults, setMicroResults] = useState<ExtractedMicro[]>([]);
   const [notesResults, setNotesResults] = useState<ExtractedNote[]>([]);
   const [radiologyResults, setRadiologyResults] = useState<ExtractedRadiology[]>([]);
+  const [dupStats, setDupStats] = useState({ duplicates: 0, amendments: 0 });
 
   const resetAll = () => {
     setDetectedType("unknown");
@@ -79,6 +107,116 @@ export default function ScanResultsDialog({ patientId, onResultsAdded }: ScanRes
     setMicroResults([]);
     setNotesResults([]);
     setRadiologyResults([]);
+    setDupStats({ duplicates: 0, amendments: 0 });
+  };
+
+  // Fetch existing data and mark duplicates/amendments
+  const deduplicateResults = async (
+    bloods: ExtractedBlood[],
+    micros: ExtractedMicro[],
+    notes: ExtractedNote[],
+    rads: ExtractedRadiology[]
+  ) => {
+    let duplicates = 0;
+    let amendments = 0;
+
+    // Fetch existing data in parallel
+    const [existingBloods, existingMicros, existingNotes, existingRads] = await Promise.all([
+      bloods.length > 0
+        ? supabase.from("blood_results").select("test_name, result_value, collected_at").eq("patient_id", patientId).then(r => r.data || [])
+        : Promise.resolve([]),
+      micros.length > 0
+        ? supabase.from("microbiology_cultures").select("specimen_type, specimen_date, status, notes").eq("patient_id", patientId).then(r => r.data || [])
+        : Promise.resolve([]),
+      notes.length > 0
+        ? supabase.from("patient_notes").select("content").eq("patient_id", patientId).then(r => r.data || [])
+        : Promise.resolve([]),
+      rads.length > 0
+        ? supabase.from("radiology_results").select("investigation_type, date_performed, result, reporting_doctor, status").eq("patient_id", patientId).then(r => r.data || [])
+        : Promise.resolve([]),
+    ]);
+
+    // Deduplicate blood results
+    for (const b of bloods) {
+      const dateNorm = normalizeDate(b.collected_at);
+      const nameNorm = b.test_name.trim().toLowerCase();
+
+      const match = existingBloods.find(
+        (e: any) => e.test_name.trim().toLowerCase() === nameNorm && normalizeDate(e.collected_at) === dateNorm
+      );
+
+      if (match) {
+        if (roughlyEqual(match.result_value, b.value)) {
+          b.isDuplicate = true;
+          b.selected = false;
+          duplicates++;
+        } else if (b.value !== null) {
+          b.isAmendment = true;
+          b.amendmentNote = `Existing value: ${match.result_value ?? "null"} → New: ${b.value}`;
+          amendments++;
+        }
+      }
+    }
+
+    // Deduplicate microbiology
+    for (const m of micros) {
+      const dateNorm = normalizeDate(m.specimen_date);
+      const typeNorm = m.specimen_type.trim().toLowerCase();
+
+      const match = existingMicros.find(
+        (e: any) => e.specimen_type.trim().toLowerCase() === typeNorm && normalizeDate(e.specimen_date) === dateNorm
+      );
+
+      if (match) {
+        if (match.status === m.status) {
+          m.isDuplicate = true;
+          m.selected = false;
+          duplicates++;
+        } else {
+          m.isAmendment = true;
+          m.amendmentNote = `Status changed: ${match.status} → ${m.status}`;
+          amendments++;
+        }
+      }
+    }
+
+    // Deduplicate notes
+    for (const n of notes) {
+      const contentNorm = normalizeText(n.content);
+      const match = existingNotes.find((e: any) => normalizeText(e.content) === contentNorm);
+      if (match) {
+        n.isDuplicate = true;
+        n.selected = false;
+        duplicates++;
+      }
+    }
+
+    // Deduplicate radiology
+    for (const r of rads) {
+      const dateNorm = normalizeDate(r.date_performed);
+      const typeNorm = r.investigation_type.trim().toLowerCase();
+
+      const match = existingRads.find(
+        (e: any) => e.investigation_type.trim().toLowerCase() === typeNorm && normalizeDate(e.date_performed) === dateNorm
+      );
+
+      if (match) {
+        const existingResultNorm = normalizeText(match.result || "");
+        const newResultNorm = normalizeText(r.result || "");
+        if (existingResultNorm === newResultNorm) {
+          r.isDuplicate = true;
+          r.selected = false;
+          duplicates++;
+        } else {
+          r.isAmendment = true;
+          r.amendmentNote = "Updated findings available";
+          amendments++;
+        }
+      }
+    }
+
+    setDupStats({ duplicates, amendments });
+    return { bloods, micros, notes, rads };
   };
 
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -110,7 +248,6 @@ export default function ScanResultsDialog({ patientId, onResultsAdded }: ScanRes
           collected_at: r.collected_at || format(new Date(), "yyyy-MM-dd"),
           selected: r.value !== null,
         }));
-        setBloodResults(bloods);
 
         // Microbiology
         const micros: ExtractedMicro[] = (data?.microbiology_results || []).map((r: any) => ({
@@ -127,7 +264,6 @@ export default function ScanResultsDialog({ patientId, onResultsAdded }: ScanRes
           })),
           selected: true,
         }));
-        setMicroResults(micros);
 
         // Notes
         const notes: ExtractedNote[] = (data?.notes_results || []).map((r: any) => ({
@@ -135,7 +271,6 @@ export default function ScanResultsDialog({ patientId, onResultsAdded }: ScanRes
           date: r.date || null,
           selected: true,
         }));
-        setNotesResults(notes);
 
         // Radiology
         const rads: ExtractedRadiology[] = (data?.radiology_results || []).map((r: any) => ({
@@ -146,13 +281,20 @@ export default function ScanResultsDialog({ patientId, onResultsAdded }: ScanRes
           status: r.status || "normal",
           selected: true,
         }));
-        setRadiologyResults(rads);
 
         const totalItems = bloods.length + micros.length + notes.length + rads.length;
         if (totalItems === 0) {
           toast.info("No clinical data found in this image.");
           return;
         }
+
+        // Deduplicate against existing data
+        const deduped = await deduplicateResults(bloods, micros, notes, rads);
+
+        setBloodResults(deduped.bloods);
+        setMicroResults(deduped.micros);
+        setNotesResults(deduped.notes);
+        setRadiologyResults(deduped.rads);
 
         setDialogOpen(true);
       } catch (err: any) {
@@ -229,6 +371,7 @@ export default function ScanResultsDialog({ patientId, onResultsAdded }: ScanRes
     if (error) throw error;
     return toInsert.length;
   };
+
   const saveRadiology = async () => {
     const toInsert = radiologyResults.filter((r) => r.selected && r.investigation_type);
     if (toInsert.length === 0) return 0;
@@ -291,6 +434,13 @@ export default function ScanResultsDialog({ patientId, onResultsAdded }: ScanRes
     unknown: "Clinical Data",
   };
 
+  const DupBadge = () => <Badge variant="outline" className="text-xs bg-muted text-muted-foreground">Duplicate</Badge>;
+  const AmendBadge = ({ note }: { note?: string }) => (
+    <Badge variant="outline" className="text-xs bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200" title={note}>
+      Amendment
+    </Badge>
+  );
+
   return (
     <>
       <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleFileSelect} />
@@ -311,9 +461,15 @@ export default function ScanResultsDialog({ patientId, onResultsAdded }: ScanRes
               Extracted {typeLabel[detectedType]}
             </DialogTitle>
           </DialogHeader>
-          <p className="text-sm text-muted-foreground mb-3">
+          <p className="text-sm text-muted-foreground mb-1">
             Review the extracted data. Toggle items to include, edit as needed, then import.
           </p>
+          {(dupStats.duplicates > 0 || dupStats.amendments > 0) && (
+            <p className="text-xs text-muted-foreground mb-3">
+              {dupStats.duplicates > 0 && <span className="mr-3">🔁 {dupStats.duplicates} duplicate(s) auto-skipped</span>}
+              {dupStats.amendments > 0 && <span>📝 {dupStats.amendments} possible amendment(s) detected</span>}
+            </p>
+          )}
 
           {/* Blood Results */}
           {bloodResults.length > 0 && (
@@ -323,6 +479,8 @@ export default function ScanResultsDialog({ patientId, onResultsAdded }: ScanRes
                 <div
                   key={idx}
                   className={`flex items-center gap-2 rounded border p-2 text-sm ${
+                    r.isDuplicate ? "border-muted bg-muted/30 opacity-60" :
+                    r.isAmendment ? "border-amber-300 bg-amber-50 dark:border-amber-700 dark:bg-amber-950" :
                     r.selected ? "border-primary/30 bg-primary/5" : "border-border opacity-50"
                   }`}
                 >
@@ -330,6 +488,8 @@ export default function ScanResultsDialog({ patientId, onResultsAdded }: ScanRes
                   <Input value={r.test_name} onChange={(e) => setBloodResults((p) => p.map((x, i) => i === idx ? { ...x, test_name: e.target.value } : x))} className="h-7 text-sm flex-1 min-w-0" placeholder="Test name" />
                   <Input type="number" step="any" value={r.value ?? ""} onChange={(e) => setBloodResults((p) => p.map((x, i) => i === idx ? { ...x, value: e.target.value ? parseFloat(e.target.value) : null } : x))} className="h-7 text-sm w-20" placeholder="Value" />
                   <Input type="date" value={r.collected_at || ""} onChange={(e) => setBloodResults((p) => p.map((x, i) => i === idx ? { ...x, collected_at: e.target.value } : x))} className="h-7 text-sm w-32" />
+                  {r.isDuplicate && <DupBadge />}
+                  {r.isAmendment && <AmendBadge note={r.amendmentNote} />}
                   <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={() => setBloodResults((p) => p.filter((_, i) => i !== idx))}>
                     <Trash2 className="h-3 w-3 text-muted-foreground" />
                   </Button>
@@ -346,6 +506,8 @@ export default function ScanResultsDialog({ patientId, onResultsAdded }: ScanRes
                 <div
                   key={idx}
                   className={`rounded border p-3 text-sm space-y-2 ${
+                    culture.isDuplicate ? "border-muted bg-muted/30 opacity-60" :
+                    culture.isAmendment ? "border-amber-300 bg-amber-50 dark:border-amber-700 dark:bg-amber-950" :
                     culture.selected ? "border-primary/30 bg-primary/5" : "border-border opacity-50"
                   }`}
                 >
@@ -355,6 +517,8 @@ export default function ScanResultsDialog({ patientId, onResultsAdded }: ScanRes
                     <span className="text-muted-foreground">·</span>
                     <span className="text-muted-foreground">{culture.specimen_date}</span>
                     <Badge variant="outline" className="text-xs capitalize">{culture.status}</Badge>
+                    {culture.isDuplicate && <DupBadge />}
+                    {culture.isAmendment && <AmendBadge note={culture.amendmentNote} />}
                     <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0 ml-auto" onClick={() => setMicroResults((p) => p.filter((_, i) => i !== idx))}>
                       <Trash2 className="h-3 w-3 text-muted-foreground" />
                     </Button>
@@ -394,12 +558,16 @@ export default function ScanResultsDialog({ patientId, onResultsAdded }: ScanRes
                 <div
                   key={idx}
                   className={`flex items-start gap-2 rounded border p-3 text-sm ${
+                    note.isDuplicate ? "border-muted bg-muted/30 opacity-60" :
                     note.selected ? "border-primary/30 bg-primary/5" : "border-border opacity-50"
                   }`}
                 >
                   <Checkbox checked={note.selected} onCheckedChange={() => setNotesResults((p) => p.map((x, i) => i === idx ? { ...x, selected: !x.selected } : x))} className="h-4 w-4 mt-1" />
                   <div className="flex-1 min-w-0">
-                    <p className="whitespace-pre-wrap text-sm">{note.content}</p>
+                    <div className="flex items-center gap-2">
+                      <p className="whitespace-pre-wrap text-sm flex-1">{note.content}</p>
+                      {note.isDuplicate && <DupBadge />}
+                    </div>
                     {note.date && <p className="text-xs text-muted-foreground mt-1">{note.date}</p>}
                   </div>
                   <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={() => setNotesResults((p) => p.filter((_, i) => i !== idx))}>
@@ -418,6 +586,8 @@ export default function ScanResultsDialog({ patientId, onResultsAdded }: ScanRes
                 <div
                   key={idx}
                   className={`rounded border p-3 text-sm space-y-1 ${
+                    rad.isDuplicate ? "border-muted bg-muted/30 opacity-60" :
+                    rad.isAmendment ? "border-amber-300 bg-amber-50 dark:border-amber-700 dark:bg-amber-950" :
                     rad.selected ? "border-primary/30 bg-primary/5" : "border-border opacity-50"
                   }`}
                 >
@@ -426,6 +596,8 @@ export default function ScanResultsDialog({ patientId, onResultsAdded }: ScanRes
                     <span className="font-medium">{rad.investigation_type}</span>
                     {rad.date_performed && <span className="text-muted-foreground text-xs">{rad.date_performed}</span>}
                     <Badge variant={rad.status === "abnormal" ? "destructive" : "outline"} className="text-xs capitalize">{rad.status}</Badge>
+                    {rad.isDuplicate && <DupBadge />}
+                    {rad.isAmendment && <AmendBadge note={rad.amendmentNote} />}
                     <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0 ml-auto" onClick={() => setRadiologyResults((p) => p.filter((_, i) => i !== idx))}>
                       <Trash2 className="h-3 w-3 text-muted-foreground" />
                     </Button>
