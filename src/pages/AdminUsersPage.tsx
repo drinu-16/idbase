@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import AppHeader from "@/components/AppHeader";
@@ -108,6 +109,15 @@ export default function AdminUsersPage() {
     else { toast.success("User deleted"); fetchUsers(); }
   };
 
+  const handleChangeRole = async (userId: string, newRole: string) => {
+    const res = await supabase.functions.invoke("admin-users?action=change-role", {
+      body: { user_id: userId, role: newRole },
+    });
+    if (res.data?.error) toast.error(res.data.error);
+    else if (res.error) toast.error(res.error.message);
+    else { toast.success(`Role changed to ${newRole}`); fetchUsers(); }
+  };
+
   if (!isConsultant) {
     return (
       <div className="flex min-h-screen items-center justify-center text-muted-foreground">
@@ -190,7 +200,22 @@ export default function AdminUsersPage() {
                       <TableRow key={u.id}>
                         <TableCell className="font-medium">{u.full_name || "—"}</TableCell>
                         <TableCell className="text-muted-foreground">{u.email}</TableCell>
-                        <TableCell><Badge variant="outline">{u.role}</Badge></TableCell>
+                        <TableCell>
+                          {u.id === user?.id ? (
+                            <Badge variant="outline">{u.role}</Badge>
+                          ) : (
+                            <Select value={u.role} onValueChange={(val) => handleChangeRole(u.id, val)}>
+                              <SelectTrigger className="w-[120px] h-8 text-xs">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {["FY", "BST", "HST", "RS", "Consultant"].map((r) => (
+                                  <SelectItem key={r} value={r}>{r}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          )}
+                        </TableCell>
                         <TableCell className="text-muted-foreground text-sm">
                           {u.last_sign_in_at ? new Date(u.last_sign_in_at).toLocaleDateString() : "Never"}
                         </TableCell>
