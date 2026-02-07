@@ -1,10 +1,13 @@
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useTeams } from "@/hooks/useTeams";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Cross, LogOut, Users, ClipboardList, Stethoscope, CalendarCheck, Archive, ArrowUpDown, ChevronUp, ChevronDown } from "lucide-react";
@@ -34,6 +37,29 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [sortKey, setSortKey] = useState<string>("ward");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
+
+  // Edit name dialog
+  const [nameDialogOpen, setNameDialogOpen] = useState(false);
+  const [editFullName, setEditFullName] = useState("");
+
+  const handleOpenNameDialog = () => {
+    setEditFullName(user?.user_metadata?.full_name || "");
+    setNameDialogOpen(true);
+  };
+
+  const handleSaveName = async () => {
+    const trimmed = editFullName.trim();
+    if (!trimmed) { toast.error("Name cannot be empty"); return; }
+    const { error } = await supabase.auth.updateUser({ data: { full_name: trimmed } });
+    if (error) { toast.error(error.message); return; }
+    // Also update profile
+    if (user) {
+      await supabase.from("profiles").update({ full_name: trimmed }).eq("user_id", user.id);
+    }
+    toast.success("Name updated");
+    setNameDialogOpen(false);
+    window.location.reload();
+  };
 
   const toggleSort = (key: string) => {
     if (sortKey === key) {
@@ -168,7 +194,13 @@ export default function Dashboard() {
         }
         center={
           <p className="text-sm text-muted-foreground flex items-center gap-2">
-            <span className="font-medium text-foreground truncate max-w-[200px]">Dr {user?.user_metadata?.full_name || "User"}</span>
+            <button
+              type="button"
+              className="font-medium text-foreground truncate max-w-[200px] hover:underline cursor-pointer"
+              onClick={handleOpenNameDialog}
+            >
+              Dr {user?.user_metadata?.full_name || "User"}
+            </button>
             <RoleSelector currentRole={role} onChangeRole={changeRole} />
           </p>
         }
@@ -405,6 +437,25 @@ export default function Dashboard() {
           </>
         )}
       </main>
+
+      <Dialog open={nameDialogOpen} onOpenChange={setNameDialogOpen}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Edit Your Name</DialogTitle></DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-1">
+              <Label>Full Name</Label>
+              <Input
+                value={editFullName}
+                onChange={(e) => setEditFullName(e.target.value)}
+                placeholder="e.g. Adrian Fenech"
+                onKeyDown={(e) => e.key === "Enter" && handleSaveName()}
+              />
+              <p className="text-xs text-muted-foreground">"Dr" prefix is added automatically</p>
+            </div>
+            <Button onClick={handleSaveName} className="w-full">Save</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
