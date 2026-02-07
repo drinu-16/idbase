@@ -73,6 +73,14 @@ const SENSITIVITY_RESULTS = [
   { value: "R", label: "Resistant", color: "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200" },
 ];
 
+const ORGANISM_COLORS = [
+  "text-blue-600 dark:text-blue-400",
+  "text-purple-600 dark:text-purple-400",
+  "text-orange-600 dark:text-orange-400",
+  "text-teal-600 dark:text-teal-400",
+  "text-rose-600 dark:text-rose-400",
+];
+
 function getSensitivityBadge(result: string) {
   const match = SENSITIVITY_RESULTS.find((s) => s.value === result);
   if (!match) return <Badge variant="outline">{result}</Badge>;
@@ -604,7 +612,7 @@ export default function MicrobiologyTab({ patientId }: { patientId: string }) {
                       <div className="flex items-center gap-2 flex-wrap">
                         <StatusLabel status={culture.status} />
                         {cultureOrgs.map((o, idx) => (
-                          <span key={o.id} className="text-sm font-medium">
+                          <span key={o.id} className={`text-sm font-medium ${cultureOrgs.length > 1 ? ORGANISM_COLORS[idx % ORGANISM_COLORS.length] : ""}`}>
                             {cultureOrgs.length > 1 ? `${idx + 1}. ` : ""}{o.name}
                           </span>
                         ))}
@@ -623,7 +631,7 @@ export default function MicrobiologyTab({ patientId }: { patientId: string }) {
                       if (orgSens.length === 0) return null;
                       return (
                         <div key={org.id}>
-                          <p className="text-sm font-semibold mb-1">
+                          <p className={`text-sm font-semibold mb-1 ${cultureOrgs.length > 1 ? ORGANISM_COLORS[idx % ORGANISM_COLORS.length] : ""}`}>
                             {cultureOrgs.length > 1 ? `${idx + 1}. ` : ""}{org.name}
                           </p>
                           <table className="w-full text-sm border-collapse">
