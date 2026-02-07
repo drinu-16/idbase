@@ -642,12 +642,17 @@ export default function MicrobiologyTab({ patientId }: { patientId: string }) {
                               </tr>
                             </thead>
                             <tbody>
-                              {orgSens.map((s) => (
-                                <tr key={s.id} className="border-b border-border/50">
-                                  <td className="py-1.5 px-2 font-medium">{s.antibiotic}</td>
-                                  <td className="py-1.5 px-2">{getSensitivityBadge(s.result)}</td>
-                                </tr>
-                              ))}
+                              {orgSens.map((s) => {
+                                const rowBg = s.result === "S" ? "bg-green-50 dark:bg-green-950/30"
+                                  : s.result === "R" ? "bg-red-50 dark:bg-red-950/30"
+                                  : s.result === "I" ? "bg-yellow-50 dark:bg-yellow-950/30" : "";
+                                return (
+                                  <tr key={s.id} className={`border-b border-border/50 ${rowBg}`}>
+                                    <td className="py-1.5 px-2 font-medium">{s.antibiotic}</td>
+                                    <td className="py-1.5 px-2">{getSensitivityBadge(s.result)}</td>
+                                  </tr>
+                                );
+                              })}
                             </tbody>
                           </table>
                         </div>
