@@ -1,12 +1,26 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Printer } from "lucide-react";
+import { ArrowLeft, Printer, Check, ArrowUp, ArrowDown, Minus } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
 import type { Tables } from "@/integrations/supabase/types";
 
 type Patient = Tables<"patients">;
 type BloodResult = Tables<"blood_results">;
+
+interface TrendedResult {
+  testName: string;
+  latest: number | null;
+  previous: number | null;
+}
+
+function TrendArrow({ latest, previous }: { latest: number | null; previous: number | null }) {
+  if (latest == null || previous == null) return <Minus className="inline h-3 w-3 text-gray-400" />;
+  if (latest > previous) return <ArrowUp className="inline h-3 w-3 text-red-500" />;
+  if (latest < previous) return <ArrowDown className="inline h-3 w-3 text-green-600" />;
+  return <Minus className="inline h-3 w-3 text-gray-400" />;
+}
 
 export default function PrintablePatientListPage() {
   const [searchParams] = useSearchParams();
@@ -15,10 +29,13 @@ export default function PrintablePatientListPage() {
   const [patients, setPatients] = useState<Patient[]>([]);
   const [bloodResults, setBloodResults] = useState<Record<string, BloodResult[]>>({});
   const [loading, setLoading] = useState(true);
+  const [ready, setReady] = useState(false);
+  // Per-patient selected tests: { patientId: Set<testName> }
+  const [selectedTests, setSelectedTests] = useState<Record<string, Set<string>>>({});
 
   useEffect(() => {
     if (!teamId) return;
-    const fetch = async () => {
+    const fetchData = async () => {
       setLoading(true);
       const { data: pts } = await supabase
         .from("patients")
@@ -45,10 +62,19 @@ export default function PrintablePatientListPage() {
           grouped[b.patient_id].push(b);
         });
         setBloodResults(grouped);
+
+        // Default: all tests selected for each patient
+        const defaults: Record<string, Set<string>> = {};
+        inpatients.forEach((p) => {
+          const tests = new Set<string>();
+          (grouped[p.id] || []).forEach((b) => tests.add(b.test_name));
+          defaults[p.id] = tests;
+        });
+        setSelectedTests(defaults);
       }
       setLoading(false);
     };
-    fetch();
+    fetchData();
   }, [teamId]);
 
   const getAge = (p: Patient) => {
@@ -62,13 +88,42 @@ export default function PrintablePatientListPage() {
     return Math.floor((Date.now() - new Date(p.date_of_admission).getTime()) / (1000 * 60 * 60 * 24));
   };
 
-  const getLatestResults = (patientId: string) => {
+  // Get all unique test names per patient (sorted by collected_at desc already)
+  const getPatientTests = (patientId: string): string[] => {
     const results = bloodResults[patientId] || [];
-    const latest: Record<string, BloodResult> = {};
+    const seen = new Set<string>();
+    const ordered: string[] = [];
     results.forEach((r) => {
-      if (!latest[r.test_name]) latest[r.test_name] = r;
+      if (!seen.has(r.test_name)) {
+        seen.add(r.test_name);
+        ordered.push(r.test_name);
+      }
     });
-    return Object.values(latest);
+    return ordered;
+  };
+
+  // Get trended result: latest + previous for a given test
+  const getTrendedResult = (patientId: string, testName: string): TrendedResult => {
+    const results = (bloodResults[patientId] || []).filter((r) => r.test_name === testName);
+    return {
+      testName,
+      latest: results[0]?.result_value ?? null,
+      previous: results[1]?.result_value ?? null,
+    };
+  };
+
+  const toggleTest = (patientId: string, testName: string) => {
+    setSelectedTests((prev) => {
+      const current = new Set(prev[patientId] || []);
+      if (current.has(testName)) current.delete(testName);
+      else current.add(testName);
+      return { ...prev, [patientId]: current };
+    });
+  };
+
+  const selectedTestsForPatient = (patientId: string): TrendedResult[] => {
+    const selected = selectedTests[patientId] || new Set();
+    return Array.from(selected).map((t) => getTrendedResult(patientId, t));
   };
 
   if (loading) {
@@ -77,25 +132,43 @@ export default function PrintablePatientListPage() {
 
   return (
     <div className="min-h-screen bg-white text-black">
+      {/* Print styles for A4 landscape */}
+      <style>{`
+        @media print {
+          @page { size: A4 landscape; margin: 10mm; }
+          body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+          .print-hide { display: none !important; }
+          .print-table { font-size: 7pt; }
+          .print-table th, .print-table td { padding: 2px 4px; }
+        }
+      `}</style>
+
       {/* Screen-only controls */}
-      <div className="print:hidden sticky top-0 z-10 bg-white border-b p-3 flex items-center gap-2">
-        <Button variant="outline" size="sm" onClick={() => navigate(-1)}>
-          <ArrowLeft className="h-4 w-4 mr-1" /> Back
+      <div className="print-hide sticky top-0 z-10 bg-white border-b p-3 flex items-center gap-2">
+        <Button variant="outline" size="sm" onClick={() => { if (ready) setReady(false); else navigate(-1); }}>
+          <ArrowLeft className="h-4 w-4 mr-1" /> {ready ? "Edit" : "Back"}
         </Button>
-        <Button size="sm" onClick={() => window.print()} className="bg-green-600 hover:bg-green-700 text-white">
-          <Printer className="h-4 w-4 mr-1" /> Print
-        </Button>
+        {!ready ? (
+          <Button size="sm" onClick={() => setReady(true)} className="bg-green-600 hover:bg-green-700 text-white">
+            <Check className="h-4 w-4 mr-1" /> Ready
+          </Button>
+        ) : (
+          <Button size="sm" onClick={() => window.print()} className="bg-green-600 hover:bg-green-700 text-white">
+            <Printer className="h-4 w-4 mr-1" /> Print
+          </Button>
+        )}
         <span className="text-sm text-gray-500 ml-2">{patients.length} patients</span>
+        {!ready && <span className="text-xs text-gray-400 ml-2">Toggle investigations per patient, then press Ready</span>}
       </div>
 
-      {/* Printable content */}
-      <div className="p-4 max-w-[1100px] mx-auto">
-        <h1 className="text-lg font-bold mb-1 print:text-base">Patient List</h1>
+      {/* Content */}
+      <div className="p-4 mx-auto" style={{ maxWidth: "1200px" }}>
+        <h1 className="text-lg font-bold mb-1 print:text-sm">Patient List</h1>
         <p className="text-xs text-gray-500 mb-3">
           Printed: {new Date().toLocaleDateString()} {new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
         </p>
 
-        <table className="w-full text-xs border-collapse border border-gray-300">
+        <table className="w-full text-xs border-collapse border border-gray-300 print-table">
           <thead>
             <tr className="bg-gray-100">
               <th className="border border-gray-300 px-2 py-1 text-left">Ward</th>
@@ -106,14 +179,17 @@ export default function PrintablePatientListPage() {
               <th className="border border-gray-300 px-2 py-1 text-left">Age</th>
               <th className="border border-gray-300 px-2 py-1 text-left">LOS</th>
               <th className="border border-gray-300 px-2 py-1 text-left">Diagnosis</th>
-              <th className="border border-gray-300 px-2 py-1 text-left">Latest Investigations</th>
+              <th className="border border-gray-300 px-2 py-1 text-left">Investigations</th>
             </tr>
           </thead>
           <tbody>
             {patients.map((p) => {
-              const results = getLatestResults(p.id);
+              const allTests = getPatientTests(p.id);
+              const selected = selectedTests[p.id] || new Set();
+              const trendedResults = selectedTestsForPatient(p.id);
+
               return (
-                <tr key={p.id} className="even:bg-gray-50">
+                <tr key={p.id} className="even:bg-gray-50 align-top">
                   <td className="border border-gray-300 px-2 py-1 whitespace-nowrap">{p.ward || "—"}</td>
                   <td className="border border-gray-300 px-2 py-1 whitespace-nowrap">{p.bed || "—"}</td>
                   <td className="border border-gray-300 px-2 py-1 font-medium whitespace-nowrap">{p.name}</td>
@@ -121,18 +197,55 @@ export default function PrintablePatientListPage() {
                   <td className="border border-gray-300 px-2 py-1 whitespace-nowrap">{p.medical_record_number || "—"}</td>
                   <td className="border border-gray-300 px-2 py-1">{getAge(p) ?? "—"}</td>
                   <td className="border border-gray-300 px-2 py-1">{getLOS(p) != null ? `${getLOS(p)}d` : "—"}</td>
-                  <td className="border border-gray-300 px-2 py-1 max-w-[150px]">{p.diagnosis || "—"}</td>
-                  <td className="border border-gray-300 px-2 py-1 max-w-[250px]">
-                    {results.length === 0 ? (
+                  <td className="border border-gray-300 px-2 py-1 max-w-[120px]">{p.diagnosis || "—"}</td>
+                  <td className="border border-gray-300 px-2 py-1 min-w-[200px]">
+                    {allTests.length === 0 ? (
                       <span className="text-gray-400">—</span>
-                    ) : (
+                    ) : ready ? (
+                      /* Final view: only selected trended results */
                       <div className="flex flex-wrap gap-x-3 gap-y-0.5">
-                        {results.map((r) => (
-                          <span key={r.id}>
-                            <span className="font-medium">{r.test_name}:</span>{" "}
-                            {r.result_value ?? "—"}{r.unit ? ` ${r.unit}` : ""}
-                          </span>
-                        ))}
+                        {trendedResults.length === 0 ? (
+                          <span className="text-gray-400">—</span>
+                        ) : (
+                          trendedResults.map((t) => (
+                            <span key={t.testName} className="whitespace-nowrap">
+                              <span className="font-medium">{t.testName}:</span>{" "}
+                              {t.previous != null && (
+                                <span className="text-gray-400">{t.previous} </span>
+                              )}
+                              <TrendArrow latest={t.latest} previous={t.previous} />{" "}
+                              <span>{t.latest ?? "—"}</span>
+                            </span>
+                          ))
+                        )}
+                      </div>
+                    ) : (
+                      /* Editing view: toggleable checkboxes */
+                      <div className="flex flex-wrap gap-x-3 gap-y-1">
+                        {allTests.map((testName) => {
+                          const trended = getTrendedResult(p.id, testName);
+                          const isSelected = selected.has(testName);
+                          return (
+                            <label
+                              key={testName}
+                              className={`print-hide flex items-center gap-1 cursor-pointer rounded px-1 py-0.5 text-xs ${
+                                isSelected ? "bg-green-50 border border-green-200" : "bg-gray-50 border border-gray-200 opacity-60"
+                              }`}
+                            >
+                              <Checkbox
+                                checked={isSelected}
+                                onCheckedChange={() => toggleTest(p.id, testName)}
+                                className="h-3 w-3"
+                              />
+                              <span className="font-medium">{testName}:</span>
+                              {trended.previous != null && (
+                                <span className="text-gray-400">{trended.previous}</span>
+                              )}
+                              <TrendArrow latest={trended.latest} previous={trended.previous} />
+                              <span>{trended.latest ?? "—"}</span>
+                            </label>
+                          );
+                        })}
                       </div>
                     )}
                   </td>
