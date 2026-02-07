@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import InvestigationToolbar from "@/components/patient/InvestigationToolbar";
 
 interface Admission {
   id: string;
@@ -27,15 +28,21 @@ function getLOS(admitted: string | null, discharged: string | null): number | nu
   return Math.max(0, Math.floor(diff / (1000 * 60 * 60 * 24)));
 }
 
-function isOver3Months(discharged: string | null): boolean {
-  if (!discharged) return false;
-  const threeMonthsMs = 90 * 24 * 60 * 60 * 1000;
-  return Date.now() - new Date(discharged).getTime() > threeMonthsMs;
-}
+const SORT_OPTIONS = [
+  { value: "date-desc", label: "Newest first" },
+  { value: "date-asc", label: "Oldest first" },
+  { value: "alpha", label: "Ward A → Z" },
+];
 
 export default function AdmissionsTab({ patientId }: Props) {
   const [admissions, setAdmissions] = useState<Admission[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // Toolbar state
+  const [search, setSearch] = useState("");
+  const [selectedFilters, setSelectedFilters] = useState<Set<string>>(new Set());
+  const [sortBy, setSortBy] = useState("date-desc");
+  const [activeGroupId, setActiveGroupId] = useState<string | null>(null);
 
   useEffect(() => {
     const fetch = async () => {
@@ -51,6 +58,42 @@ export default function AdmissionsTab({ patientId }: Props) {
     fetch();
   }, [patientId]);
 
+  const filterItems = useMemo(() => {
+    const wards = new Set(admissions.map((a) => a.ward || "Unknown").filter(Boolean));
+    return Array.from(wards).sort();
+  }, [admissions]);
+
+  const filteredAdmissions = useMemo(() => {
+    let filtered = admissions;
+    if (search) {
+      const q = search.toLowerCase();
+      filtered = filtered.filter((a) =>
+        (a.diagnosis || "").toLowerCase().includes(q) ||
+        (a.ward || "").toLowerCase().includes(q) ||
+        (a.bed || "").toLowerCase().includes(q) ||
+        (a.discharge_type || "").toLowerCase().includes(q)
+      );
+    }
+    if (selectedFilters.size > 0) {
+      filtered = filtered.filter((a) => selectedFilters.has(a.ward || "Unknown"));
+    }
+    const sorted = [...filtered];
+    switch (sortBy) {
+      case "date-asc": sorted.sort((a, b) => (a.admitted_at || "").localeCompare(b.admitted_at || "")); break;
+      case "date-desc": sorted.sort((a, b) => (b.admitted_at || "").localeCompare(a.admitted_at || "")); break;
+      case "alpha": sorted.sort((a, b) => (a.ward || "").localeCompare(b.ward || "")); break;
+    }
+    return sorted;
+  }, [admissions, search, selectedFilters, sortBy]);
+
+  const toggleFilter = (name: string) => {
+    setSelectedFilters((prev) => {
+      const next = new Set(prev);
+      if (next.has(name)) next.delete(name); else next.add(name);
+      return next;
+    });
+  };
+
   const handleDelete = async (id: string) => {
     const { error } = await supabase.from("admissions").delete().eq("id", id);
     if (error) {
@@ -63,63 +106,30 @@ export default function AdmissionsTab({ patientId }: Props) {
 
   if (loading) return <p className="text-sm text-muted-foreground py-4">Loading...</p>;
 
-  if (admissions.length === 0) {
-    return <p className="text-sm text-muted-foreground py-4">No admission records yet.</p>;
-  }
-
-  // Group: recent (< 3 months) vs older (>= 3 months)
-  const recent = admissions.filter((a) => !isOver3Months(a.discharged_at));
-  const older = admissions.filter((a) => isOver3Months(a.discharged_at));
-
-  const renderCard = (a: Admission, idx: number, total: number) => {
+  const renderCard = (a: Admission) => {
     const los = getLOS(a.admitted_at, a.discharged_at);
     const isDAMA = a.discharge_type === "DAMA";
-    const over3 = isOver3Months(a.discharged_at);
 
     return (
-      <Card key={a.id} className={over3 ? "opacity-70 border-dashed" : ""}>
+      <Card key={a.id}>
         <CardContent className="py-4 px-5">
           <div className="flex items-center justify-between mb-2">
-            <h4 className="text-sm font-semibold">
-              {a.diagnosis || "Admission"}
-            </h4>
+            <h4 className="text-sm font-semibold">{a.diagnosis || "Admission"}</h4>
             <div className="flex items-center gap-2">
-              {los != null && (
-                <Badge variant="secondary">{los}d stay</Badge>
-              )}
-              <Badge
-                variant="outline"
-                className={isDAMA ? "border-destructive text-destructive" : ""}
-              >
+              {los != null && <Badge variant="secondary">{los}d stay</Badge>}
+              <Badge variant="outline" className={isDAMA ? "border-destructive text-destructive" : ""}>
                 {a.discharge_type || "—"}
               </Badge>
-              <Button
-                size="icon"
-                variant="ghost"
-                className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                onClick={() => handleDelete(a.id)}
-              >
+              <Button size="icon" variant="ghost" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => handleDelete(a.id)}>
                 <Trash2 className="h-3.5 w-3.5" />
               </Button>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm">
-            <div>
-              <span className="text-muted-foreground">Admitted: </span>
-              {a.admitted_at || "—"}
-            </div>
-            <div>
-              <span className="text-muted-foreground">Discharged: </span>
-              {a.discharged_at ? new Date(a.discharged_at).toLocaleDateString() : "—"}
-            </div>
-            <div>
-              <span className="text-muted-foreground">Ward: </span>
-              {a.ward || "—"}
-            </div>
-            <div>
-              <span className="text-muted-foreground">Bed: </span>
-              {a.bed || "—"}
-            </div>
+            <div><span className="text-muted-foreground">Admitted: </span>{a.admitted_at || "—"}</div>
+            <div><span className="text-muted-foreground">Discharged: </span>{a.discharged_at ? new Date(a.discharged_at).toLocaleDateString() : "—"}</div>
+            <div><span className="text-muted-foreground">Ward: </span>{a.ward || "—"}</div>
+            <div><span className="text-muted-foreground">Bed: </span>{a.bed || "—"}</div>
           </div>
         </CardContent>
       </Card>
@@ -128,22 +138,30 @@ export default function AdmissionsTab({ patientId }: Props) {
 
   return (
     <div className="space-y-4">
-      {recent.length > 0 && (
+      <InvestigationToolbar
+        search={search}
+        onSearchChange={setSearch}
+        filterItems={filterItems}
+        selectedFilters={selectedFilters}
+        onToggleFilter={toggleFilter}
+        onClearFilters={() => setSelectedFilters(new Set())}
+        sortBy={sortBy}
+        onSortChange={setSortBy}
+        sortOptions={SORT_OPTIONS}
+        patientId={patientId}
+        groupStoragePrefix="admissions"
+        activeGroupId={activeGroupId}
+        onActiveGroupChange={setActiveGroupId}
+        onApplyGroup={setSelectedFilters}
+        searchPlaceholder="Search admissions..."
+      />
+
+      {filteredAdmissions.length === 0 ? (
+        <p className="text-sm text-muted-foreground py-4">No admission records found.</p>
+      ) : (
         <div className="space-y-3">
-          {recent.map((a, i) => renderCard(a, i, recent.length))}
+          {filteredAdmissions.map((a) => renderCard(a))}
         </div>
-      )}
-      {older.length > 0 && (
-        <>
-          <div className="flex items-center gap-3 pt-2">
-            <Separator className="flex-1" />
-            <span className="text-xs text-muted-foreground whitespace-nowrap">Over 3 months ago</span>
-            <Separator className="flex-1" />
-          </div>
-          <div className="space-y-3">
-            {older.map((a, i) => renderCard(a, i, older.length))}
-          </div>
-        </>
       )}
     </div>
   );

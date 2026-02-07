@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Plus, Trash2, FlaskConical, Pencil } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { toast } from "sonner";
+import InvestigationToolbar from "@/components/patient/InvestigationToolbar";
 
 interface Culture {
   id: string;
@@ -79,6 +80,13 @@ const ORGANISM_COLORS = [
   "text-orange-600 dark:text-orange-400",
   "text-teal-600 dark:text-teal-400",
   "text-rose-600 dark:text-rose-400",
+];
+
+const SORT_OPTIONS = [
+  { value: "date-desc", label: "Newest first" },
+  { value: "date-asc", label: "Oldest first" },
+  { value: "alpha", label: "A → Z" },
+  { value: "alpha-desc", label: "Z → A" },
 ];
 
 function getSensitivityBadge(result: string) {
@@ -163,7 +171,6 @@ function SpecimenTypeSelect({ value, onChange }: { value: string; onChange: (v: 
   );
 }
 
-// ---- Local types for add dialog ----
 interface LocalOrganism {
   name: string;
   sensitivities: { antibiotic: string; result: string }[];
@@ -175,6 +182,12 @@ export default function MicrobiologyTab({ patientId }: { patientId: string }) {
   const [organisms, setOrganisms] = useState<Record<string, Organism[]>>({});
   const [sensitivities, setSensitivities] = useState<Record<string, Sensitivity[]>>({});
   const [loading, setLoading] = useState(true);
+
+  // Toolbar state
+  const [search, setSearch] = useState("");
+  const [selectedFilters, setSelectedFilters] = useState<Set<string>>(new Set());
+  const [sortBy, setSortBy] = useState("date-desc");
+  const [activeGroupId, setActiveGroupId] = useState<string | null>(null);
 
   // Add dialog
   const [addOpen, setAddOpen] = useState(false);
@@ -207,7 +220,6 @@ export default function MicrobiologyTab({ patientId }: { patientId: string }) {
 
     if (cultureList.length > 0) {
       const cultureIds = cultureList.map((c) => c.id);
-
       const { data: orgs } = await supabase
         .from("microbiology_organisms")
         .select("*")
@@ -248,6 +260,46 @@ export default function MicrobiologyTab({ patientId }: { patientId: string }) {
 
   useEffect(() => { fetchData(); }, [patientId]);
 
+  // Filter items = unique specimen types
+  const filterItems = useMemo(() => {
+    const types = new Set(cultures.map((c) => c.specimen_type));
+    return Array.from(types).sort();
+  }, [cultures]);
+
+  const filteredCultures = useMemo(() => {
+    let filtered = cultures;
+    if (search) {
+      const q = search.toLowerCase();
+      filtered = filtered.filter((c) => {
+        const orgs = organisms[c.id] || [];
+        const orgMatch = orgs.some((o) => o.name.toLowerCase().includes(q));
+        return c.specimen_type.toLowerCase().includes(q) ||
+          c.status.toLowerCase().includes(q) ||
+          (c.notes || "").toLowerCase().includes(q) ||
+          orgMatch;
+      });
+    }
+    if (selectedFilters.size > 0) {
+      filtered = filtered.filter((c) => selectedFilters.has(c.specimen_type));
+    }
+    const sorted = [...filtered];
+    switch (sortBy) {
+      case "date-asc": sorted.sort((a, b) => a.specimen_date.localeCompare(b.specimen_date)); break;
+      case "date-desc": sorted.sort((a, b) => b.specimen_date.localeCompare(a.specimen_date)); break;
+      case "alpha": sorted.sort((a, b) => a.specimen_type.localeCompare(b.specimen_type)); break;
+      case "alpha-desc": sorted.sort((a, b) => b.specimen_type.localeCompare(a.specimen_type)); break;
+    }
+    return sorted;
+  }, [cultures, organisms, search, selectedFilters, sortBy]);
+
+  const toggleFilter = (name: string) => {
+    setSelectedFilters((prev) => {
+      const next = new Set(prev);
+      if (next.has(name)) next.delete(name); else next.add(name);
+      return next;
+    });
+  };
+
   // ---- Add culture ----
   const resetAddForm = () => {
     setAddForm({ specimen_type: "Blood", specimen_date: new Date().toISOString().slice(0, 10), status: "pending", notes: "" });
@@ -285,7 +337,6 @@ export default function MicrobiologyTab({ patientId }: { patientId: string }) {
     }).select("id").single();
     if (error || !data) { toast.error(error?.message || "Error"); return; }
 
-    // Insert organisms and their sensitivities
     for (const org of addOrganisms) {
       const { data: orgData } = await supabase.from("microbiology_organisms").insert({
         culture_id: data.id,
@@ -334,7 +385,6 @@ export default function MicrobiologyTab({ patientId }: { patientId: string }) {
     fetchData();
   };
 
-  // Organism CRUD (edit dialog)
   const addOrganism = async () => {
     if (!editId || !newOrgName.trim()) return;
     await supabase.from("microbiology_organisms").insert({ culture_id: editId, name: newOrgName.trim() });
@@ -347,7 +397,6 @@ export default function MicrobiologyTab({ patientId }: { patientId: string }) {
     fetchData();
   };
 
-  // Sensitivity CRUD (edit dialog)
   const addSensitivityToOrg = async () => {
     if (!editSensOrgId || !editSensAntibiotic.trim()) return;
     await supabase.from("microbiology_sensitivities").insert({
@@ -376,6 +425,24 @@ export default function MicrobiologyTab({ patientId }: { patientId: string }) {
 
   return (
     <div className="space-y-4">
+      <InvestigationToolbar
+        search={search}
+        onSearchChange={setSearch}
+        filterItems={filterItems}
+        selectedFilters={selectedFilters}
+        onToggleFilter={toggleFilter}
+        onClearFilters={() => setSelectedFilters(new Set())}
+        sortBy={sortBy}
+        onSortChange={setSortBy}
+        sortOptions={SORT_OPTIONS}
+        patientId={patientId}
+        groupStoragePrefix="microbiology"
+        activeGroupId={activeGroupId}
+        onActiveGroupChange={setActiveGroupId}
+        onApplyGroup={setSelectedFilters}
+        searchPlaceholder="Search microbiology..."
+      />
+
       {/* ===== Add Culture Dialog ===== */}
       <Dialog open={addOpen} onOpenChange={(o) => { setAddOpen(o); if (!o) resetAddForm(); }}>
         <DialogTrigger asChild>
@@ -419,7 +486,6 @@ export default function MicrobiologyTab({ patientId }: { patientId: string }) {
                     <button onClick={() => setAddOrganisms((prev) => prev.filter((_, i) => i !== orgIdx))} className="text-destructive text-sm">×</button>
                   </div>
 
-                  {/* Sensitivities for this organism */}
                   {org.sensitivities.length > 0 && (
                     <div className="space-y-0.5 mb-1">
                       {org.sensitivities.map((s, sIdx) => (
@@ -434,7 +500,6 @@ export default function MicrobiologyTab({ patientId }: { patientId: string }) {
                     </div>
                   )}
 
-                  {/* Add sensitivity to this organism */}
                   {addSensOrgIdx === orgIdx ? (
                     <div className="flex items-end gap-1.5 mt-1">
                       <div className="flex-1">
@@ -443,35 +508,94 @@ export default function MicrobiologyTab({ patientId }: { patientId: string }) {
                       <Select value={addSensResult} onValueChange={setAddSensResult}>
                         <SelectTrigger className="h-8 w-24 text-xs"><SelectValue /></SelectTrigger>
                         <SelectContent>
-                          {SENSITIVITY_RESULTS.map((r) => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}
+                          {SENSITIVITY_RESULTS.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
                         </SelectContent>
                       </Select>
-                      <Button size="sm" className="h-8 text-xs" onClick={() => addLocalSensitivity(orgIdx)}>Add</Button>
-                      <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => setAddSensOrgIdx(null)}>Done</Button>
+                      <Button size="sm" className="h-8" onClick={() => addLocalSensitivity(orgIdx)}>Add</Button>
+                      <Button size="sm" variant="ghost" className="h-8" onClick={() => setAddSensOrgIdx(null)}>×</Button>
                     </div>
                   ) : (
-                    <Button variant="ghost" size="sm" className="h-6 text-xs text-muted-foreground" onClick={() => { setAddSensOrgIdx(orgIdx); setAddSensAntibiotic(""); setAddSensResult("S"); }}>
-                      <Plus className="mr-1 h-3 w-3" /> Add Sensitivity
+                    <Button size="sm" variant="ghost" className="h-7 text-xs mt-1" onClick={() => { setAddSensOrgIdx(orgIdx); setAddSensAntibiotic(""); }}>
+                      + Sensitivity
                     </Button>
                   )}
                 </div>
               ))}
 
-              {/* Add organism */}
               <div className="flex items-end gap-2">
                 <div className="flex-1">
-                  <AutocompleteInput value={addOrgName} onChange={setAddOrgName} suggestions={COMMON_ORGANISMS} placeholder="Organism name" />
+                  <AutocompleteInput value={addOrgName} onChange={setAddOrgName} suggestions={COMMON_ORGANISMS} placeholder="Organism name..." />
                 </div>
-                <Button size="sm" className="h-8" onClick={addLocalOrganism}>Add Organism</Button>
+                <Button size="sm" className="h-8" onClick={addLocalOrganism} disabled={!addOrgName.trim()}>
+                  <Plus className="mr-1 h-3 w-3" /> Add Organism
+                </Button>
               </div>
             </div>
 
-            <Button onClick={addCulture} className="w-full">Add Culture</Button>
+            <Button className="w-full" onClick={addCulture}>Save Culture</Button>
           </div>
         </DialogContent>
       </Dialog>
 
-      {/* ===== Edit Culture Dialog ===== */}
+      {/* ===== Culture Cards ===== */}
+      {filteredCultures.length === 0 && (
+        <div className="py-8 text-center text-muted-foreground">
+          <FlaskConical className="mx-auto mb-2 h-8 w-8" />
+          <p>No microbiology results found.</p>
+        </div>
+      )}
+
+      {filteredCultures.map((culture) => {
+        const cultureOrgs = organisms[culture.id] || [];
+        return (
+          <Card key={culture.id} className="group">
+            <CardHeader className="pb-2 flex flex-row items-center justify-between">
+              <div className="flex items-center gap-2 flex-wrap">
+                <CardTitle className="text-base">{culture.specimen_type}</CardTitle>
+                <span className="text-xs text-muted-foreground">{culture.specimen_date}</span>
+                <StatusLabel status={culture.status} />
+              </div>
+              <div className="flex items-center gap-1">
+                <Button size="icon" variant="ghost" className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => openEdit(culture)}>
+                  <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
+                </Button>
+                <Button size="icon" variant="ghost" className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => deleteCulture(culture.id)}>
+                  <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-0">
+              {culture.notes && <p className="text-sm text-muted-foreground mb-2">{culture.notes}</p>}
+              {cultureOrgs.length === 0 ? (
+                <p className="text-xs text-muted-foreground italic">No organisms isolated</p>
+              ) : (
+                <div className="space-y-2">
+                  {cultureOrgs.map((org, orgIdx) => {
+                    const orgSens = sensitivities[org.id] || [];
+                    return (
+                      <div key={org.id} className="rounded border border-border p-2">
+                        <p className={`text-sm font-semibold ${ORGANISM_COLORS[orgIdx % ORGANISM_COLORS.length]}`}>{org.name}</p>
+                        {orgSens.length > 0 && (
+                          <div className="mt-1 grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-0.5">
+                            {orgSens.map((s) => (
+                              <div key={s.id} className="flex items-center justify-between text-sm">
+                                <span>{s.antibiotic}</span>
+                                {getSensitivityBadge(s.result)}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        );
+      })}
+
+      {/* ===== Edit Dialog ===== */}
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
         <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
           <DialogHeader><DialogTitle>Edit Culture</DialogTitle></DialogHeader>
@@ -500,53 +624,40 @@ export default function MicrobiologyTab({ patientId }: { patientId: string }) {
               <Textarea value={editForm.notes} onChange={(e) => setEditForm((f) => ({ ...f, notes: e.target.value }))} rows={2} />
             </div>
 
-            {/* Organisms in edit dialog */}
+            {/* Organisms in edit mode */}
             <div className="border-t border-border pt-3">
               <p className="text-sm font-medium mb-2">Organisms</p>
-
-              {editOrgs.map((org) => {
+              {editOrgs.map((org, orgIdx) => {
                 const orgSens = sensitivities[org.id] || [];
-                const isAddingSens = editSensOrgId === org.id;
                 return (
                   <div key={org.id} className="mb-3 rounded border border-border p-2">
                     <div className="flex items-center justify-between mb-1">
-                      <span className="text-sm font-semibold">{org.name}</span>
-                      <button onClick={() => deleteOrganism(org.id)} className="text-destructive text-sm">×</button>
+                      <span className={`text-sm font-semibold ${ORGANISM_COLORS[orgIdx % ORGANISM_COLORS.length]}`}>{org.name}</span>
+                      <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => deleteOrganism(org.id)}>
+                        <Trash2 className="h-3 w-3 text-muted-foreground" />
+                      </Button>
                     </div>
-
                     {orgSens.length > 0 && (
-                      <table className="w-full text-sm border-collapse mb-1">
-                        <thead>
-                          <tr className="border-b border-border">
-                            <th className="text-left py-0.5 px-1 font-medium text-muted-foreground text-xs">Antibiotic</th>
-                            <th className="text-left py-0.5 px-1 font-medium text-muted-foreground text-xs w-28">Result</th>
-                            <th className="w-6"></th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {orgSens.map((s) => (
-                            <tr key={s.id} className="border-b border-border/50">
-                              <td className="py-1 px-1 font-medium">{s.antibiotic}</td>
-                              <td className="py-1 px-1">
-                                <Select value={s.result} onValueChange={(v) => updateSensResult(s.id, v)}>
-                                  <SelectTrigger className="h-6 w-auto border-0 px-1 text-xs">
-                                    {getSensitivityBadge(s.result)}
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    {SENSITIVITY_RESULTS.map((r) => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}
-                                  </SelectContent>
-                                </Select>
-                              </td>
-                              <td className="py-1 px-0.5">
-                                <button onClick={() => deleteSensitivity(s.id)} className="text-destructive text-xs">×</button>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                      <div className="space-y-0.5 mb-1">
+                        {orgSens.map((s) => (
+                          <div key={s.id} className="flex items-center justify-between text-sm px-1">
+                            <span>{s.antibiotic}</span>
+                            <div className="flex items-center gap-1">
+                              <Select value={s.result} onValueChange={(v) => updateSensResult(s.id, v)}>
+                                <SelectTrigger className="h-6 w-24 text-xs border-none"><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                  {SENSITIVITY_RESULTS.map((sr) => <SelectItem key={sr.value} value={sr.value}>{sr.label}</SelectItem>)}
+                                </SelectContent>
+                              </Select>
+                              <Button size="icon" variant="ghost" className="h-5 w-5" onClick={() => deleteSensitivity(s.id)}>
+                                <Trash2 className="h-3 w-3 text-muted-foreground" />
+                              </Button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
                     )}
-
-                    {isAddingSens ? (
+                    {editSensOrgId === org.id ? (
                       <div className="flex items-end gap-1.5 mt-1">
                         <div className="flex-1">
                           <AutocompleteInput value={editSensAntibiotic} onChange={setEditSensAntibiotic} suggestions={COMMON_ANTIBIOTICS} placeholder="Antibiotic" />
@@ -554,117 +665,34 @@ export default function MicrobiologyTab({ patientId }: { patientId: string }) {
                         <Select value={editSensResult} onValueChange={setEditSensResult}>
                           <SelectTrigger className="h-8 w-24 text-xs"><SelectValue /></SelectTrigger>
                           <SelectContent>
-                            {SENSITIVITY_RESULTS.map((r) => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}
+                            {SENSITIVITY_RESULTS.map((sr) => <SelectItem key={sr.value} value={sr.value}>{sr.label}</SelectItem>)}
                           </SelectContent>
                         </Select>
-                        <Button size="sm" className="h-8 text-xs" onClick={addSensitivityToOrg}>Add</Button>
-                        <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => setEditSensOrgId(null)}>Done</Button>
+                        <Button size="sm" className="h-8" onClick={addSensitivityToOrg}>Add</Button>
+                        <Button size="sm" variant="ghost" className="h-8" onClick={() => setEditSensOrgId(null)}>×</Button>
                       </div>
                     ) : (
-                      <Button variant="ghost" size="sm" className="h-6 text-xs text-muted-foreground" onClick={() => { setEditSensOrgId(org.id); setEditSensAntibiotic(""); setEditSensResult("S"); }}>
-                        <Plus className="mr-1 h-3 w-3" /> Add Sensitivity
+                      <Button size="sm" variant="ghost" className="h-7 text-xs mt-1" onClick={() => { setEditSensOrgId(org.id); setEditSensAntibiotic(""); }}>
+                        + Sensitivity
                       </Button>
                     )}
                   </div>
                 );
               })}
-
-              {/* Add organism */}
               <div className="flex items-end gap-2">
                 <div className="flex-1">
-                  <AutocompleteInput value={newOrgName} onChange={setNewOrgName} suggestions={COMMON_ORGANISMS} placeholder="Organism name" />
+                  <AutocompleteInput value={newOrgName} onChange={setNewOrgName} suggestions={COMMON_ORGANISMS} placeholder="Add organism..." />
                 </div>
-                <Button size="sm" className="h-8" onClick={addOrganism}>Add Organism</Button>
+                <Button size="sm" className="h-8" onClick={addOrganism} disabled={!newOrgName.trim()}>
+                  <Plus className="mr-1 h-3 w-3" /> Add
+                </Button>
               </div>
             </div>
 
-            <div className="flex gap-2 pt-2">
-              <Button onClick={saveEdit} className="flex-1">Save</Button>
-              <Button variant="destructive" size="sm" onClick={() => editId && deleteCulture(editId)}>
-                <Trash2 className="mr-1 h-3.5 w-3.5" /> Delete
-              </Button>
-            </div>
+            <Button className="w-full" onClick={saveEdit}>Save Changes</Button>
           </div>
         </DialogContent>
       </Dialog>
-
-      {/* ===== Culture Cards (read-only) ===== */}
-      {cultures.length === 0 ? (
-        <div className="flex flex-col items-center py-12 text-muted-foreground">
-          <FlaskConical className="mb-2 h-10 w-10" />
-          <p>No microbiology results yet.</p>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {cultures.map((culture) => {
-            const cultureOrgs = organisms[culture.id] || [];
-            return (
-              <Card key={culture.id}>
-                <CardHeader className="pb-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="space-y-1">
-                      <CardTitle className="text-base font-semibold flex items-center gap-2">
-                        {culture.specimen_type}
-                        <span className="text-muted-foreground font-normal text-sm">
-                          — {new Date(culture.specimen_date).toLocaleDateString("en-GB")}
-                        </span>
-                      </CardTitle>
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <StatusLabel status={culture.status} />
-                        {cultureOrgs.map((o, idx) => (
-                          <span key={o.id} className={`text-sm font-medium ${cultureOrgs.length > 1 ? ORGANISM_COLORS[idx % ORGANISM_COLORS.length] : ""}`}>
-                            {cultureOrgs.length > 1 ? `${idx + 1}. ` : ""}{o.name}
-                          </span>
-                        ))}
-                      </div>
-                      {culture.notes && <p className="text-xs text-muted-foreground">{culture.notes}</p>}
-                    </div>
-                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(culture)}>
-                      <Pencil className="h-3.5 w-3.5" />
-                    </Button>
-                  </div>
-                </CardHeader>
-                {cultureOrgs.some((o) => (sensitivities[o.id] || []).length > 0) && (
-                  <CardContent className="pt-0 space-y-3">
-                    {cultureOrgs.map((org, idx) => {
-                      const orgSens = sensitivities[org.id] || [];
-                      if (orgSens.length === 0) return null;
-                      return (
-                        <div key={org.id}>
-                          <p className={`text-sm font-semibold mb-1 ${cultureOrgs.length > 1 ? ORGANISM_COLORS[idx % ORGANISM_COLORS.length] : ""}`}>
-                            {cultureOrgs.length > 1 ? `${idx + 1}. ` : ""}{org.name}
-                          </p>
-                          <table className="w-full text-sm border-collapse">
-                            <thead>
-                              <tr className="border-b border-border">
-                                <th className="text-left py-1 px-2 font-medium text-muted-foreground">Antibiotic</th>
-                                <th className="text-left py-1 px-2 font-medium text-muted-foreground w-32">Sensitivity</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {orgSens.map((s) => {
-                                const rowBg = s.result === "S" ? "bg-green-50 dark:bg-green-950/30"
-                                  : s.result === "R" ? "bg-red-50 dark:bg-red-950/30"
-                                  : s.result === "I" ? "bg-yellow-50 dark:bg-yellow-950/30" : "";
-                                return (
-                                  <tr key={s.id} className={`border-b border-border/50 ${rowBg}`}>
-                                    <td className="py-1.5 px-2 font-medium">{s.antibiotic}</td>
-                                    <td className="py-1.5 px-2">{getSensitivityBadge(s.result)}</td>
-                                  </tr>
-                                );
-                              })}
-                            </tbody>
-                          </table>
-                        </div>
-                      );
-                    })}
-                  </CardContent>
-                )}
-              </Card>
-            );
-          })}
-        </div>
-      )}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent } from "@/components/ui/card";
@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Trash2, Plus, ImagePlus, X } from "lucide-react";
 import { toast } from "sonner";
+import InvestigationToolbar from "@/components/patient/InvestigationToolbar";
 
 interface RadiologyResult {
   id: string;
@@ -23,12 +24,25 @@ interface RadiologyResult {
   created_at: string;
 }
 
+const SORT_OPTIONS = [
+  { value: "date-desc", label: "Newest first" },
+  { value: "date-asc", label: "Oldest first" },
+  { value: "alpha", label: "A → Z" },
+  { value: "alpha-desc", label: "Z → A" },
+];
+
 export default function RadiologyTab({ patientId }: { patientId: string }) {
   const { user } = useAuth();
   const [results, setResults] = useState<RadiologyResult[]>([]);
   const [showForm, setShowForm] = useState(false);
   const [expandedImage, setExpandedImage] = useState<string | null>(null);
   const imageRefs = useRef<Record<string, HTMLInputElement | null>>({});
+
+  // Toolbar state
+  const [search, setSearch] = useState("");
+  const [selectedFilters, setSelectedFilters] = useState<Set<string>>(new Set());
+  const [sortBy, setSortBy] = useState("date-desc");
+  const [activeGroupId, setActiveGroupId] = useState<string | null>(null);
 
   // Form state
   const [formType, setFormType] = useState("");
@@ -50,12 +64,45 @@ export default function RadiologyTab({ patientId }: { patientId: string }) {
 
   useEffect(() => { fetchResults(); }, [patientId]);
 
+  const filterItems = useMemo(() => {
+    const types = new Set(results.map((r) => r.investigation_type));
+    return Array.from(types).sort();
+  }, [results]);
+
+  const filteredResults = useMemo(() => {
+    let filtered = results;
+    if (search) {
+      const q = search.toLowerCase();
+      filtered = filtered.filter((r) =>
+        r.investigation_type.toLowerCase().includes(q) ||
+        r.result.toLowerCase().includes(q) ||
+        r.reporting_doctor?.toLowerCase().includes(q) ||
+        r.status.toLowerCase().includes(q)
+      );
+    }
+    if (selectedFilters.size > 0) {
+      filtered = filtered.filter((r) => selectedFilters.has(r.investigation_type));
+    }
+    const sorted = [...filtered];
+    switch (sortBy) {
+      case "date-asc": sorted.sort((a, b) => (a.date_performed || "").localeCompare(b.date_performed || "")); break;
+      case "date-desc": sorted.sort((a, b) => (b.date_performed || "").localeCompare(a.date_performed || "")); break;
+      case "alpha": sorted.sort((a, b) => a.investigation_type.localeCompare(b.investigation_type)); break;
+      case "alpha-desc": sorted.sort((a, b) => b.investigation_type.localeCompare(a.investigation_type)); break;
+    }
+    return sorted;
+  }, [results, search, selectedFilters, sortBy]);
+
+  const toggleFilter = (name: string) => {
+    setSelectedFilters((prev) => {
+      const next = new Set(prev);
+      if (next.has(name)) next.delete(name); else next.add(name);
+      return next;
+    });
+  };
+
   const resetForm = () => {
-    setFormType("");
-    setFormDate("");
-    setFormResult("");
-    setFormDoctor("");
-    setFormStatus("normal");
+    setFormType(""); setFormDate(""); setFormResult(""); setFormDoctor(""); setFormStatus("normal");
   };
 
   const handleAdd = async () => {
@@ -77,7 +124,6 @@ export default function RadiologyTab({ patientId }: { patientId: string }) {
 
   const handleDelete = async (id: string) => {
     const r = results.find((x) => x.id === id);
-    // Delete image from storage if exists
     if (r?.image_path) {
       await supabase.storage.from("patient-photos").remove([r.image_path]);
     }
@@ -90,7 +136,6 @@ export default function RadiologyTab({ patientId }: { patientId: string }) {
     const path = `radiology/${patientId}/${resultId}-${Date.now()}-${file.name}`;
     const { error: uploadError } = await supabase.storage.from("patient-photos").upload(path, file);
     if (uploadError) { toast.error(uploadError.message); return; }
-
     const { error: dbError } = await supabase
       .from("radiology_results" as any)
       .update({ image_path: path })
@@ -113,6 +158,24 @@ export default function RadiologyTab({ patientId }: { patientId: string }) {
 
   return (
     <div className="space-y-3">
+      <InvestigationToolbar
+        search={search}
+        onSearchChange={setSearch}
+        filterItems={filterItems}
+        selectedFilters={selectedFilters}
+        onToggleFilter={toggleFilter}
+        onClearFilters={() => setSelectedFilters(new Set())}
+        sortBy={sortBy}
+        onSortChange={setSortBy}
+        sortOptions={SORT_OPTIONS}
+        patientId={patientId}
+        groupStoragePrefix="radiology"
+        activeGroupId={activeGroupId}
+        onActiveGroupChange={setActiveGroupId}
+        onApplyGroup={setSelectedFilters}
+        searchPlaceholder="Search radiology..."
+      />
+
       <div>
         <Button size="sm" onClick={() => setShowForm(!showForm)}>
           <Plus className="mr-1 h-4 w-4" /> Add Radiology Result
@@ -158,15 +221,15 @@ export default function RadiologyTab({ patientId }: { patientId: string }) {
         </Card>
       )}
 
-      {results.length === 0 && !showForm && (
+      {filteredResults.length === 0 && !showForm && (
         <Card>
           <CardContent className="p-6">
-            <p className="text-muted-foreground text-sm">No radiology results yet.</p>
+            <p className="text-muted-foreground text-sm">No radiology results found.</p>
           </CardContent>
         </Card>
       )}
 
-      {results.map((r) => (
+      {filteredResults.map((r) => (
         <Card key={r.id} className="group">
           <CardContent className="p-4 flex items-start gap-4">
             <div className="flex-1 min-w-0 space-y-1">
@@ -175,10 +238,7 @@ export default function RadiologyTab({ patientId }: { patientId: string }) {
                 {r.date_performed && (
                   <span className="text-xs text-muted-foreground">{r.date_performed}</span>
                 )}
-                <Badge
-                  variant={r.status === "abnormal" ? "destructive" : "outline"}
-                  className="text-xs capitalize"
-                >
+                <Badge variant={r.status === "abnormal" ? "destructive" : "outline"} className="text-xs capitalize">
                   {r.status}
                 </Badge>
               </div>
@@ -193,8 +253,6 @@ export default function RadiologyTab({ patientId }: { patientId: string }) {
                 </div>
               )}
             </div>
-
-            {/* Thumbnail on the right */}
             {r.image_path && (
               <div className="relative shrink-0">
                 <img
@@ -211,7 +269,6 @@ export default function RadiologyTab({ patientId }: { patientId: string }) {
                 </button>
               </div>
             )}
-
             <div className="flex flex-col gap-1 shrink-0">
               {!r.image_path && (
                 <>
@@ -250,7 +307,6 @@ export default function RadiologyTab({ patientId }: { patientId: string }) {
         </Card>
       ))}
 
-      {/* Fullscreen image viewer */}
       <Dialog open={!!expandedImage} onOpenChange={() => setExpandedImage(null)}>
         <DialogContent className="max-w-4xl max-h-[90vh] p-2">
           <DialogHeader>
