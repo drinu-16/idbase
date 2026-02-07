@@ -7,7 +7,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Archive, Search } from "lucide-react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { Archive, Search, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import AppHeader from "@/components/AppHeader";
 import type { Tables } from "@/integrations/supabase/types";
 
@@ -48,6 +50,20 @@ export default function DischargeArchivePage() {
       p.diagnosis?.toLowerCase().includes(q)
     );
   });
+
+  const deletePatient = async (e: React.MouseEvent, patient: Patient) => {
+    e.stopPropagation();
+  };
+
+  const confirmDelete = async (patientId: string) => {
+    const { error } = await supabase.from("patients").delete().eq("id", patientId);
+    if (error) {
+      toast.error("Failed to delete patient: " + error.message);
+    } else {
+      toast.success("Patient deleted");
+      fetchDischarged();
+    }
+  };
 
   if (teamsLoading) {
     return <div className="flex min-h-screen items-center justify-center text-muted-foreground">Loading...</div>;
@@ -99,6 +115,7 @@ export default function DischargeArchivePage() {
                       <TableHead>Diagnosis</TableHead>
                       <TableHead>Discharge Type</TableHead>
                       <TableHead>Discharged On</TableHead>
+                      <TableHead className="w-10"></TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -115,6 +132,29 @@ export default function DischargeArchivePage() {
                         <TableCell><Badge variant="outline">{p.discharge_type || "—"}</Badge></TableCell>
                         <TableCell className="text-muted-foreground">
                           {p.discharged_at ? new Date(p.discharged_at).toLocaleDateString() : "—"}
+                        </TableCell>
+                        <TableCell>
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={(e) => e.stopPropagation()}>
+                                <Trash2 className="h-4 w-4 text-muted-foreground hover:text-destructive" />
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Delete patient permanently?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  This will permanently delete <strong>{p.name} {p.surname}</strong> and all associated data (blood results, notes, microbiology, radiology, etc.). This action cannot be undone.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => confirmDelete(p.id)}>
+                                  Delete permanently
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
                         </TableCell>
                       </TableRow>
                     ))}
