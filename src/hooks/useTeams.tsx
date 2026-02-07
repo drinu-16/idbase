@@ -10,11 +10,28 @@ export interface Team {
   created_at: string;
 }
 
+const STORAGE_KEY = "default-team-id";
+
 export function useTeams() {
   const { user } = useAuth();
   const [teams, setTeams] = useState<Team[]>([]);
-  const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
+  const [selectedTeamId, setSelectedTeamIdState] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem(STORAGE_KEY) || null;
+    } catch {
+      return null;
+    }
+  });
   const [loading, setLoading] = useState(true);
+
+  const setSelectedTeamId = (id: string | null) => {
+    setSelectedTeamIdState(id);
+    if (id) {
+      localStorage.setItem(STORAGE_KEY, id);
+    } else {
+      localStorage.removeItem(STORAGE_KEY);
+    }
+  };
 
   const fetchTeams = async () => {
     if (!user) return;
@@ -24,9 +41,14 @@ export function useTeams() {
       .select("*")
       .order("name");
 
-    setTeams(teamsData || []);
-    if (!selectedTeamId && teamsData && teamsData.length > 0) {
-      setSelectedTeamId(teamsData[0].id);
+    const list = teamsData || [];
+    setTeams(list);
+
+    // If saved team is still valid, keep it; otherwise pick first
+    if (selectedTeamId && list.some((t) => t.id === selectedTeamId)) {
+      // keep current selection
+    } else if (list.length > 0) {
+      setSelectedTeamId(list[0].id);
     }
     setLoading(false);
   };
