@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Trash2, FlaskConical, Bug } from "lucide-react";
+import { Plus, Trash2, FlaskConical } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { toast } from "sonner";
 
@@ -226,10 +226,9 @@ export default function MicrobiologyTab({ patientId }: { patientId: string }) {
                 <CardHeader className="pb-2">
                   <div className="flex items-start justify-between gap-2">
                     <div className="space-y-1">
-                      <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                        <Bug className="h-4 w-4 text-muted-foreground" />
+                      <CardTitle className="text-base font-semibold flex items-center gap-2">
                         {culture.specimen_type}
-                        <span className="text-muted-foreground font-normal">
+                        <span className="text-muted-foreground font-normal text-sm">
                           — {new Date(culture.specimen_date).toLocaleDateString("en-GB")}
                         </span>
                       </CardTitle>
