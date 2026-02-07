@@ -41,18 +41,23 @@ export default function Dashboard() {
   // Edit name dialog
   const [nameDialogOpen, setNameDialogOpen] = useState(false);
   const [editFullName, setEditFullName] = useState("");
+  const [editPrefix, setEditPrefix] = useState("");
+
+  const getPrefix = () => user?.user_metadata?.name_prefix ?? localStorage.getItem("name-prefix") ?? "Dr";
 
   const handleOpenNameDialog = () => {
     setEditFullName(user?.user_metadata?.full_name || "");
+    setEditPrefix(getPrefix());
     setNameDialogOpen(true);
   };
 
   const handleSaveName = async () => {
     const trimmed = editFullName.trim();
     if (!trimmed) { toast.error("Name cannot be empty"); return; }
-    const { error } = await supabase.auth.updateUser({ data: { full_name: trimmed } });
+    const prefix = editPrefix.trim();
+    const { error } = await supabase.auth.updateUser({ data: { full_name: trimmed, name_prefix: prefix } });
     if (error) { toast.error(error.message); return; }
-    // Also update profile
+    localStorage.setItem("name-prefix", prefix);
     if (user) {
       await supabase.from("profiles").update({ full_name: trimmed }).eq("user_id", user.id);
     }
@@ -199,7 +204,7 @@ export default function Dashboard() {
               className="font-medium text-foreground truncate max-w-[200px] hover:underline cursor-pointer"
               onClick={handleOpenNameDialog}
             >
-              Dr {user?.user_metadata?.full_name || "User"}
+              {getPrefix()} {user?.user_metadata?.full_name || "User"}
             </button>
             <RoleSelector currentRole={role} onChangeRole={changeRole} />
           </p>
@@ -443,6 +448,14 @@ export default function Dashboard() {
           <DialogHeader><DialogTitle>Edit Your Name</DialogTitle></DialogHeader>
           <div className="space-y-4">
             <div className="space-y-1">
+              <Label>Prefix</Label>
+              <Input
+                value={editPrefix}
+                onChange={(e) => setEditPrefix(e.target.value)}
+                placeholder="e.g. Dr, Nurse, Mr, Ms"
+              />
+            </div>
+            <div className="space-y-1">
               <Label>Full Name</Label>
               <Input
                 value={editFullName}
@@ -450,7 +463,6 @@ export default function Dashboard() {
                 placeholder="e.g. Adrian Fenech"
                 onKeyDown={(e) => e.key === "Enter" && handleSaveName()}
               />
-              <p className="text-xs text-muted-foreground">"Dr" prefix is added automatically</p>
             </div>
             <Button onClick={handleSaveName} className="w-full">Save</Button>
           </div>
