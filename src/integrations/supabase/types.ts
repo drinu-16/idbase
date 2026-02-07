@@ -434,6 +434,50 @@ export type Database = {
         }
         Relationships: []
       }
+      radiology_results: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          date_performed: string | null
+          id: string
+          investigation_type: string
+          patient_id: string
+          reporting_doctor: string | null
+          result: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          date_performed?: string | null
+          id?: string
+          investigation_type?: string
+          patient_id: string
+          reporting_doctor?: string | null
+          result?: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          date_performed?: string | null
+          id?: string
+          investigation_type?: string
+          patient_id?: string
+          reporting_doctor?: string | null
+          result?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "radiology_results_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tasks: {
         Row: {
           assigned_to: string | null

@@ -88,7 +88,16 @@ Array of { "content": string, "date": "YYYY-MM-DD" | null }
 - Preserve formatting, line breaks, and structure.
 
 === RADIOLOGY ===
-Array of { "modality": string, "body_part": string, "findings": string, "date": "YYYY-MM-DD" | null }
+Array of { "investigation_type": string, "date_performed": "YYYY-MM-DD" | null, "result": string, "reporting_doctor": string | null, "status": "normal" | "abnormal" }
+
+IMPORTANT: Radiology reports may appear as free text in clinical notes. Look for patterns like:
+- "Exam performed: Chest X-Ray of 04-FEB-2026: ..." → investigation_type="Chest X-Ray", date_performed="2026-02-04"
+- "CT Head", "MRI Brain", "Ultrasound Abdomen", "CXR", "AXR", etc.
+- "Reported by: Dr ..." → reporting_doctor
+- "Normal" / "Abnormal" at the end → status
+- The findings/report text → result
+- Parse dates like "04-FEB-2026" as "2026-02-04".
+If you detect radiology report text in what looks like notes, classify as type "radiology" and put them in radiology_results, NOT notes_results.
 
 Return ONLY valid JSON. No markdown, no explanation.`,
           },
