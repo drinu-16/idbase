@@ -183,15 +183,19 @@ export default function PrintPatientResultsPage() {
   const selectedMicroItems = microData.filter((_, i) => selectedMicro.has(i));
 
   return (
-    <div className="min-h-screen bg-white text-black">
+    <div className="min-h-screen bg-white text-black print-root">
       <style>{`
         @media print {
-          @page { size: A4 portrait; margin: 10mm; }
-          html, body { height: auto; overflow: visible; margin: 0; padding: 0; }
+          @page { size: A4 portrait; margin: 12mm; }
+          html, body { height: auto; overflow: visible; margin: 0; padding: 0; width: 100%; }
           body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
           .print-hide { display: none !important; }
-          .print-container { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
-          table { font-size: 11px; }
+          .print-root { width: 100% !important; max-width: 100% !important; }
+          .print-container { max-width: 100% !important; width: 100% !important; padding: 0 !important; margin: 0 !important; box-sizing: border-box !important; }
+          table { font-size: 10px !important; width: 100% !important; table-layout: fixed !important; word-wrap: break-word !important; overflow-wrap: break-word !important; }
+          th, td { padding: 4px 6px !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+          .micro-card { padding: 8px !important; }
+          .micro-sens-table { margin-left: 0 !important; max-width: 100% !important; }
         }
       `}</style>
 
@@ -329,7 +333,7 @@ export default function PrintPatientResultsPage() {
                 <h2 className="font-bold text-base mb-3">Microbiology Results</h2>
                 <div className="space-y-5">
                   {selectedMicroItems.map((m, i) => (
-                    <div key={i} className="border border-gray-200 rounded p-4">
+                    <div key={i} className="border border-gray-200 rounded p-4 micro-card">
                       <div className="flex items-baseline gap-3 mb-3">
                         <span className="font-bold text-sm">{m.specimenType}</span>
                         <span className="text-gray-500 text-xs">
@@ -350,7 +354,7 @@ export default function PrintPatientResultsPage() {
                                 {m.organisms.length > 1 ? `${oi + 1}. ` : ""}{org.name}
                               </p>
                               {org.sensitivities.length > 0 ? (
-                                <table className="w-full text-xs border-collapse border border-gray-200 ml-2" style={{ maxWidth: "400px" }}>
+                                <table className="w-full text-xs border-collapse border border-gray-200 ml-2 micro-sens-table" style={{ maxWidth: "400px" }}>
                                   <thead>
                                     <tr className="bg-gray-50">
                                       <th className="border border-gray-200 px-3 py-1.5 text-left font-semibold">Antibiotic</th>
