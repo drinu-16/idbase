@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -37,6 +37,18 @@ const SPECIMEN_TYPES = [
   "Tissue", "Pleural fluid", "Ascitic fluid", "BAL", "Throat swab", "Other",
 ];
 
+const COMMON_ANTIBIOTICS = [
+  "Amikacin", "Amoxicillin", "Ampicillin", "Azithromycin", "Aztreonam",
+  "Cefazolin", "Cefepime", "Cefotaxime", "Ceftazidime", "Ceftriaxone", "Cefuroxime",
+  "Chloramphenicol", "Ciprofloxacin", "Clarithromycin", "Clindamycin", "Co-amoxiclav",
+  "Co-trimoxazole", "Colistin", "Daptomycin", "Doxycycline", "Ertapenem",
+  "Erythromycin", "Flucloxacillin", "Fosfomycin", "Fusidic acid",
+  "Gentamicin", "Imipenem", "Levofloxacin", "Linezolid", "Meropenem",
+  "Metronidazole", "Moxifloxacin", "Nitrofurantoin", "Oxacillin",
+  "Penicillin", "Piperacillin-tazobactam", "Rifampicin", "Teicoplanin",
+  "Tetracycline", "Tigecycline", "Tobramycin", "Trimethoprim", "Vancomycin",
+];
+
 const SENSITIVITY_RESULTS = [
   { value: "S", label: "Sensitive", color: "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200" },
   { value: "I", label: "Intermediate", color: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200" },
@@ -47,6 +59,46 @@ function getSensitivityBadge(result: string) {
   const match = SENSITIVITY_RESULTS.find((s) => s.value === result);
   if (!match) return <Badge variant="outline">{result}</Badge>;
   return <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-sm font-medium ${match.color}`}>{match.label}</span>;
+}
+
+function AntibioticInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const filtered = COMMON_ANTIBIOTICS.filter((a) => a.toLowerCase().includes(value.toLowerCase()));
+
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
+
+  return (
+    <div className="relative" ref={ref}>
+      <Input
+        className="h-8 text-sm"
+        placeholder="Antibiotic name"
+        value={value}
+        onChange={(e) => { onChange(e.target.value); setOpen(true); }}
+        onFocus={() => setOpen(true)}
+      />
+      {open && value.length > 0 && filtered.length > 0 && (
+        <div className="absolute z-50 top-full left-0 right-0 mt-1 max-h-40 overflow-y-auto rounded-md border border-border bg-popover shadow-md">
+          {filtered.map((a) => (
+            <button
+              key={a}
+              type="button"
+              className="w-full text-left px-3 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground"
+              onMouseDown={(e) => { e.preventDefault(); onChange(a); setOpen(false); }}
+            >
+              {a}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
 
 function StatusLabel({ status }: { status: string }) {
@@ -72,6 +124,9 @@ export default function MicrobiologyTab({ patientId }: { patientId: string }) {
   // Add dialog
   const [addOpen, setAddOpen] = useState(false);
   const [addForm, setAddForm] = useState({ specimen_type: "Blood", specimen_date: new Date().toISOString().slice(0, 10), organism: "", status: "pending", notes: "" });
+  const [addSensList, setAddSensList] = useState<{ antibiotic: string; result: string }[]>([]);
+  const [addSensAntibiotic, setAddSensAntibiotic] = useState("");
+  const [addSensResult, setAddSensResult] = useState("S");
 
   // Edit dialog
   const [editOpen, setEditOpen] = useState(false);
@@ -116,14 +171,23 @@ export default function MicrobiologyTab({ patientId }: { patientId: string }) {
   useEffect(() => { fetchData(); }, [patientId]);
 
   const addCulture = async () => {
-    const { error } = await supabase.from("microbiology_cultures").insert({
+    const { data, error } = await supabase.from("microbiology_cultures").insert({
       patient_id: patientId,
       ...addForm,
       created_by: user?.id,
-    });
+    }).select("id").single();
     if (error) { toast.error(error.message); return; }
+
+    // Insert sensitivities if any
+    if (addSensList.length > 0 && data) {
+      await supabase.from("microbiology_sensitivities").insert(
+        addSensList.map((s) => ({ culture_id: data.id, antibiotic: s.antibiotic, result: s.result }))
+      );
+    }
+
     toast.success("Culture added");
     setAddForm({ specimen_type: "Blood", specimen_date: new Date().toISOString().slice(0, 10), organism: "", status: "pending", notes: "" });
+    setAddSensList([]);
     setAddOpen(false);
     fetchData();
   };
@@ -227,6 +291,47 @@ export default function MicrobiologyTab({ patientId }: { patientId: string }) {
               <Label>Notes</Label>
               <Textarea value={addForm.notes} onChange={(e) => setAddForm((f) => ({ ...f, notes: e.target.value }))} placeholder="Additional notes..." rows={2} />
             </div>
+
+            {/* Sensitivities section */}
+            <div className="border-t border-border pt-3">
+              <p className="text-sm font-medium mb-2">Sensitivities</p>
+              {addSensList.length > 0 && (
+                <div className="space-y-1 mb-2">
+                  {addSensList.map((s, i) => (
+                    <div key={i} className="flex items-center justify-between rounded border border-border px-2 py-1 text-sm">
+                      <span className="font-medium">{s.antibiotic}</span>
+                      {getSensitivityBadge(s.result)}
+                      <button onClick={() => setAddSensList((l) => l.filter((_, j) => j !== i))} className="text-destructive ml-2">×</button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <div className="flex items-end gap-2">
+                <div className="flex-1">
+                  <AntibioticInput value={addSensAntibiotic} onChange={setAddSensAntibiotic} />
+                </div>
+                <Select value={addSensResult} onValueChange={setAddSensResult}>
+                  <SelectTrigger className="h-8 w-28 text-sm"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {SENSITIVITY_RESULTS.map((r) => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+                <Button
+                  size="sm"
+                  className="h-8"
+                  type="button"
+                  onClick={() => {
+                    if (!addSensAntibiotic.trim()) return;
+                    setAddSensList((l) => [...l, { antibiotic: addSensAntibiotic.trim(), result: addSensResult }]);
+                    setAddSensAntibiotic("");
+                    setAddSensResult("S");
+                  }}
+                >
+                  Add
+                </Button>
+              </div>
+            </div>
+
             <Button onClick={addCulture} className="w-full">Add Culture</Button>
           </div>
         </DialogContent>
@@ -309,13 +414,7 @@ export default function MicrobiologyTab({ patientId }: { patientId: string }) {
               )}
               <div className="flex items-end gap-2">
                 <div className="flex-1">
-                  <Input
-                    className="h-8 text-sm"
-                    placeholder="Antibiotic name"
-                    value={newAntibiotic}
-                    onChange={(e) => setNewAntibiotic(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === "Enter") addSensitivity(); }}
-                  />
+                  <AntibioticInput value={newAntibiotic} onChange={setNewAntibiotic} />
                 </div>
                 <Select value={newSensResult} onValueChange={setNewSensResult}>
                   <SelectTrigger className="h-8 w-28 text-sm"><SelectValue /></SelectTrigger>
