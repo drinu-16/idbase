@@ -262,7 +262,7 @@ export default function PrintablePatientListPage() {
                             <label
                               key={testName}
                               className={`print-hide flex items-center gap-1 cursor-pointer rounded px-1 py-0.5 text-xs ${
-                                isSelected ? "bg-green-50 border border-green-200" : "bg-gray-50 border border-gray-200 opacity-60"
+                                isSelected ? "bg-blue-100 border border-blue-400 text-blue-900" : "bg-muted border border-border opacity-60"
                               }`}
                             >
                               <Checkbox
