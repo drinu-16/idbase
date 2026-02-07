@@ -187,12 +187,13 @@ export default function PrintPatientResultsPage() {
       <style>{`
         @media print {
           @page { size: A4 portrait; margin: 12mm; }
-          html, body { height: auto; overflow: visible; margin: 0; padding: 0; width: 100%; }
+          * { box-sizing: border-box !important; }
+          html, body { height: auto; overflow: visible; margin: 0; padding: 0; width: 100%; max-width: 100%; }
           body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
           .print-hide { display: none !important; }
-          .print-root { width: 100% !important; max-width: 100% !important; }
-          .print-container { max-width: 100% !important; width: 100% !important; padding: 0 !important; margin: 0 !important; box-sizing: border-box !important; }
-          table { font-size: 10px !important; width: 100% !important; table-layout: fixed !important; word-wrap: break-word !important; overflow-wrap: break-word !important; }
+          .print-root { width: 100% !important; max-width: 100% !important; overflow: hidden !important; padding: 0 !important; margin: 0 !important; }
+          .print-container { max-width: 100% !important; width: 100% !important; padding: 0 !important; margin: 0 !important; }
+          table { font-size: 10px !important; width: 100% !important; max-width: 100% !important; table-layout: fixed !important; word-wrap: break-word !important; overflow-wrap: break-word !important; border-collapse: collapse !important; }
           th, td { padding: 4px 6px !important; overflow: hidden !important; text-overflow: ellipsis !important; }
           .micro-card { padding: 8px !important; }
           .micro-sens-table { margin-left: 0 !important; max-width: 100% !important; }
