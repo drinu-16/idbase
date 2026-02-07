@@ -436,6 +436,7 @@ export type Database = {
       }
       radiology_results: {
         Row: {
+          addendum: string | null
           created_at: string
           created_by: string | null
           date_performed: string | null
@@ -447,6 +448,7 @@ export type Database = {
           status: string
         }
         Insert: {
+          addendum?: string | null
           created_at?: string
           created_by?: string | null
           date_performed?: string | null
@@ -458,6 +460,7 @@ export type Database = {
           status?: string
         }
         Update: {
+          addendum?: string | null
           created_at?: string
           created_by?: string | null
           date_performed?: string | null
