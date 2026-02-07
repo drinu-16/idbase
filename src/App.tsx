@@ -14,6 +14,7 @@ import DischargeArchivePage from "./pages/DischargeArchivePage";
 import OutpatientListPage from "./pages/OutpatientListPage";
 import PrintPatientResultsPage from "./pages/PrintPatientResultsPage";
 import AdminUsersPage from "./pages/AdminUsersPage";
+import InstallPage from "./pages/InstallPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -37,6 +38,7 @@ const AppRoutes = () => (
     <Route path="/discharge-archive" element={<ProtectedRoute><DischargeArchivePage /></ProtectedRoute>} />
     <Route path="/outpatients" element={<ProtectedRoute><OutpatientListPage /></ProtectedRoute>} />
     <Route path="/admin/users" element={<ProtectedRoute><AdminUsersPage /></ProtectedRoute>} />
+    <Route path="/install" element={<InstallPage />} />
     <Route path="*" element={<NotFound />} />
   </Routes>
 );
