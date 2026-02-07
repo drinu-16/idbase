@@ -39,6 +39,7 @@ interface GroupedResult {
 
 export default function BloodResultsTab({ patientId }: { patientId: string }) {
   const [grouped, setGrouped] = useState<GroupedResult[]>([]);
+  const [ranges, setRanges] = useState<Record<string, { low: number | null; high: number | null }>>({});
   const [loading, setLoading] = useState(true);
 
   // Filter & sort state
@@ -148,35 +149,47 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
   }, [grouped, hiddenTests]);
 
   const fetchResults = () => {
-    supabase
-      .from("blood_results")
-      .select("*")
-      .eq("patient_id", patientId)
-      .order("collected_at", { ascending: true })
-      .then(({ data }) => {
-        const map: Record<string, GroupedResult> = {};
-        (data || []).forEach((r) => {
-          if (!map[r.test_name]) {
-            map[r.test_name] = {
-              test_name: r.test_name,
-              unit: r.unit,
-              previous: null,
-              latest: r.result_value,
-              history: [],
-            };
-          } else {
-            map[r.test_name].previous = map[r.test_name].latest;
-            map[r.test_name].latest = r.result_value;
-          }
-          map[r.test_name].history.push({
-            id: r.id,
-            value: r.result_value,
-            date: r.collected_at,
-          });
+    Promise.all([
+      supabase
+        .from("blood_results")
+        .select("*")
+        .eq("patient_id", patientId)
+        .order("collected_at", { ascending: true }),
+      supabase
+        .from("blood_test_ranges")
+        .select("test_name, range_low, range_high"),
+    ]).then(([{ data }, { data: rangeData }]) => {
+      const map: Record<string, GroupedResult> = {};
+      (data || []).forEach((r) => {
+        if (!map[r.test_name]) {
+          map[r.test_name] = {
+            test_name: r.test_name,
+            unit: r.unit,
+            previous: null,
+            latest: r.result_value,
+            history: [],
+          };
+        } else {
+          map[r.test_name].previous = map[r.test_name].latest;
+          map[r.test_name].latest = r.result_value;
+        }
+        map[r.test_name].history.push({
+          id: r.id,
+          value: r.result_value,
+          date: r.collected_at,
         });
-        setGrouped(Object.values(map));
-        setLoading(false);
       });
+      setGrouped(Object.values(map));
+
+      // Build ranges lookup
+      const rangeMap: Record<string, { low: number | null; high: number | null }> = {};
+      (rangeData || []).forEach((r) => {
+        rangeMap[r.test_name] = { low: r.range_low, high: r.range_high };
+      });
+      setRanges(rangeMap);
+
+      setLoading(false);
+    });
   };
 
   useEffect(() => { fetchResults(); }, [patientId]);
@@ -217,11 +230,57 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
     else { toast.success(`Renamed "${oldName}" → "${newName}"`); fetchResults(); }
   };
 
-  const getTrend = (previous: number | null, latest: number | null) => {
+  // Range-aware trend coloring:
+  // - If we have a range, color reflects whether value is moving toward or away from normal
+  // - Green = moving toward range or within range; Red = moving away from range or out of range
+  const getTrend = (previous: number | null, latest: number | null, testName?: string) => {
     if (previous === null || latest === null) return { icon: <ArrowRight className="h-4 w-4" />, color: "text-muted-foreground" };
-    if (latest > previous) return { icon: <ArrowUpRight className="h-4 w-4" />, color: "text-destructive" };
-    if (latest < previous) return { icon: <ArrowDownRight className="h-4 w-4" />, color: "text-success" };
-    return { icon: <ArrowRight className="h-4 w-4" />, color: "text-muted-foreground" };
+
+    const range = testName ? ranges[testName] : undefined;
+    const isUp = latest > previous;
+    const isDown = latest < previous;
+    const isSame = !isUp && !isDown;
+
+    if (isSame) return { icon: <ArrowRight className="h-4 w-4" />, color: "text-muted-foreground" };
+
+    if (range && (range.low != null || range.high != null)) {
+      // Determine if latest is in/out of range
+      const low = range.low;
+      const high = range.high;
+      const latestInRange = (low == null || latest >= low) && (high == null || latest <= high);
+      const prevInRange = (low == null || previous >= low) && (high == null || previous <= high);
+
+      if (latestInRange) {
+        // Moving into or staying in range = good
+        return {
+          icon: isUp ? <ArrowUpRight className="h-4 w-4" /> : <ArrowDownRight className="h-4 w-4" />,
+          color: "text-success",
+        };
+      }
+      // Latest is out of range - is it getting worse or better?
+      const latestDistFromRange = low != null && latest < low ? low - latest
+        : high != null && latest > high ? latest - high : 0;
+      const prevDistFromRange = prevInRange ? 0
+        : low != null && previous < low ? low - previous
+        : high != null && previous > high ? previous - high : 0;
+
+      if (latestDistFromRange < prevDistFromRange) {
+        // Getting closer to range = improving
+        return {
+          icon: isUp ? <ArrowUpRight className="h-4 w-4" /> : <ArrowDownRight className="h-4 w-4" />,
+          color: "text-success",
+        };
+      }
+      // Getting further from range = worsening
+      return {
+        icon: isUp ? <ArrowUpRight className="h-4 w-4" /> : <ArrowDownRight className="h-4 w-4" />,
+        color: "text-destructive",
+      };
+    }
+
+    // No range data - fall back to default (up = red, down = green)
+    if (isUp) return { icon: <ArrowUpRight className="h-4 w-4" />, color: "text-destructive" };
+    return { icon: <ArrowDownRight className="h-4 w-4" />, color: "text-success" };
   };
 
   // Available test names from actual results (for filter dropdown)
@@ -268,13 +327,23 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
   if (loading) return <p className="text-muted-foreground">Loading results...</p>;
 
   const renderResultCard = (g: GroupedResult) => {
-    const trend = getTrend(g.previous, g.latest);
+    const trend = getTrend(g.previous, g.latest, g.test_name);
+    const range = ranges[g.test_name];
     const chartData = g.history
       .filter((h) => h.value !== null)
       .map((h) => ({
         date: format(new Date(h.date), "MMM d"),
         value: h.value,
       }));
+
+    const rangeLabel = range
+      ? `${range.low != null ? range.low : ''}–${range.high != null ? range.high : ''}`
+      : null;
+
+    // Determine if latest value is out of range for visual indicator
+    const latestOutOfRange = range && g.latest != null && (
+      (range.low != null && g.latest < range.low) || (range.high != null && g.latest > range.high)
+    );
 
     return (
       <Collapsible key={g.test_name}>
@@ -290,7 +359,10 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
               <div className="flex items-center gap-2">
                 <span className="text-muted-foreground">{g.previous != null ? `${g.previous}${g.unit ? ` ${g.unit}` : ''}` : '—'}</span>
                 <span className={trend.color}>{trend.icon}</span>
-                <span className="font-semibold">{g.latest}{g.unit && ` ${g.unit}`}</span>
+                <span className={`font-semibold ${latestOutOfRange ? 'text-destructive' : ''}`}>{g.latest}{g.unit && ` ${g.unit}`}</span>
+                {rangeLabel && (
+                  <span className="text-xs text-muted-foreground ml-1">({rangeLabel})</span>
+                )}
                 <ChevronDown className="ml-2 h-4 w-4 text-muted-foreground" />
               </div>
             </CardContent>

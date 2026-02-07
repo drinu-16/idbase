@@ -96,6 +96,36 @@ export type Database = {
           },
         ]
       }
+      blood_test_ranges: {
+        Row: {
+          created_at: string
+          id: string
+          range_high: number | null
+          range_low: number | null
+          test_name: string
+          unit: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          range_high?: number | null
+          range_low?: number | null
+          test_name: string
+          unit?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          range_high?: number | null
+          range_low?: number | null
+          test_name?: string
+          unit?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       consults: {
         Row: {
           created_at: string
