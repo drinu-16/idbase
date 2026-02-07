@@ -360,10 +360,12 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
             <Collapsible key={g.test_name}>
               <Card>
                 <CollapsibleTrigger asChild>
-                  <CardContent className="flex cursor-pointer items-center justify-between p-4">
+                  <CardContent className="flex cursor-pointer items-center justify-between p-4 group">
                     <div className="flex items-center gap-2">
                       <span className="font-medium">{g.test_name}</span>
-                      <RenameTestButton currentName={g.test_name} allTestNames={allTestNames} onRename={renameTest} />
+                      <span className="opacity-0 group-hover:opacity-100 transition-opacity">
+                        <RenameTestButton currentName={g.test_name} allTestNames={allTestNames} onRename={renameTest} />
+                      </span>
                     </div>
                     <div className="flex items-center gap-2">
                       <span className="text-muted-foreground">{g.first}{g.unit && ` ${g.unit}`}</span>
