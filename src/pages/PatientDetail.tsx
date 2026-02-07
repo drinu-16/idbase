@@ -17,6 +17,7 @@ import RadiologyTab from "@/components/patient/RadiologyTab";
 import EditPatientDialog from "@/components/dashboard/EditPatientDialog";
 import ReAdmitPatientDialog from "@/components/dashboard/ReAdmitPatientDialog";
 import DischargePatientDialog from "@/components/dashboard/DischargePatientDialog";
+import ScanResultsDialog from "@/components/patient/ScanResultsDialog";
 
 type Patient = Tables<"patients">;
 
@@ -99,14 +100,17 @@ export default function PatientDetail() {
 
       <main className="mx-auto max-w-6xl p-4">
         <Tabs defaultValue="investigations" className="w-full">
-          <TabsList className="mb-4">
-            <TabsTrigger value="investigations">Blood Investigations</TabsTrigger>
-            <TabsTrigger value="microbiology">Microbiology</TabsTrigger>
-            <TabsTrigger value="radiology">Radiology</TabsTrigger>
-            <TabsTrigger value="notes">Notes</TabsTrigger>
-            <TabsTrigger value="attachments">Attachments</TabsTrigger>
-            <TabsTrigger value="admissions">Admissions</TabsTrigger>
-          </TabsList>
+          <div className="flex items-center justify-between mb-4">
+            <TabsList>
+              <TabsTrigger value="investigations">Blood Investigations</TabsTrigger>
+              <TabsTrigger value="microbiology">Microbiology</TabsTrigger>
+              <TabsTrigger value="radiology">Radiology</TabsTrigger>
+              <TabsTrigger value="notes">Notes</TabsTrigger>
+              <TabsTrigger value="attachments">Attachments</TabsTrigger>
+              <TabsTrigger value="admissions">Admissions</TabsTrigger>
+            </TabsList>
+            <ScanResultsDialog patientId={patient.id} onResultsAdded={fetchPatient} />
+          </div>
           <TabsContent value="investigations">
             <BloodResultsTab patientId={patient.id} />
           </TabsContent>

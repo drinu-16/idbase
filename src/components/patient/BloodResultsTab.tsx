@@ -11,7 +11,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { ArrowUpRight, ArrowDownRight, ArrowRight, ChevronDown, Plus, Trash2, ChevronsUpDown, X, Pencil, Search, Check, ArrowUpDown } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import FilterGroupManager from "@/components/patient/FilterGroupManager";
-import ScanResultsDialog from "@/components/patient/ScanResultsDialog";
+
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
@@ -273,7 +273,7 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
           </SelectContent>
         </Select>
 
-        <ScanResultsDialog patientId={patientId} onResultsAdded={fetchResults} />
+        
 
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
