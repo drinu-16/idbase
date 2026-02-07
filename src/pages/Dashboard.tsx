@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Cross, LogOut, Users, ClipboardList, Stethoscope, CalendarCheck, Archive, ArrowUpDown, ChevronUp, ChevronDown } from "lucide-react";
+import { Cross, LogOut, Users, ClipboardList, Stethoscope, CalendarCheck, Archive, ArrowUpDown, ChevronUp, ChevronDown, Settings } from "lucide-react";
 import AppHeader from "@/components/AppHeader";
 import { toast } from "sonner";
 import type { Tables } from "@/integrations/supabase/types";
@@ -213,6 +213,11 @@ export default function Dashboard() {
           <div className="flex items-center gap-2">
             {selectedTeam && (
               <span className="text-sm text-muted-foreground">{selectedTeam.name} Team</span>
+            )}
+            {role === "Consultant" && (
+              <Button variant="ghost" size="icon" onClick={() => navigate("/admin/users")} title="User Management">
+                <Settings className="h-4 w-4" />
+              </Button>
             )}
             <Button variant="ghost" size="icon" onClick={signOut}>
               <LogOut className="h-4 w-4" />
