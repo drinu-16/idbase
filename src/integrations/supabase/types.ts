@@ -96,6 +96,33 @@ export type Database = {
           },
         ]
       }
+      blood_test_group_overrides: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          group_name: string
+          id: string
+          test_name: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          group_name: string
+          id?: string
+          test_name: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          group_name?: string
+          id?: string
+          test_name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       blood_test_ranges: {
         Row: {
           created_at: string

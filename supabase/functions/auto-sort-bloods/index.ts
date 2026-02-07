@@ -13,7 +13,7 @@ serve(async (req) => {
   }
 
   try {
-    const { test_names } = await req.json();
+    const { test_names, overrides } = await req.json();
 
     if (!test_names || !Array.isArray(test_names) || test_names.length === 0) {
       return new Response(JSON.stringify({ error: "No test names provided" }), {
@@ -52,6 +52,10 @@ serve(async (req) => {
 - "Cardiac" (Troponin, BNP, NT-proBNP, CK, CK-MB, LDH)
 - "Diabetes" (HbA1c, Glucose, Fructosamine, C-peptide, Insulin)
 - "Other" (anything that doesn't fit above)
+
+IMPORTANT - USER OVERRIDES: The user has manually assigned certain tests to specific groups. You MUST respect these assignments exactly. Here are the user's overrides (test_name -> group_name):
+${overrides && Object.keys(overrides).length > 0 ? JSON.stringify(overrides) : "None"}
+These overrides take priority over your default categorization. Place each overridden test in exactly the group the user specified.
 
 Return JSON:
 {
