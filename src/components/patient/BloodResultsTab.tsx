@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { ArrowUpRight, ArrowDownRight, ArrowRight, ChevronDown, Plus, Trash2, ChevronsUpDown, X, Pencil, Search, Check, ArrowUpDown } from "lucide-react";
+import { ArrowUpRight, ArrowDownRight, ArrowRight, ChevronDown, ChevronRight, Plus, Trash2, ChevronsUpDown, X, Pencil, Search, Check, ArrowUpDown, Sparkles, Loader2 } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import FilterGroupManager from "@/components/patient/FilterGroupManager";
 
@@ -47,6 +47,60 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
   const [filterPopoverOpen, setFilterPopoverOpen] = useState(false);
   const [sortBy, setSortBy] = useState<"alpha" | "alpha-desc" | "improving" | "worsening" | "latest-date">("alpha");
   const [activeGroupId, setActiveGroupId] = useState<string | null>(null);
+
+  // Auto-sort state
+  const [autoSorting, setAutoSorting] = useState(false);
+  const [clinicalGroups, setClinicalGroups] = useState<Record<string, string[]> | null>(null);
+  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
+
+  const toggleGroupCollapse = (groupName: string) => {
+    setCollapsedGroups((prev) => {
+      const next = new Set(prev);
+      if (next.has(groupName)) next.delete(groupName);
+      else next.add(groupName);
+      return next;
+    });
+  };
+
+  const handleAutoSort = async () => {
+    if (grouped.length === 0) {
+      toast.error("No results to sort");
+      return;
+    }
+    setAutoSorting(true);
+    try {
+      const testNames = grouped.map((g) => g.test_name);
+      const { data, error } = await supabase.functions.invoke("auto-sort-bloods", {
+        body: { test_names: testNames },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+
+      const renames: Record<string, string> = data.renames || {};
+      const renameEntries = Object.entries(renames);
+
+      if (renameEntries.length > 0) {
+        for (const [oldName, newName] of renameEntries) {
+          await supabase
+            .from("blood_results")
+            .update({ test_name: newName as string })
+            .eq("patient_id", patientId)
+            .eq("test_name", oldName);
+        }
+        toast.success(`Merged ${renameEntries.length} duplicate test name(s)`);
+        fetchResults();
+      }
+
+      if (data.groups && Object.keys(data.groups).length > 0) {
+        setClinicalGroups(data.groups);
+        toast.success("Results grouped into clinical categories");
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Auto-sort failed");
+    } finally {
+      setAutoSorting(false);
+    }
+  };
 
   // Add dialog state
   const [open, setOpen] = useState(false);
@@ -197,6 +251,80 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
 
   if (loading) return <p className="text-muted-foreground">Loading results...</p>;
 
+  const renderResultCard = (g: GroupedResult) => {
+    const trend = getTrend(g.first, g.latest);
+    const chartData = g.history
+      .filter((h) => h.value !== null)
+      .map((h) => ({
+        date: format(new Date(h.date), "MMM d"),
+        value: h.value,
+      }));
+
+    return (
+      <Collapsible key={g.test_name}>
+        <Card className="border-0 rounded-none shadow-none">
+          <CollapsibleTrigger asChild>
+            <CardContent className="flex cursor-pointer items-center justify-between p-4 group">
+              <div className="flex items-center gap-2">
+                <span className="font-medium">{g.test_name}</span>
+                <span className="opacity-0 group-hover:opacity-100 transition-opacity">
+                  <RenameTestButton currentName={g.test_name} allTestNames={allTestNames} onRename={renameTest} />
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-muted-foreground">{g.first}{g.unit && ` ${g.unit}`}</span>
+                <span className={trend.color}>{trend.icon}</span>
+                <span className="font-semibold">{g.latest}{g.unit && ` ${g.unit}`}</span>
+                <ChevronDown className="ml-2 h-4 w-4 text-muted-foreground" />
+              </div>
+            </CardContent>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <div className="border-t border-border px-4 py-3">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-muted-foreground">
+                    <th className="text-left font-medium pb-1">Date</th>
+                    <th className="text-right font-medium pb-1">Value</th>
+                    <th className="w-8"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {g.history.map((h) => (
+                    <tr key={h.id} className="border-t border-border/50">
+                      <td className="py-1">{format(new Date(h.date), "MMM d, yyyy")}</td>
+                      <td className="text-right py-1">{h.value}{g.unit && ` ${g.unit}`}</td>
+                      <td className="py-1 text-right">
+                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => deleteResult(h.id)}>
+                          <Trash2 className="h-3 w-3 text-muted-foreground" />
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+
+              <InlineAddResult testName={g.test_name} patientId={patientId} onAdded={fetchResults} />
+
+              {chartData.length >= 2 && (
+                <div className="mt-4 border-t border-border/50 pt-3">
+                  <ResponsiveContainer width="100%" height={120}>
+                    <LineChart data={chartData}>
+                      <XAxis dataKey="date" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} />
+                      <YAxis tick={{ fontSize: 10 }} tickLine={false} axisLine={false} width={40} domain={["auto", "auto"]} />
+                      <Tooltip contentStyle={{ fontSize: 12, borderRadius: 8, border: "1px solid hsl(var(--border))" }} />
+                      <Line type="monotone" dataKey="value" stroke="hsl(var(--primary))" strokeWidth={1.5} dot={{ r: 2.5, fill: "hsl(var(--primary))" }} activeDot={{ r: 4 }} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+              )}
+            </div>
+          </CollapsibleContent>
+        </Card>
+      </Collapsible>
+    );
+  };
+
   return (
     <div className="space-y-2">
       {/* Filter groups */}
@@ -273,7 +401,16 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
           </SelectContent>
         </Select>
 
-        
+        <Button
+          size="sm"
+          variant="outline"
+          className="h-9 shrink-0"
+          onClick={handleAutoSort}
+          disabled={autoSorting || grouped.length === 0}
+        >
+          {autoSorting ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Sparkles className="mr-1 h-4 w-4" />}
+          {autoSorting ? "Sorting..." : "Auto Sort"}
+        </Button>
 
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
@@ -349,80 +486,73 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
 
       {filteredGrouped.length === 0 ? (
         <p className="text-muted-foreground">{grouped.length === 0 ? "No investigation results yet." : "No matching investigations."}</p>
-      ) : (
-        filteredGrouped.map((g) => {
-          const trend = getTrend(g.first, g.latest);
-          const chartData = g.history
-            .filter((h) => h.value !== null)
-            .map((h) => ({
-              date: format(new Date(h.date), "MMM d"),
-              value: h.value,
-            }));
+      ) : clinicalGroups ? (
+        // Grouped view
+        (() => {
+          const groupOrder = Object.keys(clinicalGroups);
+          // Build a set of all tests assigned to a group
+          const assignedTests = new Set(Object.values(clinicalGroups).flat());
+          // Find any results not in a group
+          const ungrouped = filteredGrouped.filter((g) => !assignedTests.has(g.test_name));
 
           return (
-            <Collapsible key={g.test_name}>
-              <Card>
-                <CollapsibleTrigger asChild>
-                  <CardContent className="flex cursor-pointer items-center justify-between p-4 group">
-                    <div className="flex items-center gap-2">
-                      <span className="font-medium">{g.test_name}</span>
-                      <span className="opacity-0 group-hover:opacity-100 transition-opacity">
-                        <RenameTestButton currentName={g.test_name} allTestNames={allTestNames} onRename={renameTest} />
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-muted-foreground">{g.first}{g.unit && ` ${g.unit}`}</span>
-                      <span className={trend.color}>{trend.icon}</span>
-                      <span className="font-semibold">{g.latest}{g.unit && ` ${g.unit}`}</span>
-                      <ChevronDown className="ml-2 h-4 w-4 text-muted-foreground" />
-                    </div>
-                  </CardContent>
-                </CollapsibleTrigger>
-                <CollapsibleContent>
-                  <div className="border-t border-border px-4 py-3">
-                    <table className="w-full text-sm">
-                      <thead>
-                        <tr className="text-muted-foreground">
-                          <th className="text-left font-medium pb-1">Date</th>
-                          <th className="text-right font-medium pb-1">Value</th>
-                          <th className="w-8"></th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {g.history.map((h) => (
-                          <tr key={h.id} className="border-t border-border/50">
-                            <td className="py-1">{format(new Date(h.date), "MMM d, yyyy")}</td>
-                            <td className="text-right py-1">{h.value}{g.unit && ` ${g.unit}`}</td>
-                            <td className="py-1 text-right">
-                              <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => deleteResult(h.id)}>
-                                <Trash2 className="h-3 w-3 text-muted-foreground" />
-                              </Button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+            <div className="space-y-3">
+              {groupOrder.map((groupName) => {
+                const testsInGroup = clinicalGroups[groupName];
+                const groupResults = filteredGrouped.filter((g) => testsInGroup.includes(g.test_name));
+                if (groupResults.length === 0) return null;
+                const isCollapsed = collapsedGroups.has(groupName);
 
-                    <InlineAddResult testName={g.test_name} patientId={patientId} onAdded={fetchResults} />
-
-                    {chartData.length >= 2 && (
-                      <div className="mt-4 border-t border-border/50 pt-3">
-                        <ResponsiveContainer width="100%" height={120}>
-                          <LineChart data={chartData}>
-                            <XAxis dataKey="date" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} />
-                            <YAxis tick={{ fontSize: 10 }} tickLine={false} axisLine={false} width={40} domain={["auto", "auto"]} />
-                            <Tooltip contentStyle={{ fontSize: 12, borderRadius: 8, border: "1px solid hsl(var(--border))" }} />
-                            <Line type="monotone" dataKey="value" stroke="hsl(var(--primary))" strokeWidth={1.5} dot={{ r: 2.5, fill: "hsl(var(--primary))" }} activeDot={{ r: 4 }} />
-                          </LineChart>
-                        </ResponsiveContainer>
+                return (
+                  <div key={groupName} className="border border-border rounded-lg overflow-hidden">
+                    <button
+                      type="button"
+                      className="w-full flex items-center gap-2 px-4 py-2.5 bg-muted/50 hover:bg-muted transition-colors text-left"
+                      onClick={() => toggleGroupCollapse(groupName)}
+                    >
+                      {isCollapsed ? <ChevronRight className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
+                      <span className="font-semibold text-sm">{groupName}</span>
+                      <span className="text-xs text-muted-foreground">({groupResults.length})</span>
+                    </button>
+                    {!isCollapsed && (
+                      <div className="divide-y divide-border/50">
+                        {groupResults.map((g) => renderResultCard(g))}
                       </div>
                     )}
                   </div>
-                </CollapsibleContent>
-              </Card>
-            </Collapsible>
+                );
+              })}
+              {ungrouped.length > 0 && (
+                <div className="border border-border rounded-lg overflow-hidden">
+                  <button
+                    type="button"
+                    className="w-full flex items-center gap-2 px-4 py-2.5 bg-muted/50 hover:bg-muted transition-colors text-left"
+                    onClick={() => toggleGroupCollapse("__ungrouped__")}
+                  >
+                    {collapsedGroups.has("__ungrouped__") ? <ChevronRight className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
+                    <span className="font-semibold text-sm">Other</span>
+                    <span className="text-xs text-muted-foreground">({ungrouped.length})</span>
+                  </button>
+                  {!collapsedGroups.has("__ungrouped__") && (
+                    <div className="divide-y divide-border/50">
+                      {ungrouped.map((g) => renderResultCard(g))}
+                    </div>
+                  )}
+                </div>
+              )}
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-xs text-muted-foreground"
+                onClick={() => setClinicalGroups(null)}
+              >
+                Clear grouping
+              </Button>
+            </div>
           );
-        })
+        })()
+      ) : (
+        filteredGrouped.map((g) => renderResultCard(g))
       )}
     </div>
   );
