@@ -44,6 +44,7 @@ export default function PatientDetail() {
   return (
     <div className="min-h-screen bg-background">
       <AppHeader
+        fullWidth
         left={
           <>
             <Cross className="h-6 w-6 text-primary shrink-0" />
@@ -51,64 +52,72 @@ export default function PatientDetail() {
           </>
         }
         right={
-          <div className="flex flex-wrap items-center gap-3 text-sm">
-            <EditPatientDialog
-              patient={patient}
-              onUpdated={fetchPatient}
-              trigger={
-                <Button size="sm" variant="outline">
-                  <Pencil className="mr-1 h-3.5 w-3.5" /> Edit
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            {/* Actions */}
+            <div className="flex items-center gap-2">
+              <EditPatientDialog
+                patient={patient}
+                onUpdated={fetchPatient}
+                trigger={
+                  <Button size="sm" variant="outline">
+                    <Pencil className="mr-1 h-3.5 w-3.5" /> Edit
+                  </Button>
+                }
+              />
+              <Link to={`/patient/${patient.id}/print`}>
+                <Button size="sm" className="bg-green-600 hover:bg-green-700 text-white">
+                  <Printer className="mr-1 h-3.5 w-3.5" /> Print
                 </Button>
-              }
-            />
-            <Link to={`/patient/${patient.id}/print`}>
-              <Button size="sm" className="bg-green-600 hover:bg-green-700 text-white">
-                <Printer className="mr-1 h-3.5 w-3.5" /> Print Results
-              </Button>
-            </Link>
-            {!patient.discharged_at && (
-              <DischargePatientDialog patient={patient} />
-            )}
-            {patient.discharged_at && (
-              <ReAdmitPatientDialog patient={patient} onReadmitted={fetchPatient} />
-            )}
-            <span className="font-medium">{patient.name} {patient.surname || ""}</span>
-            {patient.medical_record_number && (
-              <span className="text-muted-foreground">ID: {patient.medical_record_number}</span>
-            )}
-            {patient.ward && (
-              <span className="text-muted-foreground">Ward: {patient.ward}</span>
-            )}
-            {(patient as any).bed && (
-              <span className="text-muted-foreground">Bed: {(patient as any).bed}</span>
-            )}
-            {(patient.date_of_birth || patient.age != null) && (
-              <span className="text-muted-foreground">
-                Age: {patient.date_of_birth
-                  ? Math.floor((Date.now() - new Date(patient.date_of_birth).getTime()) / (1000 * 60 * 60 * 24 * 365.25))
-                  : patient.age}
-              </span>
-            )}
-            {patient.date_of_admission && (
-              <span className="text-muted-foreground">
-                LOS: {Math.max(0, Math.floor((Date.now() - new Date(patient.date_of_admission).getTime()) / 86400000))}d
-              </span>
-            )}
+              </Link>
+              {!patient.discharged_at && (
+                <DischargePatientDialog patient={patient} />
+              )}
+              {patient.discharged_at && (
+                <ReAdmitPatientDialog patient={patient} onReadmitted={fetchPatient} />
+              )}
+            </div>
+            {/* Patient info */}
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="font-medium">{patient.name} {patient.surname || ""}</span>
+              {patient.medical_record_number && (
+                <span className="text-muted-foreground">ID: {patient.medical_record_number}</span>
+              )}
+              {patient.ward && (
+                <span className="text-muted-foreground">Ward: {patient.ward}</span>
+              )}
+              {(patient as any).bed && (
+                <span className="text-muted-foreground">Bed: {(patient as any).bed}</span>
+              )}
+              {(patient.date_of_birth || patient.age != null) && (
+                <span className="text-muted-foreground">
+                  Age: {patient.date_of_birth
+                    ? Math.floor((Date.now() - new Date(patient.date_of_birth).getTime()) / (1000 * 60 * 60 * 24 * 365.25))
+                    : patient.age}
+                </span>
+              )}
+              {patient.date_of_admission && (
+                <span className="text-muted-foreground">
+                  LOS: {Math.max(0, Math.floor((Date.now() - new Date(patient.date_of_admission).getTime()) / 86400000))}d
+                </span>
+              )}
+            </div>
           </div>
         }
       />
 
-      <main className="mx-auto max-w-6xl p-4">
+      <main className="mx-auto max-w-6xl p-4 sm:p-4 px-2">
         <Tabs defaultValue="investigations" className="w-full">
-          <div className="flex items-center justify-between mb-4">
-            <TabsList>
-              <TabsTrigger value="investigations">Blood Investigations</TabsTrigger>
-              <TabsTrigger value="microbiology">Microbiology</TabsTrigger>
-              <TabsTrigger value="radiology">Radiology</TabsTrigger>
-              <TabsTrigger value="notes">Notes</TabsTrigger>
-              <TabsTrigger value="attachments">Attachments</TabsTrigger>
-              <TabsTrigger value="admissions">Admissions</TabsTrigger>
-            </TabsList>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+            <div className="overflow-x-auto -mx-2 px-2 sm:mx-0 sm:px-0">
+              <TabsList className="w-max">
+                <TabsTrigger value="investigations" className="text-xs sm:text-sm">Bloods</TabsTrigger>
+                <TabsTrigger value="microbiology" className="text-xs sm:text-sm">Micro</TabsTrigger>
+                <TabsTrigger value="radiology" className="text-xs sm:text-sm">Radiology</TabsTrigger>
+                <TabsTrigger value="notes" className="text-xs sm:text-sm">Notes</TabsTrigger>
+                <TabsTrigger value="attachments" className="text-xs sm:text-sm">Files</TabsTrigger>
+                <TabsTrigger value="admissions" className="text-xs sm:text-sm">Admissions</TabsTrigger>
+              </TabsList>
+            </div>
             <ScanResultsDialog patientId={patient.id} onResultsAdded={fetchPatient} />
           </div>
           <TabsContent value="investigations">

@@ -22,7 +22,6 @@ interface InvestigationToolbarProps {
   sortBy: string;
   onSortChange: (v: string) => void;
   sortOptions: SortOption[];
-  // Group feature
   patientId: string;
   groupStoragePrefix: string;
   activeGroupId: string | null;
@@ -59,8 +58,8 @@ export default function InvestigationToolbar({
         activeGroupId={activeGroupId}
         onActiveGroupChange={onActiveGroupChange}
       />
-      <div className="flex items-center gap-2">
-        <div className="relative flex-1">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+        <div className="relative flex-1 min-w-0">
           <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             placeholder={searchPlaceholder}
@@ -69,57 +68,59 @@ export default function InvestigationToolbar({
             className="pl-9 h-9"
           />
         </div>
-        {filterItems.length > 0 && (
-          <Popover open={filterPopoverOpen} onOpenChange={setFilterPopoverOpen}>
-            <PopoverTrigger asChild>
-              <Button variant="outline" size="sm" className="h-9 shrink-0">
-                <ChevronsUpDown className="mr-1 h-4 w-4" />
-                Filter{selectedFilters.size > 0 && ` (${selectedFilters.size})`}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-56 p-0 bg-popover border border-border shadow-md z-50" align="end">
-              <Command>
-                <CommandInput placeholder="Find..." />
-                <CommandList>
-                  <CommandEmpty>No items found.</CommandEmpty>
-                  <CommandGroup>
-                    {filterItems.map((name) => (
-                      <CommandItem
-                        key={name}
-                        value={name}
-                        onSelect={() => onToggleFilter(name)}
-                        className="flex items-center gap-2"
-                      >
-                        <div className={`flex h-4 w-4 items-center justify-center rounded border ${selectedFilters.has(name) ? "bg-primary border-primary" : "border-muted-foreground/30"}`}>
-                          {selectedFilters.has(name) && <Check className="h-3 w-3 text-primary-foreground" />}
-                        </div>
-                        <span>{name}</span>
-                      </CommandItem>
-                    ))}
-                  </CommandGroup>
-                </CommandList>
-              </Command>
-              {selectedFilters.size > 0 && (
-                <div className="border-t border-border p-1">
-                  <Button variant="ghost" size="sm" className="w-full text-xs" onClick={onClearFilters}>
-                    Clear filters
-                  </Button>
-                </div>
-              )}
-            </PopoverContent>
-          </Popover>
-        )}
-        <Select value={sortBy} onValueChange={onSortChange}>
-          <SelectTrigger className="h-9 w-[140px] shrink-0">
-            <ArrowUpDown className="mr-1 h-3.5 w-3.5" />
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent className="bg-popover border border-border shadow-md z-50">
-            {sortOptions.map((opt) => (
-              <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <div className="flex items-center gap-2">
+          {filterItems.length > 0 && (
+            <Popover open={filterPopoverOpen} onOpenChange={setFilterPopoverOpen}>
+              <PopoverTrigger asChild>
+                <Button variant="outline" size="sm" className="h-9 shrink-0">
+                  <ChevronsUpDown className="mr-1 h-4 w-4" />
+                  <span className="hidden sm:inline">Filter</span>{selectedFilters.size > 0 && ` (${selectedFilters.size})`}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-56 p-0 bg-popover border border-border shadow-md z-50" align="end">
+                <Command>
+                  <CommandInput placeholder="Find..." />
+                  <CommandList>
+                    <CommandEmpty>No items found.</CommandEmpty>
+                    <CommandGroup>
+                      {filterItems.map((name) => (
+                        <CommandItem
+                          key={name}
+                          value={name}
+                          onSelect={() => onToggleFilter(name)}
+                          className="flex items-center gap-2"
+                        >
+                          <div className={`flex h-4 w-4 items-center justify-center rounded border ${selectedFilters.has(name) ? "bg-primary border-primary" : "border-muted-foreground/30"}`}>
+                            {selectedFilters.has(name) && <Check className="h-3 w-3 text-primary-foreground" />}
+                          </div>
+                          <span>{name}</span>
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+                {selectedFilters.size > 0 && (
+                  <div className="border-t border-border p-1">
+                    <Button variant="ghost" size="sm" className="w-full text-xs" onClick={onClearFilters}>
+                      Clear filters
+                    </Button>
+                  </div>
+                )}
+              </PopoverContent>
+            </Popover>
+          )}
+          <Select value={sortBy} onValueChange={onSortChange}>
+            <SelectTrigger className="h-9 w-[120px] sm:w-[140px] shrink-0">
+              <ArrowUpDown className="mr-1 h-3.5 w-3.5" />
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent className="bg-popover border border-border shadow-md z-50">
+              {sortOptions.map((opt) => (
+                <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
     </div>
   );
