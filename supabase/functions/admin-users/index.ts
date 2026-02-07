@@ -152,6 +152,37 @@ Deno.serve(async (req) => {
       });
     }
 
+    // CHANGE ROLE
+    if (req.method === "POST" && action === "change-role") {
+      const { user_id, role } = await req.json();
+      const validRoles = ["FY", "BST", "HST", "RS", "Consultant"];
+      if (!user_id || !validRoles.includes(role)) {
+        return new Response(JSON.stringify({ error: "Invalid user_id or role" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      // Don't allow changing your own role
+      if (user_id === user.id) {
+        return new Response(JSON.stringify({ error: "Cannot change your own role" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      // Upsert into user_roles
+      const { error: roleError } = await serviceClient
+        .from("user_roles")
+        .upsert({ user_id, role }, { onConflict: "user_id" });
+
+      if (roleError) throw roleError;
+
+      return new Response(JSON.stringify({ success: true }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     return new Response(JSON.stringify({ error: "Invalid action" }), {
       status: 400,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
