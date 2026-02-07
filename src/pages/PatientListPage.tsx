@@ -8,7 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Users, ArrowUpDown, ChevronUp, ChevronDown } from "lucide-react";
+import { Users, ArrowUpDown, ChevronUp, ChevronDown, Printer } from "lucide-react";
 import AppHeader from "@/components/AppHeader";
 import type { Tables } from "@/integrations/supabase/types";
 import AddPatientDialog from "@/components/dashboard/AddPatientDialog";
@@ -128,6 +128,15 @@ export default function PatientListPage() {
                 ))}
               </SelectContent>
             </Select>
+            {selectedTeamId && (
+              <Button
+                size="sm"
+                className="bg-green-600 hover:bg-green-700 text-white"
+                onClick={() => navigate(`/patients/print?teamId=${selectedTeamId}`)}
+              >
+                <Printer className="h-4 w-4 mr-1" /> Print View
+              </Button>
+            )}
             {selectedTeamId && permissions.canWrite && (
               <AddPatientDialog teamId={selectedTeamId} onAdded={fetchPatients} />
             )}
