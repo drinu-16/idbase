@@ -512,6 +512,27 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
 
           return (
             <div className="space-y-3">
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-7 text-xs"
+                  onClick={() => {
+                    const allGroupNames = [...groupOrder, ...(ungrouped.length > 0 ? ["__ungrouped__"] : [])];
+                    setCollapsedGroups(new Set(allGroupNames));
+                  }}
+                >
+                  Collapse All
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-7 text-xs"
+                  onClick={() => setCollapsedGroups(new Set())}
+                >
+                  Expand All
+                </Button>
+              </div>
               {groupOrder.map((groupName) => {
                 const testsInGroup = clinicalGroups[groupName];
                 const groupResults = filteredGrouped.filter((g) => testsInGroup.includes(g.test_name));
