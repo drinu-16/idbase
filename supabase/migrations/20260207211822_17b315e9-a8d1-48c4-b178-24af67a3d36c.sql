@@ -1,0 +1,1 @@
+ALTER TABLE public.radiology_results ADD COLUMN image_path TEXT;

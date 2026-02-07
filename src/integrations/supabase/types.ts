@@ -441,6 +441,7 @@ export type Database = {
           created_by: string | null
           date_performed: string | null
           id: string
+          image_path: string | null
           investigation_type: string
           patient_id: string
           reporting_doctor: string | null
@@ -453,6 +454,7 @@ export type Database = {
           created_by?: string | null
           date_performed?: string | null
           id?: string
+          image_path?: string | null
           investigation_type?: string
           patient_id: string
           reporting_doctor?: string | null
@@ -465,6 +467,7 @@ export type Database = {
           created_by?: string | null
           date_performed?: string | null
           id?: string
+          image_path?: string | null
           investigation_type?: string
           patient_id?: string
           reporting_doctor?: string | null

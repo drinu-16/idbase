@@ -1,9 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Trash2 } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Trash2, Plus, ImagePlus, X } from "lucide-react";
 import { toast } from "sonner";
 
 interface RadiologyResult {
@@ -14,11 +19,24 @@ interface RadiologyResult {
   reporting_doctor: string | null;
   status: string;
   addendum: string | null;
+  image_path: string | null;
   created_at: string;
 }
 
 export default function RadiologyTab({ patientId }: { patientId: string }) {
+  const { user } = useAuth();
   const [results, setResults] = useState<RadiologyResult[]>([]);
+  const [showForm, setShowForm] = useState(false);
+  const [expandedImage, setExpandedImage] = useState<string | null>(null);
+  const imageRefs = useRef<Record<string, HTMLInputElement | null>>({});
+
+  // Form state
+  const [formType, setFormType] = useState("");
+  const [formDate, setFormDate] = useState("");
+  const [formResult, setFormResult] = useState("");
+  const [formDoctor, setFormDoctor] = useState("");
+  const [formStatus, setFormStatus] = useState("normal");
+  const [saving, setSaving] = useState(false);
 
   const fetchResults = async () => {
     const { data, error } = await supabase
@@ -32,27 +50,143 @@ export default function RadiologyTab({ patientId }: { patientId: string }) {
 
   useEffect(() => { fetchResults(); }, [patientId]);
 
+  const resetForm = () => {
+    setFormType("");
+    setFormDate("");
+    setFormResult("");
+    setFormDoctor("");
+    setFormStatus("normal");
+  };
+
+  const handleAdd = async () => {
+    if (!formType.trim()) { toast.error("Investigation type is required"); return; }
+    setSaving(true);
+    const { error } = await supabase.from("radiology_results" as any).insert({
+      patient_id: patientId,
+      investigation_type: formType.trim(),
+      date_performed: formDate || null,
+      result: formResult.trim(),
+      reporting_doctor: formDoctor.trim() || null,
+      status: formStatus,
+      created_by: user?.id,
+    });
+    if (error) toast.error(error.message);
+    else { toast.success("Radiology result added"); resetForm(); setShowForm(false); fetchResults(); }
+    setSaving(false);
+  };
+
   const handleDelete = async (id: string) => {
+    const r = results.find((x) => x.id === id);
+    // Delete image from storage if exists
+    if (r?.image_path) {
+      await supabase.storage.from("patient-photos").remove([r.image_path]);
+    }
     const { error } = await supabase.from("radiology_results" as any).delete().eq("id", id);
     if (error) toast.error(error.message);
     else fetchResults();
   };
 
-  if (results.length === 0) {
-    return (
-      <Card>
-        <CardContent className="p-6">
-          <p className="text-muted-foreground text-sm">No radiology results yet. Use Scan Results to extract radiology reports.</p>
-        </CardContent>
-      </Card>
-    );
-  }
+  const handleImageUpload = async (resultId: string, file: File) => {
+    const path = `radiology/${patientId}/${resultId}-${Date.now()}-${file.name}`;
+    const { error: uploadError } = await supabase.storage.from("patient-photos").upload(path, file);
+    if (uploadError) { toast.error(uploadError.message); return; }
+
+    const { error: dbError } = await supabase
+      .from("radiology_results" as any)
+      .update({ image_path: path })
+      .eq("id", resultId);
+    if (dbError) toast.error(dbError.message);
+    else { toast.success("Image attached"); fetchResults(); }
+  };
+
+  const handleRemoveImage = async (r: RadiologyResult) => {
+    if (!r.image_path) return;
+    await supabase.storage.from("patient-photos").remove([r.image_path]);
+    await supabase.from("radiology_results" as any).update({ image_path: null }).eq("id", r.id);
+    fetchResults();
+  };
+
+  const getImageUrl = (path: string) => {
+    const { data } = supabase.storage.from("patient-photos").getPublicUrl(path);
+    return data.publicUrl;
+  };
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
+      <div>
+        <Button size="sm" onClick={() => setShowForm(!showForm)}>
+          <Plus className="mr-1 h-4 w-4" /> Add Radiology Result
+        </Button>
+      </div>
+
+      {showForm && (
+        <Card>
+          <CardContent className="p-4 space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs font-medium text-muted-foreground">Investigation Type *</label>
+                <Input value={formType} onChange={(e) => setFormType(e.target.value)} placeholder="e.g. Chest X-Ray, CT Head, MRI Brain" className="mt-1" />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-muted-foreground">Date Performed</label>
+                <Input type="date" value={formDate} onChange={(e) => setFormDate(e.target.value)} className="mt-1" />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="text-xs font-medium text-muted-foreground">Result / Findings</label>
+                <Textarea value={formResult} onChange={(e) => setFormResult(e.target.value)} placeholder="Findings and conclusions..." className="mt-1" rows={3} />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-muted-foreground">Reporting Doctor</label>
+                <Input value={formDoctor} onChange={(e) => setFormDoctor(e.target.value)} placeholder="e.g. Dr Smith" className="mt-1" />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-muted-foreground">Status</label>
+                <Select value={formStatus} onValueChange={setFormStatus}>
+                  <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="normal">Normal</SelectItem>
+                    <SelectItem value="abnormal">Abnormal</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="flex gap-2 justify-end">
+              <Button variant="outline" size="sm" onClick={() => { resetForm(); setShowForm(false); }}>Cancel</Button>
+              <Button size="sm" onClick={handleAdd} disabled={saving}>{saving ? "Saving..." : "Add"}</Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {results.length === 0 && !showForm && (
+        <Card>
+          <CardContent className="p-6">
+            <p className="text-muted-foreground text-sm">No radiology results yet.</p>
+          </CardContent>
+        </Card>
+      )}
+
       {results.map((r) => (
         <Card key={r.id} className="group">
           <CardContent className="p-4 flex items-start gap-4">
+            {/* Thumbnail */}
+            {r.image_path && (
+              <div className="relative shrink-0">
+                <img
+                  src={getImageUrl(r.image_path)}
+                  alt={r.investigation_type}
+                  className="h-16 w-16 rounded object-cover cursor-pointer border border-border hover:opacity-80 transition-opacity"
+                  onClick={() => setExpandedImage(getImageUrl(r.image_path!))}
+                />
+                <button
+                  className="absolute -top-1.5 -right-1.5 h-5 w-5 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                  onClick={() => handleRemoveImage(r)}
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            )}
+
             <div className="flex-1 min-w-0 space-y-1">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="font-semibold text-sm">{r.investigation_type}</span>
@@ -77,17 +211,56 @@ export default function RadiologyTab({ patientId }: { patientId: string }) {
                 </div>
               )}
             </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-7 w-7 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
-              onClick={() => handleDelete(r.id)}
-            >
-              <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
-            </Button>
+
+            <div className="flex flex-col gap-1 shrink-0">
+              {!r.image_path && (
+                <>
+                  <input
+                    ref={(el) => { imageRefs.current[r.id] = el; }}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) handleImageUpload(r.id, file);
+                      e.target.value = "";
+                    }}
+                  />
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
+                    onClick={() => imageRefs.current[r.id]?.click()}
+                    title="Attach image"
+                  >
+                    <ImagePlus className="h-3.5 w-3.5 text-muted-foreground" />
+                  </Button>
+                </>
+              )}
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
+                onClick={() => handleDelete(r.id)}
+              >
+                <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
+              </Button>
+            </div>
           </CardContent>
         </Card>
       ))}
+
+      {/* Fullscreen image viewer */}
+      <Dialog open={!!expandedImage} onOpenChange={() => setExpandedImage(null)}>
+        <DialogContent className="max-w-4xl max-h-[90vh] p-2">
+          <DialogHeader>
+            <DialogTitle className="sr-only">Radiology Image</DialogTitle>
+          </DialogHeader>
+          {expandedImage && (
+            <img src={expandedImage} alt="Radiology" className="w-full h-auto max-h-[80vh] object-contain rounded" />
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
