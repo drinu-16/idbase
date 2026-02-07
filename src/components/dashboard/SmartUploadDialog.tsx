@@ -310,7 +310,7 @@ export default function SmartUploadDialog({ teamId, onCreated }: SmartUploadDial
         onClick={() => fileRef.current?.click()}
       >
         {scanning ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <FileUp className="mr-1 h-4 w-4" />}
-        {scanning ? "Processing..." : "Smart Upload"}
+        {scanning ? "Processing..." : "Upload"}
       </Button>
 
       {/* Single Patient Dialog */}
