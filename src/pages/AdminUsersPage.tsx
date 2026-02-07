@@ -42,12 +42,6 @@ export default function AdminUsersPage() {
 
   const fetchUsers = async () => {
     setLoading(true);
-    const { data, error } = await supabase.functions.invoke("admin-users", {
-      method: "GET",
-      body: undefined,
-      headers: { "Content-Type": "application/json" },
-    });
-    // The invoke with GET doesn't work well, use POST-like workaround
     const res = await fetch(
       `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/admin-users?action=list`,
       {
