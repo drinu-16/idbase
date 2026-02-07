@@ -174,9 +174,12 @@ export default function PrintablePatientListPage() {
 
       {/* Content */}
       <div className="p-4 mx-auto print-container" style={{ maxWidth: "1200px" }}>
-        <h1 className="text-lg font-bold mb-0.5 print:text-sm">
-          Patient List for {teamName || "—"}
-        </h1>
+        <div className="flex items-baseline justify-between mb-0.5">
+          <h1 className="text-lg font-bold print:text-sm">
+            Patient List for {teamName || "—"}
+          </h1>
+          <span className="text-sm text-gray-600 font-medium print:text-xs">{patients.length} patients</span>
+        </div>
         <p className="text-xs text-gray-500 mb-3">
           {new Date().toLocaleDateString("en-GB", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" })}
         </p>
