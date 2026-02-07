@@ -173,7 +173,7 @@ export default function PrintablePatientListPage() {
 
       {/* Screen-only controls */}
       <div className="print-hide sticky top-0 z-10 bg-background border-b border-border p-3 flex items-center gap-2">
-        <Button variant="secondary" size="sm" onClick={() => { if (ready) setReady(false); else navigate(-1); }}>
+        <Button variant="secondary" size="sm" onClick={() => { if (ready) setReady(false); else navigate("/patients"); }}>
           <ArrowLeft className="h-4 w-4 mr-1" /> {ready ? "Edit" : "Back"}
         </Button>
         {!ready ? (
