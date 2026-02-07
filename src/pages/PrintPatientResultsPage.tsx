@@ -25,11 +25,37 @@ interface MicroSummary {
   }[];
 }
 
-function TrendArrow({ latest, previous }: { latest: number | null; previous: number | null }) {
+function TrendArrow({ latest, previous, rangeLow, rangeHigh }: { latest: number | null; previous: number | null; rangeLow?: number | null; rangeHigh?: number | null }) {
   if (latest == null || previous == null) return <Minus className="inline h-3 w-3 text-gray-400" />;
-  if (latest > previous) return <ArrowUp className="inline h-3 w-3 text-red-500" />;
-  if (latest < previous) return <ArrowDown className="inline h-3 w-3 text-green-600" />;
-  return <Minus className="inline h-3 w-3 text-gray-400" />;
+
+  const isUp = latest > previous;
+  const isDown = latest < previous;
+  if (!isUp && !isDown) return <Minus className="inline h-3 w-3 text-gray-400" />;
+
+  // Range-aware coloring
+  if (rangeLow != null || rangeHigh != null) {
+    const latestInRange = (rangeLow == null || latest >= rangeLow) && (rangeHigh == null || latest <= rangeHigh);
+    const prevInRange = (rangeLow == null || previous >= rangeLow) && (rangeHigh == null || previous <= rangeHigh);
+
+    if (latestInRange) {
+      // Moving into range = good
+      return isUp ? <ArrowUp className="inline h-3 w-3 text-green-600" /> : <ArrowDown className="inline h-3 w-3 text-green-600" />;
+    }
+    const latestDist = rangeLow != null && latest < rangeLow ? rangeLow - latest
+      : rangeHigh != null && latest > rangeHigh ? latest - rangeHigh : 0;
+    const prevDist = prevInRange ? 0
+      : rangeLow != null && previous < rangeLow ? rangeLow - previous
+      : rangeHigh != null && previous > rangeHigh ? previous - rangeHigh : 0;
+
+    if (latestDist < prevDist) {
+      return isUp ? <ArrowUp className="inline h-3 w-3 text-green-600" /> : <ArrowDown className="inline h-3 w-3 text-green-600" />;
+    }
+    return isUp ? <ArrowUp className="inline h-3 w-3 text-red-500" /> : <ArrowDown className="inline h-3 w-3 text-red-500" />;
+  }
+
+  // No range - default behavior
+  if (isUp) return <ArrowUp className="inline h-3 w-3 text-red-500" />;
+  return <ArrowDown className="inline h-3 w-3 text-green-600" />;
 }
 
 function SensitivityTag({ result }: { result: string }) {
@@ -44,6 +70,7 @@ export default function PrintPatientResultsPage() {
   const [patient, setPatient] = useState<Patient | null>(null);
   const [bloodResults, setBloodResults] = useState<BloodResult[]>([]);
   const [microData, setMicroData] = useState<MicroSummary[]>([]);
+  const [ranges, setRanges] = useState<Record<string, { low: number | null; high: number | null }>>({});
   const [loading, setLoading] = useState(true);
   const [ready, setReady] = useState(false);
   const [selectedTests, setSelectedTests] = useState<Set<string>>(new Set());
@@ -67,6 +94,14 @@ export default function PrintPatientResultsPage() {
         .eq("patient_id", id)
         .order("collected_at", { ascending: false });
       setBloodResults(bloods || []);
+
+      // Fetch ranges
+      const { data: rangeData } = await supabase.from("blood_test_ranges").select("test_name, range_low, range_high");
+      const rangeMap: Record<string, { low: number | null; high: number | null }> = {};
+      (rangeData || []).forEach((r) => {
+        rangeMap[r.test_name] = { low: r.range_low, high: r.range_high };
+      });
+      setRanges(rangeMap);
 
       const testNames = new Set<string>();
       (bloods || []).forEach((b) => testNames.add(b.test_name));
@@ -306,7 +341,7 @@ export default function PrintPatientResultsPage() {
                         <Checkbox checked={isSelected} onCheckedChange={() => toggleTest(name)} className="h-3 w-3" />
                         <span className="font-medium">{name}:</span>
                         {t.previous != null && <span className="text-gray-400">{t.previous}</span>}
-                        <TrendArrow latest={t.latest} previous={t.previous} />
+                        <TrendArrow latest={t.latest} previous={t.previous} rangeLow={ranges[name]?.low} rangeHigh={ranges[name]?.high} />
                         <span>{t.latest ?? "—"}</span>
                       </label>
                     );
@@ -357,23 +392,32 @@ export default function PrintPatientResultsPage() {
                     <table className="w-full text-sm border-collapse border border-gray-300 mb-2">
                       <thead>
                         <tr className="bg-gray-100">
-                          <th className="border border-gray-300 px-3 py-2 text-left font-semibold" style={{ width: "40%" }}>Test</th>
-                          <th className="border border-gray-300 px-3 py-2 text-right font-semibold" style={{ width: "25%" }}>Previous</th>
+                          <th className="border border-gray-300 px-3 py-2 text-left font-semibold" style={{ width: "30%" }}>Test</th>
+                          <th className="border border-gray-300 px-3 py-2 text-right font-semibold" style={{ width: "20%" }}>Previous</th>
                           <th className="border border-gray-300 px-3 py-2 text-center font-semibold" style={{ width: "10%" }}>Trend</th>
-                          <th className="border border-gray-300 px-3 py-2 text-right font-semibold" style={{ width: "25%" }}>Latest</th>
+                          <th className="border border-gray-300 px-3 py-2 text-right font-semibold" style={{ width: "20%" }}>Latest</th>
+                          <th className="border border-gray-300 px-3 py-2 text-center font-semibold" style={{ width: "20%" }}>Range</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {group.tests.map((t) => (
-                          <tr key={t.testName}>
-                            <td className="border border-gray-300 px-3 py-1.5 font-medium">{t.testName}</td>
-                            <td className="border border-gray-300 px-3 py-1.5 text-right text-gray-500">{t.previous ?? "—"}</td>
-                            <td className="border border-gray-300 px-3 py-1.5 text-center">
-                              <TrendArrow latest={t.latest} previous={t.previous} />
-                            </td>
-                            <td className="border border-gray-300 px-3 py-1.5 text-right font-semibold">{t.latest ?? "—"}</td>
-                          </tr>
-                        ))}
+                        {group.tests.map((t) => {
+                          const range = ranges[t.testName];
+                          const rangeStr = range ? `${range.low ?? ''}–${range.high ?? ''}` : '—';
+                          const outOfRange = range && t.latest != null && (
+                            (range.low != null && t.latest < range.low) || (range.high != null && t.latest > range.high)
+                          );
+                          return (
+                            <tr key={t.testName}>
+                              <td className="border border-gray-300 px-3 py-1.5 font-medium">{t.testName}</td>
+                              <td className="border border-gray-300 px-3 py-1.5 text-right text-gray-500">{t.previous ?? "—"}</td>
+                              <td className="border border-gray-300 px-3 py-1.5 text-center">
+                                <TrendArrow latest={t.latest} previous={t.previous} rangeLow={range?.low} rangeHigh={range?.high} />
+                              </td>
+                              <td className={`border border-gray-300 px-3 py-1.5 text-right font-semibold ${outOfRange ? 'text-red-600' : ''}`}>{t.latest ?? "—"}</td>
+                              <td className="border border-gray-300 px-3 py-1.5 text-center text-gray-400 text-xs">{rangeStr}</td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>

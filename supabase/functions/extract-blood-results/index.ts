@@ -58,11 +58,12 @@ Return a JSON object with this structure:
 Only populate the array matching the detected type. Leave others as empty arrays.
 
 === BLOOD RESULTS ===
-Array of { "test_name": string, "value": number|null, "collected_at": "YYYY-MM-DD" }
+Array of { "test_name": string, "value": number|null, "collected_at": "YYYY-MM-DD", "range_low": number|null, "range_high": number|null }
 - Multi-column tables with dates across top: create separate entries per date.
 - Parse dates like "25Jan26" as "2026-01-25".
 - Use clinical abbreviations: Hb, WBC, CRP, Na, K, Cr, Plt, MCV, MCH, MCHC, RCC, Hct, ALP, GGT, ALT, RDW, MPV, ESR, eGFR, Adj Ca, PO4, Mg, Cl, Bili, Alb, Urea.
-- Non-numeric values → null. Ignore units/arrows/asterisks/reference ranges.
+- Non-numeric values → null. Ignore units/arrows/asterisks.
+- IMPORTANT: Extract reference ranges when shown (e.g. "3.5-5.0", "(135-145)", "Normal: 0-6"). Put the low end in range_low, high end in range_high. If only one bound is shown (e.g. "<6"), use null for the missing bound. If no range is visible, use null for both.
 
 === MICROBIOLOGY ===
 Array of {

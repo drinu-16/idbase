@@ -73,7 +73,7 @@ Return a JSON object with this structure:
     "date_of_admission": "YYYY-MM-DD" | null
   },
   "blood_results": [
-    { "test_name": string, "value": number | null, "collected_at": "YYYY-MM-DD" }
+    { "test_name": string, "value": number | null, "collected_at": "YYYY-MM-DD", "range_low": number | null, "range_high": number | null }
   ],
   "microbiology_results": [
     {
@@ -107,7 +107,8 @@ Rules for blood results:
 - Multi-column tables with dates: create separate entries per date.
 - Parse dates like "25Jan26" as "2026-01-25".
 - Use standard clinical abbreviations: Hb, WBC, CRP, Na, K, Cr, Plt, MCV, MCH, etc.
-- Non-numeric values → null. Ignore units/arrows/reference ranges.
+- Non-numeric values → null. Ignore units/arrows.
+- IMPORTANT: Extract reference ranges when shown (e.g. "3.5-5.0", "(135-145)", "Normal: 0-6"). Put the low end in range_low, high end in range_high. If only one bound is shown (e.g. "<6"), use null for the missing bound. If no range is visible, use null for both.
 
 Rules for microbiology:
 - Extract specimen type, date, organisms, and antibiotic sensitivities.

@@ -16,6 +16,8 @@ interface ExtractedBlood {
   test_name: string;
   value: number | null;
   collected_at?: string;
+  range_low?: number | null;
+  range_high?: number | null;
   selected: boolean;
   isDuplicate?: boolean;
   isAmendment?: boolean;
@@ -246,6 +248,8 @@ export default function ScanResultsDialog({ patientId, onResultsAdded }: ScanRes
           test_name: r.test_name || "",
           value: typeof r.value === "number" ? r.value : null,
           collected_at: r.collected_at || format(new Date(), "yyyy-MM-dd"),
+          range_low: typeof r.range_low === "number" ? r.range_low : null,
+          range_high: typeof r.range_high === "number" ? r.range_high : null,
           selected: r.value !== null,
         }));
 
@@ -323,6 +327,25 @@ export default function ScanResultsDialog({ patientId, onResultsAdded }: ScanRes
       }))
     );
     if (error) throw error;
+
+    // Upsert reference ranges extracted from OCR
+    const rangesWithData = toInsert.filter((r) => r.range_low != null || r.range_high != null);
+    if (rangesWithData.length > 0) {
+      // Deduplicate by test_name, take the first range found
+      const rangeMap = new Map<string, { range_low: number | null; range_high: number | null }>();
+      for (const r of rangesWithData) {
+        if (!rangeMap.has(r.test_name)) {
+          rangeMap.set(r.test_name, { range_low: r.range_low ?? null, range_high: r.range_high ?? null });
+        }
+      }
+      for (const [testName, range] of rangeMap) {
+        await supabase.from("blood_test_ranges").upsert(
+          { test_name: testName, range_low: range.range_low, range_high: range.range_high },
+          { onConflict: "test_name" }
+        );
+      }
+    }
+
     return toInsert.length;
   };
 

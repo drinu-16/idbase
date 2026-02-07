@@ -26,11 +26,28 @@ interface MicroSummary {
   }[];
 }
 
-function TrendArrow({ latest, previous }: { latest: number | null; previous: number | null }) {
+function TrendArrow({ latest, previous, rangeLow, rangeHigh }: { latest: number | null; previous: number | null; rangeLow?: number | null; rangeHigh?: number | null }) {
   if (latest == null || previous == null) return <Minus className="inline h-3 w-3 text-gray-400" />;
-  if (latest > previous) return <ArrowUp className="inline h-3 w-3 text-red-500" />;
-  if (latest < previous) return <ArrowDown className="inline h-3 w-3 text-green-600" />;
-  return <Minus className="inline h-3 w-3 text-gray-400" />;
+  const isUp = latest > previous;
+  const isDown = latest < previous;
+  if (!isUp && !isDown) return <Minus className="inline h-3 w-3 text-gray-400" />;
+
+  if (rangeLow != null || rangeHigh != null) {
+    const latestInRange = (rangeLow == null || latest >= rangeLow) && (rangeHigh == null || latest <= rangeHigh);
+    const prevInRange = (rangeLow == null || previous >= rangeLow) && (rangeHigh == null || previous <= rangeHigh);
+    if (latestInRange) {
+      return isUp ? <ArrowUp className="inline h-3 w-3 text-green-600" /> : <ArrowDown className="inline h-3 w-3 text-green-600" />;
+    }
+    const latestDist = rangeLow != null && latest < rangeLow ? rangeLow - latest : rangeHigh != null && latest > rangeHigh ? latest - rangeHigh : 0;
+    const prevDist = prevInRange ? 0 : rangeLow != null && previous < rangeLow ? rangeLow - previous : rangeHigh != null && previous > rangeHigh ? previous - rangeHigh : 0;
+    if (latestDist < prevDist) {
+      return isUp ? <ArrowUp className="inline h-3 w-3 text-green-600" /> : <ArrowDown className="inline h-3 w-3 text-green-600" />;
+    }
+    return isUp ? <ArrowUp className="inline h-3 w-3 text-red-500" /> : <ArrowDown className="inline h-3 w-3 text-red-500" />;
+  }
+
+  if (isUp) return <ArrowUp className="inline h-3 w-3 text-red-500" />;
+  return <ArrowDown className="inline h-3 w-3 text-green-600" />;
 }
 
 function SensitivityTag({ result }: { result: string }) {
@@ -50,6 +67,7 @@ export default function PrintablePatientListPage() {
   const [patients, setPatients] = useState<Patient[]>([]);
   const [bloodResults, setBloodResults] = useState<Record<string, BloodResult[]>>({});
   const [microData, setMicroData] = useState<Record<string, MicroSummary[]>>({});
+  const [ranges, setRanges] = useState<Record<string, { low: number | null; high: number | null }>>({});
   const [loading, setLoading] = useState(true);
   const [ready, setReady] = useState(false);
   const [teamName, setTeamName] = useState<string>("");
@@ -95,6 +113,13 @@ export default function PrintablePatientListPage() {
         });
         setBloodResults(grouped);
 
+        // Fetch ranges
+        const { data: rangeData } = await supabase.from("blood_test_ranges").select("test_name, range_low, range_high");
+        const rangeMap: Record<string, { low: number | null; high: number | null }> = {};
+        (rangeData || []).forEach((r) => {
+          rangeMap[r.test_name] = { low: r.range_low, high: r.range_high };
+        });
+        setRanges(rangeMap);
         // Default: only key tests selected per patient
         const KEY_PATTERNS = [
           /^(wcc|wbc|white\s*cell)/i,
@@ -384,7 +409,7 @@ export default function PrintablePatientListPage() {
                                 {t.previous != null && (
                                   <span className="text-gray-400">{t.previous} </span>
                                 )}
-                                <TrendArrow latest={t.latest} previous={t.previous} />{" "}
+                                <TrendArrow latest={t.latest} previous={t.previous} rangeLow={ranges[t.testName]?.low} rangeHigh={ranges[t.testName]?.high} />{" "}
                                 <span>{t.latest ?? "—"}</span>
                               </span>
                             ))}
