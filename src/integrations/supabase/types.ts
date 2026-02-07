@@ -144,6 +144,82 @@ export type Database = {
           },
         ]
       }
+      microbiology_cultures: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          notes: string | null
+          organism: string | null
+          patient_id: string
+          specimen_date: string
+          specimen_type: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          notes?: string | null
+          organism?: string | null
+          patient_id: string
+          specimen_date?: string
+          specimen_type?: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          notes?: string | null
+          organism?: string | null
+          patient_id?: string
+          specimen_date?: string
+          specimen_type?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "microbiology_cultures_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      microbiology_sensitivities: {
+        Row: {
+          antibiotic: string
+          created_at: string
+          culture_id: string
+          id: string
+          result: string
+        }
+        Insert: {
+          antibiotic: string
+          created_at?: string
+          culture_id: string
+          id?: string
+          result?: string
+        }
+        Update: {
+          antibiotic?: string
+          created_at?: string
+          culture_id?: string
+          id?: string
+          result?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "microbiology_sensitivities_culture_id_fkey"
+            columns: ["culture_id"]
+            isOneToOne: false
+            referencedRelation: "microbiology_cultures"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       patient_notes: {
         Row: {
           content: string
