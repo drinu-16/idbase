@@ -13,6 +13,7 @@ interface RadiologyResult {
   result: string;
   reporting_doctor: string | null;
   status: string;
+  addendum: string | null;
   created_at: string;
 }
 
@@ -68,6 +69,12 @@ export default function RadiologyTab({ patientId }: { patientId: string }) {
               <p className="text-sm text-foreground whitespace-pre-wrap">{r.result}</p>
               {r.reporting_doctor && (
                 <p className="text-xs text-muted-foreground">Reported by: {r.reporting_doctor}</p>
+              )}
+              {r.addendum && (
+                <div className="mt-2 rounded border border-yellow-500/30 bg-yellow-500/5 p-2">
+                  <p className="text-xs font-medium text-yellow-700 dark:text-yellow-400">Addendum</p>
+                  <p className="text-sm text-foreground whitespace-pre-wrap">{r.addendum}</p>
+                </div>
               )}
             </div>
             <Button
