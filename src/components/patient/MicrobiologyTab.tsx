@@ -46,7 +46,7 @@ const SENSITIVITY_RESULTS = [
 function getSensitivityBadge(result: string) {
   const match = SENSITIVITY_RESULTS.find((s) => s.value === result);
   if (!match) return <Badge variant="outline">{result}</Badge>;
-  return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${match.color}`}>{match.label}</span>;
+  return <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-sm font-medium ${match.color}`}>{match.label}</span>;
 }
 
 export default function MicrobiologyTab({ patientId }: { patientId: string }) {
@@ -257,21 +257,32 @@ export default function MicrobiologyTab({ patientId }: { patientId: string }) {
                   {/* Sensitivities */}
                   {cultureSens.length > 0 && (
                     <div className="mb-2">
-                      <p className="text-xs font-medium text-muted-foreground mb-1">Sensitivities</p>
-                      <div className="flex flex-wrap gap-1.5">
-                        {cultureSens.map((s) => (
-                          <span key={s.id} className="inline-flex items-center gap-1 rounded border border-border px-2 py-0.5 text-xs group">
-                            <span className="font-medium">{s.antibiotic}</span>
-                            {getSensitivityBadge(s.result)}
-                            <button
-                              onClick={() => deleteSensitivity(s.id)}
-                              className="ml-0.5 opacity-0 group-hover:opacity-100 transition-opacity text-destructive"
-                            >
-                              ×
-                            </button>
-                          </span>
-                        ))}
-                      </div>
+                      <p className="text-sm font-medium text-muted-foreground mb-1">Sensitivities</p>
+                      <table className="w-full text-sm border-collapse">
+                        <thead>
+                          <tr className="border-b border-border">
+                            <th className="text-left py-1 px-2 font-medium text-muted-foreground">Antibiotic</th>
+                            <th className="text-left py-1 px-2 font-medium text-muted-foreground w-32">Sensitivity</th>
+                            <th className="w-8"></th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {cultureSens.map((s) => (
+                            <tr key={s.id} className="border-b border-border/50 group">
+                              <td className="py-1.5 px-2 font-medium">{s.antibiotic}</td>
+                              <td className="py-1.5 px-2">{getSensitivityBadge(s.result)}</td>
+                              <td className="py-1.5 px-1">
+                                <button
+                                  onClick={() => deleteSensitivity(s.id)}
+                                  className="opacity-0 group-hover:opacity-100 transition-opacity text-destructive text-sm"
+                                >
+                                  ×
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
                     </div>
                   )}
 
