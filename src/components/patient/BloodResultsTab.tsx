@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -11,6 +11,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { ArrowUpRight, ArrowDownRight, ArrowRight, ChevronDown, ChevronRight, Plus, Trash2, ChevronsUpDown, X, Pencil, Search, Check, ArrowUpDown, Sparkles, Loader2 } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import FilterGroupManager from "@/components/patient/FilterGroupManager";
+import MoveToGroupButton from "@/components/patient/MoveToGroupButton";
 
 import { format } from "date-fns";
 import { toast } from "sonner";
@@ -69,6 +70,63 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
     }
   };
 
+  // Fetch user overrides and apply to all patients' groups
+  const fetchAndApplyOverrides = useCallback(async () => {
+    const { data } = await supabase.from("blood_test_group_overrides" as any).select("test_name, group_name");
+    if (!data || data.length === 0) return;
+    const overrideMap: Record<string, string> = {};
+    (data as any[]).forEach((o: any) => { overrideMap[o.test_name] = o.group_name; });
+    return overrideMap;
+  }, []);
+
+  // Move a test between groups locally + persist
+  const handleMoveTest = useCallback((testName: string, fromGroup: string, toGroup: string) => {
+    if (!clinicalGroups) return;
+    const updated = { ...clinicalGroups };
+
+    // Remove from old group
+    if (updated[fromGroup]) {
+      updated[fromGroup] = updated[fromGroup].filter((t) => t !== testName);
+      if (updated[fromGroup].length === 0) delete updated[fromGroup];
+    }
+
+    // Add to new group (create if needed)
+    if (!updated[toGroup]) updated[toGroup] = [];
+    if (!updated[toGroup].includes(testName)) {
+      updated[toGroup].push(testName);
+    }
+
+    saveClinicalGroups(updated);
+
+    // Also apply this override to all other patients' stored groups
+    applyOverrideToAllPatients(testName, fromGroup, toGroup);
+  }, [clinicalGroups]);
+
+  const applyOverrideToAllPatients = (testName: string, _fromGroup: string, toGroup: string) => {
+    // Scan localStorage for all clinical-groups-* keys and apply the override
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key || !key.startsWith("clinical-groups-") || key === groupsStorageKey) continue;
+      try {
+        const groups = JSON.parse(localStorage.getItem(key) || "{}");
+        // Find and remove test from its current group
+        for (const gName of Object.keys(groups)) {
+          groups[gName] = (groups[gName] as string[]).filter((t: string) => t !== testName);
+          if (groups[gName].length === 0) delete groups[gName];
+        }
+        // Add to target group
+        if (!groups[toGroup]) groups[toGroup] = [];
+        if (!groups[toGroup].includes(testName)) groups[toGroup].push(testName);
+        localStorage.setItem(key, JSON.stringify(groups));
+      } catch { /* skip corrupted */ }
+    }
+  };
+
+  const availableGroupNames = useMemo(() => {
+    if (!clinicalGroups) return [];
+    return Object.keys(clinicalGroups).sort();
+  }, [clinicalGroups]);
+
   const toggleGroupCollapse = (groupName: string) => {
     setCollapsedGroups((prev) => {
       const next = new Set(prev);
@@ -86,8 +144,12 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
     setAutoSorting(true);
     try {
       const testNames = grouped.map((g) => g.test_name);
+
+      // Fetch user overrides to pass to AI
+      const overrideMap = await fetchAndApplyOverrides();
+
       const { data, error } = await supabase.functions.invoke("auto-sort-bloods", {
-        body: { test_names: testNames },
+        body: { test_names: testNames, overrides: overrideMap || {} },
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
@@ -108,7 +170,23 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
       }
 
       if (data.groups && Object.keys(data.groups).length > 0) {
-        saveClinicalGroups(data.groups);
+        // Apply any user overrides on top of AI groups
+        const finalGroups = { ...data.groups };
+        if (overrideMap) {
+          for (const [testName, targetGroup] of Object.entries(overrideMap)) {
+            // Remove from wherever AI placed it
+            for (const gName of Object.keys(finalGroups)) {
+              finalGroups[gName] = finalGroups[gName].filter((t: string) => t !== testName);
+              if (finalGroups[gName].length === 0) delete finalGroups[gName];
+            }
+            // Place in user's preferred group
+            if (!finalGroups[targetGroup]) finalGroups[targetGroup] = [];
+            if (!finalGroups[targetGroup].includes(testName)) {
+              finalGroups[targetGroup].push(testName);
+            }
+          }
+        }
+        saveClinicalGroups(finalGroups);
         toast.success("Results grouped into clinical categories");
       }
     } catch (err: any) {
@@ -326,7 +404,7 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
 
   if (loading) return <p className="text-muted-foreground">Loading results...</p>;
 
-  const renderResultCard = (g: GroupedResult) => {
+  const renderResultCard = (g: GroupedResult, currentGroupName?: string) => {
     const trend = getTrend(g.previous, g.latest, g.test_name);
     const range = ranges[g.test_name];
     const chartData = g.history
@@ -352,8 +430,16 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
             <CardContent className="flex cursor-pointer items-center justify-between p-4 group">
               <div className="flex items-center gap-2">
                 <span className="font-medium">{g.test_name}</span>
-                <span className="opacity-0 group-hover:opacity-100 transition-opacity">
+                <span className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-0.5">
                   <RenameTestButton currentName={g.test_name} allTestNames={allTestNames} onRename={renameTest} />
+                  {clinicalGroups && currentGroupName && (
+                    <MoveToGroupButton
+                      testName={g.test_name}
+                      currentGroup={currentGroupName}
+                      availableGroups={availableGroupNames}
+                      onMoved={handleMoveTest}
+                    />
+                  )}
                 </span>
               </div>
               <div className="flex items-center gap-2">
@@ -625,7 +711,7 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
                     </button>
                     {!isCollapsed && (
                       <div className="divide-y divide-border/50">
-                        {groupResults.map((g) => renderResultCard(g))}
+                        {groupResults.map((g) => renderResultCard(g, groupName))}
                       </div>
                     )}
                   </div>
@@ -644,7 +730,7 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
                   </button>
                   {!collapsedGroups.has("__ungrouped__") && (
                     <div className="divide-y divide-border/50">
-                      {ungrouped.map((g) => renderResultCard(g))}
+                      {ungrouped.map((g) => renderResultCard(g, "Other"))}
                     </div>
                   )}
                 </div>
