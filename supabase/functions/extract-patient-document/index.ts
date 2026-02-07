@@ -91,6 +91,9 @@ Return a JSON object with this structure:
   ],
   "notes": [
     { "content": string, "date": "YYYY-MM-DD" | null }
+  ],
+  "radiology_results": [
+    { "investigation_type": string, "date_performed": "YYYY-MM-DD" | null, "result": string, "reporting_doctor": string | null, "status": "normal" | "abnormal" }
   ]
 }
 
@@ -112,8 +115,15 @@ Rules for microbiology:
 
 Rules for notes:
 - Extract any clinical notes, summaries, or free-text sections.
+- Do NOT put radiology reports in notes. If text describes imaging (X-ray, CT, MRI, Ultrasound, etc.), put it in radiology_results.
 
-Only include sections where data is found. Empty arrays for sections with no data.
+Rules for radiology:
+- Look for patterns like "Exam performed: Chest X-Ray of 04-FEB-2026: ..."
+- investigation_type: "Chest X-Ray", "CT Head", "MRI Brain", "Ultrasound Abdomen", "CXR", "AXR", etc.
+- Parse dates like "04-FEB-2026" as "2026-02-04".
+- "Reported by: Dr ..." → reporting_doctor
+- "Normal" / "Abnormal" → status
+- The findings/report text → result
 Return ONLY valid JSON. No markdown, no explanation.`,
           },
           {
@@ -184,6 +194,7 @@ Return ONLY valid JSON. No markdown, no explanation.`,
       blood_results: parsed.blood_results || [],
       microbiology_results: parsed.microbiology_results || [],
       notes: parsed.notes || [],
+      radiology_results: parsed.radiology_results || [],
     }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

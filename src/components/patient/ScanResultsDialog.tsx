@@ -45,10 +45,11 @@ interface ExtractedNote {
 }
 
 interface ExtractedRadiology {
-  modality: string;
-  body_part: string;
-  findings: string;
-  date: string | null;
+  investigation_type: string;
+  date_performed: string | null;
+  result: string;
+  reporting_doctor: string | null;
+  status: string;
   selected: boolean;
 }
 
@@ -138,10 +139,11 @@ export default function ScanResultsDialog({ patientId, onResultsAdded }: ScanRes
 
         // Radiology
         const rads: ExtractedRadiology[] = (data?.radiology_results || []).map((r: any) => ({
-          modality: r.modality || "",
-          body_part: r.body_part || "",
-          findings: r.findings || "",
-          date: r.date || null,
+          investigation_type: r.investigation_type || r.modality || "",
+          date_performed: r.date_performed || r.date || null,
+          result: r.result || r.findings || "",
+          reporting_doctor: r.reporting_doctor || null,
+          status: r.status || "normal",
           selected: true,
         }));
         setRadiologyResults(rads);
@@ -227,6 +229,23 @@ export default function ScanResultsDialog({ patientId, onResultsAdded }: ScanRes
     if (error) throw error;
     return toInsert.length;
   };
+  const saveRadiology = async () => {
+    const toInsert = radiologyResults.filter((r) => r.selected && r.investigation_type);
+    if (toInsert.length === 0) return 0;
+    const { error } = await supabase.from("radiology_results" as any).insert(
+      toInsert.map((r) => ({
+        patient_id: patientId,
+        investigation_type: r.investigation_type,
+        date_performed: r.date_performed || null,
+        result: r.result,
+        reporting_doctor: r.reporting_doctor || null,
+        status: r.status || "normal",
+        created_by: user?.id,
+      }))
+    );
+    if (error) throw error;
+    return toInsert.length;
+  };
 
   const handleSave = async () => {
     setSaving(true);
@@ -241,9 +260,8 @@ export default function ScanResultsDialog({ patientId, onResultsAdded }: ScanRes
       const noteCount = await saveNotes();
       if (noteCount > 0) counts.push(`${noteCount} note(s)`);
 
-      // Radiology has no table yet, just inform user
-      const radCount = radiologyResults.filter((r) => r.selected).length;
-      if (radCount > 0) counts.push(`${radCount} radiology report(s) (view only)`);
+      const radCount = await saveRadiology();
+      if (radCount > 0) counts.push(`${radCount} radiology report(s)`);
 
       if (counts.length === 0) {
         toast.info("No items selected to save.");
@@ -392,19 +410,28 @@ export default function ScanResultsDialog({ patientId, onResultsAdded }: ScanRes
             </div>
           )}
 
-          {/* Radiology Results (view only for now) */}
+          {/* Radiology Results */}
           {radiologyResults.length > 0 && (
             <div className="space-y-2 mt-4">
               <h3 className="text-sm font-semibold text-foreground">Radiology ({radiologyResults.length})</h3>
-              <p className="text-xs text-muted-foreground">Radiology storage is not yet available. Results shown for reference only.</p>
               {radiologyResults.map((rad, idx) => (
-                <div key={idx} className="rounded border border-border p-3 text-sm space-y-1 opacity-70">
+                <div
+                  key={idx}
+                  className={`rounded border p-3 text-sm space-y-1 ${
+                    rad.selected ? "border-primary/30 bg-primary/5" : "border-border opacity-50"
+                  }`}
+                >
                   <div className="flex items-center gap-2">
-                    <span className="font-medium">{rad.modality}</span>
-                    {rad.body_part && <span className="text-muted-foreground">— {rad.body_part}</span>}
-                    {rad.date && <span className="text-muted-foreground text-xs ml-auto">{rad.date}</span>}
+                    <Checkbox checked={rad.selected} onCheckedChange={() => setRadiologyResults((p) => p.map((x, i) => i === idx ? { ...x, selected: !x.selected } : x))} className="h-4 w-4" />
+                    <span className="font-medium">{rad.investigation_type}</span>
+                    {rad.date_performed && <span className="text-muted-foreground text-xs">{rad.date_performed}</span>}
+                    <Badge variant={rad.status === "abnormal" ? "destructive" : "outline"} className="text-xs capitalize">{rad.status}</Badge>
+                    <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0 ml-auto" onClick={() => setRadiologyResults((p) => p.filter((_, i) => i !== idx))}>
+                      <Trash2 className="h-3 w-3 text-muted-foreground" />
+                    </Button>
                   </div>
-                  <p className="text-sm text-muted-foreground whitespace-pre-wrap">{rad.findings}</p>
+                  <p className="text-sm text-muted-foreground whitespace-pre-wrap pl-6">{rad.result}</p>
+                  {rad.reporting_doctor && <p className="text-xs text-muted-foreground pl-6">Reported by: {rad.reporting_doctor}</p>}
                 </div>
               ))}
             </div>
