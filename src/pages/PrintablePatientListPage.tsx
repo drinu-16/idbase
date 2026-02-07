@@ -15,11 +15,31 @@ interface TrendedResult {
   previous: number | null;
 }
 
+interface MicroSummary {
+  specimenType: string;
+  specimenDate: string;
+  status: string;
+  organisms: {
+    name: string;
+    sensitivities: { antibiotic: string; result: string }[];
+  }[];
+}
+
 function TrendArrow({ latest, previous }: { latest: number | null; previous: number | null }) {
   if (latest == null || previous == null) return <Minus className="inline h-3 w-3 text-gray-400" />;
   if (latest > previous) return <ArrowUp className="inline h-3 w-3 text-red-500" />;
   if (latest < previous) return <ArrowDown className="inline h-3 w-3 text-green-600" />;
   return <Minus className="inline h-3 w-3 text-gray-400" />;
+}
+
+function SensitivityTag({ result }: { result: string }) {
+  const colors: Record<string, string> = {
+    S: "color: green",
+    R: "color: red",
+    I: "color: #b8860b",
+  };
+  const labels: Record<string, string> = { S: "S", R: "R", I: "I" };
+  return <span style={{ fontWeight: 600, ...(colors[result] ? { color: result === "S" ? "green" : result === "R" ? "red" : "#b8860b" } : {}) }}>{labels[result] || result}</span>;
 }
 
 export default function PrintablePatientListPage() {
@@ -28,10 +48,12 @@ export default function PrintablePatientListPage() {
   const teamId = searchParams.get("teamId");
   const [patients, setPatients] = useState<Patient[]>([]);
   const [bloodResults, setBloodResults] = useState<Record<string, BloodResult[]>>({});
+  const [microData, setMicroData] = useState<Record<string, MicroSummary[]>>({});
   const [loading, setLoading] = useState(true);
   const [ready, setReady] = useState(false);
   const [teamName, setTeamName] = useState<string>("");
   const [selectedTests, setSelectedTests] = useState<Record<string, Set<string>>>({});
+  const [selectedMicro, setSelectedMicro] = useState<Record<string, Set<number>>>({});
 
   useEffect(() => {
     if (!teamId) return;
@@ -57,6 +79,8 @@ export default function PrintablePatientListPage() {
 
       if (inpatients.length > 0) {
         const ids = inpatients.map((p) => p.id);
+
+        // Blood results
         const { data: bloods } = await supabase
           .from("blood_results")
           .select("*")
@@ -78,6 +102,69 @@ export default function PrintablePatientListPage() {
           defaults[p.id] = tests;
         });
         setSelectedTests(defaults);
+
+        // Microbiology data
+        const { data: cultures } = await supabase
+          .from("microbiology_cultures")
+          .select("*")
+          .in("patient_id", ids)
+          .order("specimen_date", { ascending: false });
+
+        if (cultures && cultures.length > 0) {
+          const cultureIds = cultures.map((c) => c.id);
+
+          const { data: orgs } = await supabase
+            .from("microbiology_organisms")
+            .select("*")
+            .in("culture_id", cultureIds)
+            .order("created_at");
+
+          const orgList = orgs || [];
+          const orgIds = orgList.map((o) => o.id);
+
+          let sensMap: Record<string, { antibiotic: string; result: string }[]> = {};
+          if (orgIds.length > 0) {
+            const { data: sens } = await supabase
+              .from("microbiology_sensitivities")
+              .select("*")
+              .in("organism_id", orgIds)
+              .order("antibiotic");
+            (sens || []).forEach((s) => {
+              if (!sensMap[s.organism_id]) sensMap[s.organism_id] = [];
+              sensMap[s.organism_id].push({ antibiotic: s.antibiotic, result: s.result });
+            });
+          }
+
+          const orgsByC: Record<string, typeof orgList> = {};
+          orgList.forEach((o) => {
+            if (!orgsByC[o.culture_id]) orgsByC[o.culture_id] = [];
+            orgsByC[o.culture_id].push(o);
+          });
+
+          const microGrouped: Record<string, MicroSummary[]> = {};
+          cultures.forEach((c) => {
+            if (!microGrouped[c.patient_id]) microGrouped[c.patient_id] = [];
+            const cOrgs = orgsByC[c.id] || [];
+            microGrouped[c.patient_id].push({
+              specimenType: c.specimen_type,
+              specimenDate: c.specimen_date,
+              status: c.status,
+              organisms: cOrgs.map((o) => ({
+                name: o.name,
+                sensitivities: sensMap[o.id] || [],
+              })),
+            });
+          });
+          setMicroData(microGrouped);
+
+          // Default: all micro selected
+          const microDefaults: Record<string, Set<number>> = {};
+          inpatients.forEach((p) => {
+            const items = microGrouped[p.id] || [];
+            microDefaults[p.id] = new Set(items.map((_, i) => i));
+          });
+          setSelectedMicro(microDefaults);
+        }
       }
       setLoading(false);
     };
@@ -128,10 +215,20 @@ export default function PrintablePatientListPage() {
     });
   };
 
+  const toggleMicro = (patientId: string, idx: number) => {
+    setSelectedMicro((prev) => {
+      const current = new Set(prev[patientId] || []);
+      if (current.has(idx)) current.delete(idx);
+      else current.add(idx);
+      return { ...prev, [patientId]: current };
+    });
+  };
+
   const selectedTestsForPatient = (patientId: string): TrendedResult[] => {
     const selected = selectedTests[patientId] || new Set();
     return Array.from(selected).map((t) => getTrendedResult(patientId, t));
   };
+
   // Dynamic font size: scale down for more patients to fit one page
   const printFontSize = useMemo(() => {
     const count = patients.length;
@@ -186,7 +283,7 @@ export default function PrintablePatientListPage() {
           </Button>
         )}
         <span className="text-sm text-gray-500 ml-2">{patients.length} patients</span>
-        {!ready && <span className="text-xs text-gray-400 ml-2">Toggle investigations per patient, then press Ready</span>}
+        {!ready && <span className="text-xs text-gray-400 ml-2">Toggle investigations & microbiology per patient, then press Ready</span>}
       </div>
 
       {/* Content */}
@@ -220,6 +317,8 @@ export default function PrintablePatientListPage() {
               const allTests = getPatientTests(p.id);
               const selected = selectedTests[p.id] || new Set();
               const trendedResults = selectedTestsForPatient(p.id);
+              const patientMicro = microData[p.id] || [];
+              const selMicro = selectedMicro[p.id] || new Set();
 
               return (
                 <tr key={p.id} className="even:bg-gray-50 align-top" style={{ borderBottom: `${noteSpacing} solid transparent` }}>
@@ -232,53 +331,113 @@ export default function PrintablePatientListPage() {
                   <td className="border border-gray-300 px-1 py-1">{getLOS(p) != null ? `${getLOS(p)}d` : "—"}</td>
                   <td className="border border-gray-300 px-1 py-1">{p.diagnosis || "—"}</td>
                   <td className="border border-gray-300 px-1 py-1">
-                    {allTests.length === 0 ? (
-                      <span className="text-gray-400">—</span>
-                    ) : ready ? (
-                      /* Final view: only selected trended results */
-                      <div className="flex flex-wrap gap-x-3 gap-y-0.5">
-                        {trendedResults.length === 0 ? (
+                    {ready ? (
+                      /* Final print view */
+                      <div className="space-y-1">
+                        {/* Blood investigations */}
+                        {trendedResults.length > 0 && (
+                          <div className="flex flex-wrap gap-x-3 gap-y-0.5">
+                            {trendedResults.map((t) => (
+                              <span key={t.testName} className="whitespace-nowrap">
+                                <span className="font-medium">{t.testName}:</span>{" "}
+                                {t.previous != null && (
+                                  <span className="text-gray-400">{t.previous} </span>
+                                )}
+                                <TrendArrow latest={t.latest} previous={t.previous} />{" "}
+                                <span>{t.latest ?? "—"}</span>
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                        {/* Microbiology */}
+                        {patientMicro.filter((_, i) => selMicro.has(i)).map((m, i) => (
+                          <div key={i} className="text-[0.85em]">
+                            <span className="font-medium italic">{m.specimenType}</span>
+                            <span className="text-gray-400"> ({new Date(m.specimenDate).toLocaleDateString("en-GB", { day: "2-digit", month: "short" })})</span>
+                            {m.organisms.map((org, oi) => (
+                              <span key={oi}>
+                                {" "}<span className="font-medium">{org.name}</span>
+                                {org.sensitivities.length > 0 && (
+                                  <span className="text-gray-500">
+                                    {" ["}
+                                    {org.sensitivities.map((s, si) => (
+                                      <span key={si}>
+                                        {si > 0 && ", "}
+                                        {s.antibiotic} <SensitivityTag result={s.result} />
+                                      </span>
+                                    ))}
+                                    {"]"}
+                                  </span>
+                                )}
+                                {oi < m.organisms.length - 1 && ";"}
+                              </span>
+                            ))}
+                          </div>
+                        ))}
+                        {trendedResults.length === 0 && patientMicro.filter((_, i) => selMicro.has(i)).length === 0 && (
                           <span className="text-gray-400">—</span>
-                        ) : (
-                          trendedResults.map((t) => (
-                            <span key={t.testName} className="whitespace-nowrap">
-                              <span className="font-medium">{t.testName}:</span>{" "}
-                              {t.previous != null && (
-                                <span className="text-gray-400">{t.previous} </span>
-                              )}
-                              <TrendArrow latest={t.latest} previous={t.previous} />{" "}
-                              <span>{t.latest ?? "—"}</span>
-                            </span>
-                          ))
                         )}
                       </div>
                     ) : (
-                      /* Editing view: toggleable checkboxes */
-                      <div className="flex flex-wrap gap-x-3 gap-y-1">
-                        {allTests.map((testName) => {
-                          const trended = getTrendedResult(p.id, testName);
-                          const isSelected = selected.has(testName);
-                          return (
-                            <label
-                              key={testName}
-                              className={`print-hide flex items-center gap-1 cursor-pointer rounded px-1 py-0.5 text-xs ${
-                                isSelected ? "bg-green-50 border border-green-200" : "bg-gray-50 border border-gray-200 opacity-60"
-                              }`}
-                            >
-                              <Checkbox
-                                checked={isSelected}
-                                onCheckedChange={() => toggleTest(p.id, testName)}
-                                className="h-3 w-3"
-                              />
-                              <span className="font-medium">{testName}:</span>
-                              {trended.previous != null && (
-                                <span className="text-gray-400">{trended.previous}</span>
-                              )}
-                              <TrendArrow latest={trended.latest} previous={trended.previous} />
-                              <span>{trended.latest ?? "—"}</span>
-                            </label>
-                          );
-                        })}
+                      /* Editing view */
+                      <div className="space-y-2">
+                        {/* Blood tests */}
+                        {allTests.length > 0 && (
+                          <div className="flex flex-wrap gap-x-3 gap-y-1">
+                            {allTests.map((testName) => {
+                              const trended = getTrendedResult(p.id, testName);
+                              const isSelected = selected.has(testName);
+                              return (
+                                <label
+                                  key={testName}
+                                  className={`print-hide flex items-center gap-1 cursor-pointer rounded px-1 py-0.5 text-xs ${
+                                    isSelected ? "bg-green-50 border border-green-200" : "bg-gray-50 border border-gray-200 opacity-60"
+                                  }`}
+                                >
+                                  <Checkbox
+                                    checked={isSelected}
+                                    onCheckedChange={() => toggleTest(p.id, testName)}
+                                    className="h-3 w-3"
+                                  />
+                                  <span className="font-medium">{testName}:</span>
+                                  {trended.previous != null && (
+                                    <span className="text-gray-400">{trended.previous}</span>
+                                  )}
+                                  <TrendArrow latest={trended.latest} previous={trended.previous} />
+                                  <span>{trended.latest ?? "—"}</span>
+                                </label>
+                              );
+                            })}
+                          </div>
+                        )}
+                        {/* Microbiology toggles */}
+                        {patientMicro.length > 0 && (
+                          <div className="flex flex-wrap gap-x-3 gap-y-1">
+                            {patientMicro.map((m, idx) => {
+                              const isSelected = selMicro.has(idx);
+                              const orgNames = m.organisms.map((o) => o.name).join(", ");
+                              return (
+                                <label
+                                  key={idx}
+                                  className={`print-hide flex items-center gap-1 cursor-pointer rounded px-1 py-0.5 text-xs ${
+                                    isSelected ? "bg-purple-50 border border-purple-200" : "bg-gray-50 border border-gray-200 opacity-60"
+                                  }`}
+                                >
+                                  <Checkbox
+                                    checked={isSelected}
+                                    onCheckedChange={() => toggleMicro(p.id, idx)}
+                                    className="h-3 w-3"
+                                  />
+                                  <span className="font-medium italic">{m.specimenType}</span>
+                                  {orgNames && <span className="text-gray-500 truncate max-w-[120px]">{orgNames}</span>}
+                                </label>
+                              );
+                            })}
+                          </div>
+                        )}
+                        {allTests.length === 0 && patientMicro.length === 0 && (
+                          <span className="text-gray-400">—</span>
+                        )}
                       </div>
                     )}
                   </td>

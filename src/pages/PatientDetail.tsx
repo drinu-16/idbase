@@ -95,7 +95,7 @@ export default function PatientDetail() {
       <main className="mx-auto max-w-6xl p-4">
         <Tabs defaultValue="investigations" className="w-full">
           <TabsList className="mb-4">
-            <TabsTrigger value="investigations">Investigations</TabsTrigger>
+            <TabsTrigger value="investigations">Blood Investigations</TabsTrigger>
             <TabsTrigger value="microbiology">Microbiology</TabsTrigger>
             <TabsTrigger value="radiology">Radiology</TabsTrigger>
             <TabsTrigger value="notes">Notes</TabsTrigger>
