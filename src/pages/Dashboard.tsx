@@ -166,19 +166,19 @@ export default function Dashboard() {
             <h1 className="text-xl font-bold tracking-tight truncate">IDBase</h1>
           </>
         }
+        center={
+          <p className="text-sm text-muted-foreground flex items-center gap-2">
+            <span className="font-medium text-foreground truncate max-w-[120px]">{user?.user_metadata?.full_name?.split(" ")[0] || "User"}</span>
+            <RoleSelector currentRole={role} onChangeRole={changeRole} />
+            {selectedTeam && (
+              <span className="text-muted-foreground">{selectedTeam.name} Team</span>
+            )}
+          </p>
+        }
         right={
-          <>
-            <p className="text-sm text-muted-foreground flex items-center gap-2 mr-2">
-              <span className="font-medium text-foreground truncate max-w-[120px]">{user?.user_metadata?.full_name?.split(" ")[0] || "User"}</span>
-              <RoleSelector currentRole={role} onChangeRole={changeRole} />
-              {selectedTeam && (
-                <span className="text-muted-foreground">{selectedTeam.name} Team</span>
-              )}
-            </p>
-            <Button variant="ghost" size="icon" onClick={signOut}>
-              <LogOut className="h-4 w-4" />
-            </Button>
-          </>
+          <Button variant="ghost" size="icon" onClick={signOut}>
+            <LogOut className="h-4 w-4" />
+          </Button>
         }
       />
 
