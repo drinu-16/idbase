@@ -186,7 +186,7 @@ export default function PrintPatientResultsPage() {
     <div className="min-h-screen bg-white text-black">
       <style>{`
         @media print {
-          @page { size: A4 landscape; margin: 10mm; }
+          @page { size: A4 portrait; margin: 12mm; }
           html, body { height: auto; overflow: visible; margin: 0; padding: 0; }
           body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
           .print-hide { display: none !important; }
@@ -292,53 +292,100 @@ export default function PrintPatientResultsPage() {
           </div>
         ) : (
           /* Print preview */
-          <div className="space-y-4 text-sm">
-            {/* Blood investigations */}
+          <div className="space-y-6 text-sm">
+            {/* Blood investigations as a table */}
             {selectedTrended.length > 0 && (
               <div>
-                <h2 className="font-semibold mb-2">Blood Investigations</h2>
-                <div className="flex flex-wrap gap-x-4 gap-y-1">
-                  {selectedTrended.map((t) => (
-                    <span key={t.testName} className="whitespace-nowrap">
-                      <span className="font-medium">{t.testName}:</span>{" "}
-                      {t.previous != null && <span className="text-gray-400">{t.previous} </span>}
-                      <TrendArrow latest={t.latest} previous={t.previous} />{" "}
-                      <span>{t.latest ?? "—"}</span>
-                    </span>
-                  ))}
-                </div>
+                <h2 className="font-bold text-base mb-3">Blood Investigations</h2>
+                <table className="w-full text-sm border-collapse border border-gray-300">
+                  <thead>
+                    <tr className="bg-gray-100">
+                      <th className="border border-gray-300 px-3 py-2 text-left font-semibold">Test</th>
+                      <th className="border border-gray-300 px-3 py-2 text-right font-semibold w-28">Previous</th>
+                      <th className="border border-gray-300 px-3 py-2 text-center font-semibold w-16">Trend</th>
+                      <th className="border border-gray-300 px-3 py-2 text-right font-semibold w-28">Latest</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {selectedTrended.map((t) => (
+                      <tr key={t.testName}>
+                        <td className="border border-gray-300 px-3 py-1.5 font-medium">{t.testName}</td>
+                        <td className="border border-gray-300 px-3 py-1.5 text-right text-gray-500">{t.previous ?? "—"}</td>
+                        <td className="border border-gray-300 px-3 py-1.5 text-center">
+                          <TrendArrow latest={t.latest} previous={t.previous} />
+                        </td>
+                        <td className="border border-gray-300 px-3 py-1.5 text-right font-semibold">{t.latest ?? "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             )}
 
-            {/* Microbiology */}
+            {/* Microbiology - fully fleshed out */}
             {selectedMicroItems.length > 0 && (
               <div>
-                <hr className="border-t border-gray-300 mb-2" />
-                <h2 className="font-semibold mb-2 text-center italic">Microbiology Results</h2>
-                {selectedMicroItems.map((m, i) => (
-                  <div key={i} className="mb-1">
-                    <span className="font-medium italic">{m.specimenType}</span>
-                    <span className="text-gray-400"> ({new Date(m.specimenDate).toLocaleDateString("en-GB", { day: "2-digit", month: "short" })})</span>
-                    {m.organisms.map((org, oi) => (
-                      <span key={oi}>
-                        {" "}<span className="font-medium">{org.name}</span>
-                        {org.sensitivities.length > 0 && (
-                          <span className="text-gray-500">
-                            {" ["}
-                            {org.sensitivities.map((s, si) => (
-                              <span key={si}>
-                                {si > 0 && ", "}
-                                {s.antibiotic} <SensitivityTag result={s.result} />
-                              </span>
-                            ))}
-                            {"]"}
-                          </span>
-                        )}
-                        {oi < m.organisms.length - 1 && ";"}
-                      </span>
-                    ))}
-                  </div>
-                ))}
+                <hr className="border-t border-gray-300 mb-4" />
+                <h2 className="font-bold text-base mb-4 text-center">Microbiology Results</h2>
+                <div className="space-y-5">
+                  {selectedMicroItems.map((m, i) => (
+                    <div key={i} className="border border-gray-200 rounded p-4">
+                      <div className="flex items-baseline gap-3 mb-3">
+                        <span className="font-bold text-sm">{m.specimenType}</span>
+                        <span className="text-gray-500 text-xs">
+                          Date: {new Date(m.specimenDate).toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" })}
+                        </span>
+                        <span className="text-xs capitalize px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 font-medium">
+                          {m.status}
+                        </span>
+                      </div>
+
+                      {m.organisms.length === 0 ? (
+                        <p className="text-gray-400 text-xs italic">No organisms isolated</p>
+                      ) : (
+                        <div className="space-y-4">
+                          {m.organisms.map((org, oi) => (
+                            <div key={oi}>
+                              <p className="font-semibold text-sm mb-1.5">
+                                {m.organisms.length > 1 ? `${oi + 1}. ` : ""}{org.name}
+                              </p>
+                              {org.sensitivities.length > 0 ? (
+                                <table className="w-full text-xs border-collapse border border-gray-200 ml-2" style={{ maxWidth: "400px" }}>
+                                  <thead>
+                                    <tr className="bg-gray-50">
+                                      <th className="border border-gray-200 px-3 py-1.5 text-left font-semibold">Antibiotic</th>
+                                      <th className="border border-gray-200 px-3 py-1.5 text-center font-semibold w-32">Sensitivity</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody>
+                                    {org.sensitivities.map((s, si) => {
+                                      const rowBg = s.result === "S" ? "#f0fdf4"
+                                        : s.result === "R" ? "#fef2f2"
+                                        : s.result === "I" ? "#fefce8" : "transparent";
+                                      return (
+                                        <tr key={si} style={{ backgroundColor: rowBg }}>
+                                          <td className="border border-gray-200 px-3 py-1.5 font-medium">{s.antibiotic}</td>
+                                          <td className="border border-gray-200 px-3 py-1.5 text-center">
+                                            <SensitivityTag result={s.result} />
+                                            <span className="ml-1 text-gray-500">
+                                              ({s.result === "S" ? "Sensitive" : s.result === "R" ? "Resistant" : s.result === "I" ? "Intermediate" : s.result})
+                                            </span>
+                                          </td>
+                                        </tr>
+                                      );
+                                    })}
+                                  </tbody>
+                                </table>
+                              ) : (
+                                <p className="text-gray-400 text-xs italic ml-2">No sensitivities recorded</p>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
 
