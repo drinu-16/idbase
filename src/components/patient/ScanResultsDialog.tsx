@@ -466,7 +466,7 @@ export default function ScanResultsDialog({ patientId, onResultsAdded }: ScanRes
 
   return (
     <>
-      <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleFileSelect} />
+      <input ref={fileRef} type="file" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx" className="hidden" onChange={handleFileSelect} />
       <Button
         size="sm"
         className="h-9 shrink-0 bg-primary text-primary-foreground hover:bg-primary/90"
