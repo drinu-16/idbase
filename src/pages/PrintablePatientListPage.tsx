@@ -171,11 +171,10 @@ export default function PrintablePatientListPage() {
           });
           setMicroData(microGrouped);
 
-          // Default: all micro selected
+          // Default: no micro selected
           const microDefaults: Record<string, Set<number>> = {};
           inpatients.forEach((p) => {
-            const items = microGrouped[p.id] || [];
-            microDefaults[p.id] = new Set(items.map((_, i) => i));
+            microDefaults[p.id] = new Set();
           });
           setSelectedMicro(microDefaults);
         }
