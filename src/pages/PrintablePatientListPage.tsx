@@ -269,15 +269,16 @@ export default function PrintablePatientListPage() {
       {/* Print styles for A4 landscape */}
       <style>{`
         @media print {
-          @page { size: A4 landscape; margin: 6mm; }
-          html, body { height: auto; overflow: visible; margin: 0; padding: 0; }
+          @page { size: A4 landscape; margin: 5mm; }
+          html, body { height: auto; overflow: visible; margin: 0; padding: 0; width: 100%; }
           body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
           .print-hide { display: none !important; }
-          .print-container { max-width: 100% !important; padding: 0 !important; width: 100% !important; }
-          .print-table { font-size: ${printFontSize}; width: 100% !important; table-layout: fixed; }
+          .print-container { max-width: 100% !important; padding: 0 !important; width: 100% !important; margin: 0 !important; }
+          .print-table { font-size: ${printFontSize}; width: 100% !important; table-layout: fixed; border-collapse: collapse; }
           .print-table th, .print-table td { padding: 1px 2px; word-wrap: break-word; overflow-wrap: break-word; overflow: hidden; }
           .print-table tbody tr { page-break-inside: avoid; }
           .print-wrapper { width: 100%; }
+          * { box-sizing: border-box; }
         }
       `}</style>
 
@@ -314,15 +315,15 @@ export default function PrintablePatientListPage() {
         <table className="w-full text-xs border-collapse border border-gray-300 print-table">
           <thead>
             <tr className="bg-gray-100">
-              <th style={{ width: "5%" }} className="border border-gray-300 px-1 py-1 text-left">Ward</th>
+              <th style={{ width: "4%" }} className="border border-gray-300 px-1 py-1 text-left">Ward</th>
               <th style={{ width: "3%" }} className="border border-gray-300 px-1 py-1 text-left">Bed</th>
-              <th style={{ width: "8%" }} className="border border-gray-300 px-1 py-1 text-left">Name</th>
-              <th style={{ width: "8%" }} className="border border-gray-300 px-1 py-1 text-left">Surname</th>
-              <th style={{ width: "10%" }} className="border border-gray-300 px-1 py-1 text-left">ID</th>
+              <th style={{ width: "7%" }} className="border border-gray-300 px-1 py-1 text-left">Name</th>
+              <th style={{ width: "7%" }} className="border border-gray-300 px-1 py-1 text-left">Surname</th>
+              <th style={{ width: "8%" }} className="border border-gray-300 px-1 py-1 text-left">ID</th>
               <th style={{ width: "3%" }} className="border border-gray-300 px-1 py-1 text-left">Age</th>
               <th style={{ width: "3%" }} className="border border-gray-300 px-1 py-1 text-left">LOS</th>
               <th style={{ width: "12%" }} className="border border-gray-300 px-1 py-1 text-left">Diagnosis</th>
-              <th style={{ width: "48%" }} className="border border-gray-300 px-1 py-1 text-left">Investigations</th>
+              <th style={{ width: "53%" }} className="border border-gray-300 px-1 py-1 text-left">Investigations</th>
             </tr>
           </thead>
           <tbody>
