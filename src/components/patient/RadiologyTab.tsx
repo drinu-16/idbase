@@ -169,24 +169,6 @@ export default function RadiologyTab({ patientId }: { patientId: string }) {
       {results.map((r) => (
         <Card key={r.id} className="group">
           <CardContent className="p-4 flex items-start gap-4">
-            {/* Thumbnail */}
-            {r.image_path && (
-              <div className="relative shrink-0">
-                <img
-                  src={getImageUrl(r.image_path)}
-                  alt={r.investigation_type}
-                  className="h-16 w-16 rounded object-cover cursor-pointer border border-border hover:opacity-80 transition-opacity"
-                  onClick={() => setExpandedImage(getImageUrl(r.image_path!))}
-                />
-                <button
-                  className="absolute -top-1.5 -right-1.5 h-5 w-5 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                  onClick={() => handleRemoveImage(r)}
-                >
-                  <X className="h-3 w-3" />
-                </button>
-              </div>
-            )}
-
             <div className="flex-1 min-w-0 space-y-1">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="font-semibold text-sm">{r.investigation_type}</span>
@@ -211,6 +193,24 @@ export default function RadiologyTab({ patientId }: { patientId: string }) {
                 </div>
               )}
             </div>
+
+            {/* Thumbnail on the right */}
+            {r.image_path && (
+              <div className="relative shrink-0">
+                <img
+                  src={getImageUrl(r.image_path)}
+                  alt={r.investigation_type}
+                  className="h-16 w-16 rounded object-cover cursor-pointer border border-border hover:opacity-80 transition-opacity"
+                  onClick={() => setExpandedImage(getImageUrl(r.image_path!))}
+                />
+                <button
+                  className="absolute -top-1.5 -right-1.5 h-5 w-5 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                  onClick={() => handleRemoveImage(r)}
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            )}
 
             <div className="flex flex-col gap-1 shrink-0">
               {!r.image_path && (
