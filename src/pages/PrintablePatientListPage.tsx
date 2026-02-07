@@ -30,13 +30,20 @@ export default function PrintablePatientListPage() {
   const [bloodResults, setBloodResults] = useState<Record<string, BloodResult[]>>({});
   const [loading, setLoading] = useState(true);
   const [ready, setReady] = useState(false);
-  // Per-patient selected tests: { patientId: Set<testName> }
+  const [teamName, setTeamName] = useState<string>("");
   const [selectedTests, setSelectedTests] = useState<Record<string, Set<string>>>({});
 
   useEffect(() => {
     if (!teamId) return;
     const fetchData = async () => {
       setLoading(true);
+      const { data: team } = await supabase
+        .from("teams")
+        .select("name")
+        .eq("id", teamId)
+        .single();
+      if (team) setTeamName(team.name);
+
       const { data: pts } = await supabase
         .from("patients")
         .select("*")
@@ -135,11 +142,15 @@ export default function PrintablePatientListPage() {
       {/* Print styles for A4 landscape */}
       <style>{`
         @media print {
-          @page { size: A4 landscape; margin: 10mm; }
+          @page { size: A4 landscape; margin: 8mm; }
+          html, body { height: auto; overflow: visible; }
           body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
           .print-hide { display: none !important; }
-          .print-table { font-size: 7pt; }
-          .print-table th, .print-table td { padding: 2px 4px; }
+          .print-container { max-width: 100% !important; padding: 0 !important; }
+          .print-table { font-size: 6.5pt; width: 100% !important; table-layout: fixed; }
+          .print-table th, .print-table td { padding: 1px 3px; word-wrap: break-word; overflow-wrap: break-word; }
+          .print-table tbody tr { page-break-inside: avoid; }
+          .print-fit { transform-origin: top left; }
         }
       `}</style>
 
@@ -162,10 +173,12 @@ export default function PrintablePatientListPage() {
       </div>
 
       {/* Content */}
-      <div className="p-4 mx-auto" style={{ maxWidth: "1200px" }}>
-        <h1 className="text-lg font-bold mb-1 print:text-sm">Patient List</h1>
+      <div className="p-4 mx-auto print-container" style={{ maxWidth: "1200px" }}>
+        <h1 className="text-lg font-bold mb-0.5 print:text-sm">
+          Patient List for {teamName || "—"}
+        </h1>
         <p className="text-xs text-gray-500 mb-3">
-          Printed: {new Date().toLocaleDateString()} {new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+          {new Date().toLocaleDateString("en-GB", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" })}
         </p>
 
         <table className="w-full text-xs border-collapse border border-gray-300 print-table">
@@ -189,7 +202,7 @@ export default function PrintablePatientListPage() {
               const trendedResults = selectedTestsForPatient(p.id);
 
               return (
-                <tr key={p.id} className="even:bg-gray-50 align-top">
+                <tr key={p.id} className="even:bg-gray-50 align-top" style={{ borderBottom: "12px solid transparent" }}>
                   <td className="border border-gray-300 px-2 py-1 whitespace-nowrap">{p.ward || "—"}</td>
                   <td className="border border-gray-300 px-2 py-1 whitespace-nowrap">{p.bed || "—"}</td>
                   <td className="border border-gray-300 px-2 py-1 font-medium whitespace-nowrap">{p.name}</td>
