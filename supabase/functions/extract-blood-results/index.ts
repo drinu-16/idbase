@@ -79,8 +79,8 @@ Array of {
     }
   ]
 }
-- For "Respiratory Screen" or PCR panel results: use specimen_type "Respiratory Screen". Skip the paragraph listing which organisms the panel screens for. Only extract the actual result (e.g. "Not Detected", organism names if detected). Set status to "no growth" if "Not Detected", or "final" if organisms are found.
-- The specimen_type from the document (e.g. "Nasal Swab") should be used as specimen_type if more specific than the test name.
+- For "Respiratory Screen" or PCR panel results: ALWAYS use specimen_type "Respiratory Screen" (never "Nasal Swab" or other collection method). Skip the paragraph listing which organisms the panel screens for. Only extract the actual result (e.g. "Not Detected", organism names if detected). Set status to "no growth" if "Not Detected", or "final" if organisms are found.
+- "Nasal Swab" is the collection method, NOT the test type. Do not use it as specimen_type for respiratory screens.
 
 === NOTES ===
 Array of { "content": string, "date": "YYYY-MM-DD" | null }
