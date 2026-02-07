@@ -150,8 +150,7 @@ export default function ScanResultsDialog({ patientId, onResultsAdded }: ScanRes
       />
       <Button
         size="sm"
-        variant="outline"
-        className="h-9 shrink-0"
+        className="h-9 shrink-0 bg-primary text-primary-foreground hover:bg-primary/90"
         disabled={scanning}
         onClick={() => fileRef.current?.click()}
       >
@@ -160,7 +159,7 @@ export default function ScanResultsDialog({ patientId, onResultsAdded }: ScanRes
         ) : (
           <Camera className="mr-1 h-4 w-4" />
         )}
-        {scanning ? "Scanning..." : "Scan"}
+        {scanning ? "Scanning..." : "Scan Results"}
       </Button>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
