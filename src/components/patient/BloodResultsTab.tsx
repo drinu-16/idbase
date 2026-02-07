@@ -48,10 +48,25 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
   const [sortBy, setSortBy] = useState<"alpha" | "alpha-desc" | "improving" | "worsening" | "latest-date">("alpha");
   const [activeGroupId, setActiveGroupId] = useState<string | null>(null);
 
-  // Auto-sort state
+  // Auto-sort state (persisted per patient)
+  const groupsStorageKey = `clinical-groups-${patientId}`;
   const [autoSorting, setAutoSorting] = useState(false);
-  const [clinicalGroups, setClinicalGroups] = useState<Record<string, string[]> | null>(null);
+  const [clinicalGroups, setClinicalGroups] = useState<Record<string, string[]> | null>(() => {
+    try {
+      const saved = localStorage.getItem(groupsStorageKey);
+      return saved ? JSON.parse(saved) : null;
+    } catch { return null; }
+  });
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
+
+  const saveClinicalGroups = (groups: Record<string, string[]> | null) => {
+    setClinicalGroups(groups);
+    if (groups) {
+      localStorage.setItem(groupsStorageKey, JSON.stringify(groups));
+    } else {
+      localStorage.removeItem(groupsStorageKey);
+    }
+  };
 
   const toggleGroupCollapse = (groupName: string) => {
     setCollapsedGroups((prev) => {
@@ -92,7 +107,7 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
       }
 
       if (data.groups && Object.keys(data.groups).length > 0) {
-        setClinicalGroups(data.groups);
+        saveClinicalGroups(data.groups);
         toast.success("Results grouped into clinical categories");
       }
     } catch (err: any) {
@@ -544,7 +559,7 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
                 variant="ghost"
                 size="sm"
                 className="text-xs text-muted-foreground"
-                onClick={() => setClinicalGroups(null)}
+                onClick={() => saveClinicalGroups(null)}
               >
                 Clear grouping
               </Button>
