@@ -172,7 +172,7 @@ export default function Dashboard() {
               <span className="font-medium text-foreground truncate max-w-[120px]">{user?.user_metadata?.full_name?.split(" ")[0] || "User"}</span>
               <RoleSelector currentRole={role} onChangeRole={changeRole} />
               {selectedTeam && (
-                <span className="text-muted-foreground">• {selectedTeam.name}</span>
+                <span className="text-muted-foreground">{selectedTeam.name} Team</span>
               )}
             </p>
             <Button variant="ghost" size="icon" onClick={signOut}>
