@@ -87,7 +87,7 @@ Rules for blood results:
 
 Rules for microbiology:
 - Extract specimen type, date, organisms, and antibiotic sensitivities.
-- For "Respiratory Screen" or PCR panel results: use specimen_type "Respiratory Screen". Skip the paragraph listing which organisms the panel screens for. Only extract the actual result (e.g. "Not Detected"). Set status to "no growth" if "Not Detected".
+- For "Respiratory Screen" or PCR panel results: ALWAYS use specimen_type "Respiratory Screen" (never "Nasal Swab" or other collection method). Skip the paragraph listing which organisms the panel screens for. Only extract the actual result. Set status to "no growth" if "Not Detected".
 
 Rules for notes:
 - Extract any clinical notes, summaries, or free-text sections.
