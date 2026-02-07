@@ -36,10 +36,32 @@ serve(async (req) => {
         messages: [
           {
             role: "system",
-            content: `You are a clinical document data extractor. Given an image or PDF of a patient's clinical document (lab printout, discharge summary, admission form, etc.), extract ALL information.
+            content: `You are a clinical document data extractor. Given an image or PDF of a clinical document, extract ALL patient information.
 
-Return a JSON object with this exact structure:
+IMPORTANT: The document may contain a SINGLE patient or a LIST/TABLE of MULTIPLE patients.
+
+If the document contains multiple patients (e.g. a patient list, ward list, admission list, table of patients):
+Return a JSON object with this structure:
 {
+  "multiple_patients": true,
+  "patients": [
+    {
+      "name": string (first name),
+      "surname": string (last name/family name),
+      "medical_record_number": string | null,
+      "date_of_birth": "YYYY-MM-DD" | null,
+      "ward": string | null,
+      "bed": string | null,
+      "diagnosis": string | null,
+      "date_of_admission": "YYYY-MM-DD" | null
+    }
+  ]
+}
+
+If the document contains a single patient with clinical data:
+Return a JSON object with this structure:
+{
+  "multiple_patients": false,
   "patient": {
     "name": string (first name),
     "surname": string (last name/family name),
@@ -73,11 +95,10 @@ Return a JSON object with this exact structure:
 }
 
 Rules for patient demographics:
-- Extract name and surname separately. If only a full name is visible, put first word as name, rest as surname.
-- Parse any date format to YYYY-MM-DD.
-- For MRN/ID, look for labels like "MRN", "Hospital No", "Patient ID", "ID Number", "Folder No".
-- For ward, look for "Ward", "Unit", "Department".
-- For bed, look for "Bed", "Bed No".
+- Extract name and surname separately. If format is "SURNAME, FIRSTNAME", split accordingly.
+- Parse any date format to YYYY-MM-DD. Dates like "20/01/2026 02:23:00" → "2026-01-20".
+- For MRN/ID, look for labels like "MRN", "Hospital No", "Patient ID", "ID Number", "ID Card Number", "Folder No".
+- For ward/bed, look for "Ward", "Unit", "Room", "Bed", "Current Location". Parse combined location like "MDIDU Room 3 Bed 04" into ward="MDIDU" and bed="Room 3 Bed 04".
 
 Rules for blood results:
 - Multi-column tables with dates: create separate entries per date.
@@ -87,7 +108,7 @@ Rules for blood results:
 
 Rules for microbiology:
 - Extract specimen type, date, organisms, and antibiotic sensitivities.
-- For "Respiratory Screen" or PCR panel results: ALWAYS use specimen_type "Respiratory Screen" (never "Nasal Swab" or other collection method). Skip the paragraph listing which organisms the panel screens for. Only extract the actual result. Set status to "no growth" if "Not Detected".
+- For "Respiratory Screen" or PCR panel results: ALWAYS use specimen_type "Respiratory Screen". Skip the paragraph listing which organisms the panel screens for. Only extract the actual result. Set status to "no growth" if "Not Detected".
 
 Rules for notes:
 - Extract any clinical notes, summaries, or free-text sections.
@@ -148,7 +169,17 @@ Return ONLY valid JSON. No markdown, no explanation.`,
 
     const parsed = JSON.parse(jsonMatch[0]);
 
+    if (parsed.multiple_patients) {
+      return new Response(JSON.stringify({
+        multiple_patients: true,
+        patients: parsed.patients || [],
+      }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     return new Response(JSON.stringify({
+      multiple_patients: false,
       patient: parsed.patient || {},
       blood_results: parsed.blood_results || [],
       microbiology_results: parsed.microbiology_results || [],
