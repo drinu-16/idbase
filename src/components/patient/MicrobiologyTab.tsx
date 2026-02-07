@@ -132,13 +132,13 @@ export default function MicrobiologyTab({ patientId }: { patientId: string }) {
     fetchData();
   };
 
-  const updateCultureStatus = async (id: string, newStatus: string) => {
-    await supabase.from("microbiology_cultures").update({ status: newStatus }).eq("id", id);
+  const updateCulture = async (id: string, fields: Record<string, string>) => {
+    await supabase.from("microbiology_cultures").update(fields).eq("id", id);
     fetchData();
   };
 
-  const updateOrganism = async (id: string, newOrganism: string) => {
-    await supabase.from("microbiology_cultures").update({ organism: newOrganism }).eq("id", id);
+  const updateSensitivityResult = async (id: string, result: string) => {
+    await supabase.from("microbiology_sensitivities").update({ result }).eq("id", id);
     fetchData();
   };
 
@@ -225,27 +225,47 @@ export default function MicrobiologyTab({ patientId }: { patientId: string }) {
               <Card key={culture.id}>
                 <CardHeader className="pb-2">
                   <div className="flex items-start justify-between gap-2">
-                    <div className="space-y-1">
-                      <CardTitle className="text-base font-semibold flex items-center gap-2">
-                        {culture.specimen_type}
-                        <span className="text-muted-foreground font-normal text-sm">
-                          — {new Date(culture.specimen_date).toLocaleDateString("en-GB")}
-                        </span>
-                      </CardTitle>
+                    <div className="space-y-1.5 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <StatusBadge status={culture.status} onChange={(s) => updateCultureStatus(culture.id, s)} />
-                        {culture.organism ? (
-                          <span className="text-sm font-medium">{culture.organism}</span>
-                        ) : (
-                          <Input
-                            className="h-7 w-48 text-sm"
-                            placeholder="Add organism..."
-                            onBlur={(e) => { if (e.target.value.trim()) updateOrganism(culture.id, e.target.value.trim()); }}
-                            onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
-                          />
-                        )}
+                        <Select value={culture.specimen_type} onValueChange={(v) => updateCulture(culture.id, { specimen_type: v })}>
+                          <SelectTrigger className="h-8 w-auto border-0 px-1 text-base font-semibold">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {SPECIMEN_TYPES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                        <Input
+                          type="date"
+                          className="h-7 w-36 text-sm text-muted-foreground"
+                          value={culture.specimen_date}
+                          onChange={(e) => updateCulture(culture.id, { specimen_date: e.target.value })}
+                        />
                       </div>
-                      {culture.notes && <p className="text-xs text-muted-foreground">{culture.notes}</p>}
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <StatusBadge status={culture.status} onChange={(s) => updateCulture(culture.id, { status: s })} />
+                        <Input
+                          className="h-7 w-56 text-sm font-medium"
+                          value={culture.organism || ""}
+                          placeholder="Add organism..."
+                          onChange={(e) => {
+                            // Optimistic local update
+                            setCultures((prev) => prev.map((c) => c.id === culture.id ? { ...c, organism: e.target.value } : c));
+                          }}
+                          onBlur={(e) => updateCulture(culture.id, { organism: e.target.value })}
+                          onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
+                        />
+                      </div>
+                      <Input
+                        className="h-7 text-xs text-muted-foreground border-dashed"
+                        value={culture.notes || ""}
+                        placeholder="Add notes..."
+                        onChange={(e) => {
+                          setCultures((prev) => prev.map((c) => c.id === culture.id ? { ...c, notes: e.target.value } : c));
+                        }}
+                        onBlur={(e) => updateCulture(culture.id, { notes: e.target.value })}
+                        onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
+                      />
                     </div>
                     <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => deleteCulture(culture.id)}>
                       <Trash2 className="h-3.5 w-3.5" />
@@ -268,8 +288,28 @@ export default function MicrobiologyTab({ patientId }: { patientId: string }) {
                         <tbody>
                           {cultureSens.map((s) => (
                             <tr key={s.id} className="border-b border-border/50 group">
-                              <td className="py-1.5 px-2 font-medium">{s.antibiotic}</td>
-                              <td className="py-1.5 px-2">{getSensitivityBadge(s.result)}</td>
+                              <td className="py-1.5 px-2 font-medium">
+                                <Input
+                                  className="h-7 border-0 px-0 text-sm font-medium bg-transparent"
+                                  defaultValue={s.antibiotic}
+                                  onBlur={(e) => {
+                                    if (e.target.value.trim() && e.target.value.trim() !== s.antibiotic) {
+                                      supabase.from("microbiology_sensitivities").update({ antibiotic: e.target.value.trim() }).eq("id", s.id).then(() => fetchData());
+                                    }
+                                  }}
+                                  onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
+                                />
+                              </td>
+                              <td className="py-1.5 px-2">
+                                <Select value={s.result} onValueChange={(v) => updateSensitivityResult(s.id, v)}>
+                                  <SelectTrigger className="h-7 w-auto border-0 px-1">
+                                    {getSensitivityBadge(s.result)}
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {SENSITIVITY_RESULTS.map((r) => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}
+                                  </SelectContent>
+                                </Select>
+                              </td>
                               <td className="py-1.5 px-1">
                                 <button
                                   onClick={() => deleteSensitivity(s.id)}
@@ -280,6 +320,7 @@ export default function MicrobiologyTab({ patientId }: { patientId: string }) {
                               </td>
                             </tr>
                           ))}
+
                         </tbody>
                       </table>
                     </div>
