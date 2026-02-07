@@ -150,7 +150,6 @@ export type Database = {
           created_by: string | null
           id: string
           notes: string | null
-          organism: string | null
           patient_id: string
           specimen_date: string
           specimen_type: string
@@ -161,7 +160,6 @@ export type Database = {
           created_by?: string | null
           id?: string
           notes?: string | null
-          organism?: string | null
           patient_id: string
           specimen_date?: string
           specimen_type?: string
@@ -172,7 +170,6 @@ export type Database = {
           created_by?: string | null
           id?: string
           notes?: string | null
-          organism?: string | null
           patient_id?: string
           specimen_date?: string
           specimen_type?: string
@@ -188,34 +185,63 @@ export type Database = {
           },
         ]
       }
+      microbiology_organisms: {
+        Row: {
+          created_at: string
+          culture_id: string
+          id: string
+          name: string
+        }
+        Insert: {
+          created_at?: string
+          culture_id: string
+          id?: string
+          name?: string
+        }
+        Update: {
+          created_at?: string
+          culture_id?: string
+          id?: string
+          name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "microbiology_organisms_culture_id_fkey"
+            columns: ["culture_id"]
+            isOneToOne: false
+            referencedRelation: "microbiology_cultures"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       microbiology_sensitivities: {
         Row: {
           antibiotic: string
           created_at: string
-          culture_id: string
           id: string
+          organism_id: string | null
           result: string
         }
         Insert: {
           antibiotic: string
           created_at?: string
-          culture_id: string
           id?: string
+          organism_id?: string | null
           result?: string
         }
         Update: {
           antibiotic?: string
           created_at?: string
-          culture_id?: string
           id?: string
+          organism_id?: string | null
           result?: string
         }
         Relationships: [
           {
-            foreignKeyName: "microbiology_sensitivities_culture_id_fkey"
-            columns: ["culture_id"]
+            foreignKeyName: "microbiology_sensitivities_organism_id_fkey"
+            columns: ["organism_id"]
             isOneToOne: false
-            referencedRelation: "microbiology_cultures"
+            referencedRelation: "microbiology_organisms"
             referencedColumns: ["id"]
           },
         ]
