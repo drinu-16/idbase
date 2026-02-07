@@ -12,6 +12,8 @@ import BloodResultsTab from "@/components/patient/BloodResultsTab";
 import NotesTab from "@/components/patient/NotesTab";
 import AdmissionsTab from "@/components/patient/AdmissionsTab";
 import PhotosTab from "@/components/patient/PhotosTab";
+import MicrobiologyTab from "@/components/patient/MicrobiologyTab";
+import RadiologyTab from "@/components/patient/RadiologyTab";
 import EditPatientDialog from "@/components/dashboard/EditPatientDialog";
 import ReAdmitPatientDialog from "@/components/dashboard/ReAdmitPatientDialog";
 import DischargePatientDialog from "@/components/dashboard/DischargePatientDialog";
@@ -94,12 +96,20 @@ export default function PatientDetail() {
         <Tabs defaultValue="investigations" className="w-full">
           <TabsList className="mb-4">
             <TabsTrigger value="investigations">Investigations</TabsTrigger>
+            <TabsTrigger value="microbiology">Microbiology</TabsTrigger>
+            <TabsTrigger value="radiology">Radiology</TabsTrigger>
             <TabsTrigger value="notes">Notes</TabsTrigger>
             <TabsTrigger value="attachments">Attachments</TabsTrigger>
             <TabsTrigger value="admissions">Admissions</TabsTrigger>
           </TabsList>
           <TabsContent value="investigations">
             <BloodResultsTab patientId={patient.id} />
+          </TabsContent>
+          <TabsContent value="microbiology">
+            <MicrobiologyTab patientId={patient.id} />
+          </TabsContent>
+          <TabsContent value="radiology">
+            <RadiologyTab patientId={patient.id} />
           </TabsContent>
           <TabsContent value="notes">
             <NotesTab patientId={patient.id} />
