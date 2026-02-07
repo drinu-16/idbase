@@ -95,12 +95,23 @@ export default function PrintablePatientListPage() {
         setBloodResults(grouped);
 
         // Default: only key tests selected per patient
-        const KEY_TESTS = new Set(["WCC", "Neutrophils", "Hb", "Platelets", "Creatinine", "K", "Na", "eGFR", "CRP"]);
+        const KEY_PATTERNS = [
+          /^(wcc|wbc|white\s*cell)/i,
+          /^neutrophils?$/i,
+          /^(hb|haemoglobin|hemoglobin)$/i,
+          /^(platelets?|plt)$/i,
+          /^creatinine$/i,
+          /^(k|potassium)$/i,
+          /^(na|sodium)$/i,
+          /^(egfr|estimated\s*gfr)$/i,
+          /^(crp|c-reactive\s*protein)$/i,
+        ];
+        const isKeyTest = (name: string) => KEY_PATTERNS.some((p) => p.test(name));
         const defaults: Record<string, Set<string>> = {};
         inpatients.forEach((p) => {
           const tests = new Set<string>();
           (grouped[p.id] || []).forEach((b) => {
-            if (KEY_TESTS.has(b.test_name)) tests.add(b.test_name);
+            if (isKeyTest(b.test_name)) tests.add(b.test_name);
           });
           defaults[p.id] = tests;
         });
