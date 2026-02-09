@@ -24,7 +24,7 @@ type Task = Tables<"tasks">;
 type Profile = Tables<"profiles">;
 type Patient = Tables<"patients">;
 
-type EnrichedTask = Task & { patient_name?: string; assignee_name?: string; creator_name?: string };
+type EnrichedTask = Task & { patient_name?: string; patient_mrn?: string; assignee_name?: string; creator_name?: string };
 
 const PRIORITY_COLORS: Record<string, string> = {
   high: "bg-destructive text-destructive-foreground",
@@ -87,7 +87,7 @@ export default function TasksPage() {
     const [{ data: tasksData }, { data: profilesData }, { data: patientsData }] = await Promise.all([
       supabase.from("tasks").select("*").order("created_at", { ascending: false }),
       supabase.from("profiles").select("*"),
-      supabase.from("patients").select("id, name, surname"),
+      supabase.from("patients").select("id, name, surname, medical_record_number"),
     ]);
 
     setProfiles(profilesData || []);
@@ -96,11 +96,16 @@ export default function TasksPage() {
     const pMap: Record<string, string> = {};
     profilesData?.forEach(p => { pMap[p.user_id] = p.full_name || p.email; });
     const ptMap: Record<string, string> = {};
-    (patientsData || []).forEach((p: any) => { ptMap[p.id] = `${p.name} ${p.surname || ""}`.trim(); });
+    const ptMrnMap: Record<string, string> = {};
+    (patientsData || []).forEach((p: any) => {
+      ptMap[p.id] = `${p.name} ${p.surname || ""}`.trim();
+      ptMrnMap[p.id] = p.medical_record_number || "";
+    });
 
     setTasks((tasksData || []).map(t => ({
       ...t,
       patient_name: t.patient_id ? ptMap[t.patient_id] : undefined,
+      patient_mrn: t.patient_id ? ptMrnMap[t.patient_id] : undefined,
       assignee_name: t.assigned_to ? pMap[t.assigned_to] : undefined,
       creator_name: t.created_by ? pMap[t.created_by] : undefined,
     })));
@@ -294,6 +299,7 @@ export default function TasksPage() {
               {task.patient_name && (
                 <p className="text-xs font-semibold tracking-wide uppercase text-primary mb-1">
                   {task.patient_name}
+                  {task.patient_mrn && <span className="ml-2 font-normal normal-case tracking-normal text-muted-foreground">ID: {task.patient_mrn}</span>}
                 </p>
               )}
               <div className="flex items-start justify-between gap-2">
