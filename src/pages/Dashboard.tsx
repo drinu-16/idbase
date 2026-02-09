@@ -303,19 +303,11 @@ export default function Dashboard() {
               icon={<ClipboardList className="h-5 w-5 text-primary" />}
               title="Tasks"
               count={activeTasks.length}
+              onTitleClick={() => navigate("/tasks")}
               action={
                 permissions.canWrite ? (
-                  <div className="flex gap-2">
-                    <AddTaskDialog patients={patients} onAdded={fetchDashboardData} />
-                    <Button size="sm" variant="outline" onClick={() => navigate("/tasks")}>
-                      View All
-                    </Button>
-                  </div>
-                ) : (
-                  <Button size="sm" variant="outline" onClick={() => navigate("/tasks")}>
-                    View All
-                  </Button>
-                )
+                  <AddTaskDialog patients={patients} onAdded={fetchDashboardData} />
+                ) : undefined
               }
             >
               {activeTasks.length === 0 ? (
