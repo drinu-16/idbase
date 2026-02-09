@@ -291,6 +291,11 @@ export default function TasksPage() {
               className="mt-1 shrink-0"
             />
             <div className="flex-1 min-w-0">
+              {task.patient_name && (
+                <p className="text-xs font-semibold tracking-wide uppercase text-primary mb-1">
+                  {task.patient_name}
+                </p>
+              )}
               <div className="flex items-start justify-between gap-2">
                 <p className={`font-medium text-sm sm:text-base ${isDone ? "line-through text-muted-foreground" : ""}`}>
                   {task.title}
@@ -317,11 +322,6 @@ export default function TasksPage() {
                   <CalendarDays className="h-3 w-3" />
                   {format(new Date(task.created_at), "MMM d, yyyy")}
                 </span>
-                {task.patient_name && (
-                  <span className="flex items-center gap-1">
-                    <span className="text-primary">●</span> {task.patient_name}
-                  </span>
-                )}
                 {task.assignee_name && (
                   <span className="flex items-center gap-1">
                     <User className="h-3 w-3" /> → {task.assignee_name}
