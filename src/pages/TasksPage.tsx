@@ -24,7 +24,7 @@ type Task = Tables<"tasks">;
 type Profile = Tables<"profiles">;
 type Patient = Tables<"patients">;
 
-type EnrichedTask = Task & { patient_name?: string; assignee_name?: string };
+type EnrichedTask = Task & { patient_name?: string; assignee_name?: string; creator_name?: string };
 
 const PRIORITY_COLORS: Record<string, string> = {
   high: "bg-destructive text-destructive-foreground",
@@ -46,6 +46,8 @@ export default function TasksPage() {
   // Filters
   const [search, setSearch] = useState("");
   const [filterPriority, setFilterPriority] = useState("all");
+  const [filterCreatedBy, setFilterCreatedBy] = useState("all");
+  const [filterAssignedTo, setFilterAssignedTo] = useState("all");
   const [sortBy, setSortBy] = useState<"priority" | "due_date" | "created_at">("priority");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
 
@@ -100,6 +102,7 @@ export default function TasksPage() {
       ...t,
       patient_name: t.patient_id ? ptMap[t.patient_id] : undefined,
       assignee_name: t.assigned_to ? pMap[t.assigned_to] : undefined,
+      creator_name: t.created_by ? pMap[t.created_by] : undefined,
     })));
     setLoading(false);
   };
@@ -179,11 +182,18 @@ export default function TasksPage() {
         t.title.toLowerCase().includes(q) ||
         t.description?.toLowerCase().includes(q) ||
         t.patient_name?.toLowerCase().includes(q) ||
-        t.assignee_name?.toLowerCase().includes(q)
+        t.assignee_name?.toLowerCase().includes(q) ||
+        t.creator_name?.toLowerCase().includes(q)
       );
     }
     if (filterPriority !== "all") {
       filtered = filtered.filter(t => t.priority === filterPriority);
+    }
+    if (filterCreatedBy !== "all") {
+      filtered = filtered.filter(t => t.created_by === filterCreatedBy);
+    }
+    if (filterAssignedTo !== "all") {
+      filtered = filtered.filter(t => t.assigned_to === filterAssignedTo);
     }
 
     const dir = sortDir === "asc" ? 1 : -1;
@@ -201,8 +211,8 @@ export default function TasksPage() {
     return filtered;
   };
 
-  const activeTasks = useMemo(() => filterAndSort(tasks.filter(t => t.status !== "done")), [tasks, search, filterPriority, sortBy, sortDir]);
-  const completedTasks = useMemo(() => filterAndSort(tasks.filter(t => t.status === "done")), [tasks, search, filterPriority, sortBy, sortDir]);
+  const activeTasks = useMemo(() => filterAndSort(tasks.filter(t => t.status !== "done")), [tasks, search, filterPriority, filterCreatedBy, filterAssignedTo, sortBy, sortDir]);
+  const completedTasks = useMemo(() => filterAndSort(tasks.filter(t => t.status === "done")), [tasks, search, filterPriority, filterCreatedBy, filterAssignedTo, sortBy, sortDir]);
 
   const toggleSortDir = () => setSortDir(d => d === "asc" ? "desc" : "asc");
 
@@ -298,6 +308,15 @@ export default function TasksPage() {
               )}
 
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-xs text-muted-foreground">
+                {task.creator_name && (
+                  <span className="flex items-center gap-1">
+                    <Pencil className="h-3 w-3" /> {task.creator_name}
+                  </span>
+                )}
+                <span className="flex items-center gap-1">
+                  <CalendarDays className="h-3 w-3" />
+                  {format(new Date(task.created_at), "MMM d, yyyy")}
+                </span>
                 {task.patient_name && (
                   <span className="flex items-center gap-1">
                     <span className="text-primary">●</span> {task.patient_name}
@@ -305,14 +324,14 @@ export default function TasksPage() {
                 )}
                 {task.assignee_name && (
                   <span className="flex items-center gap-1">
-                    <User className="h-3 w-3" /> {task.assignee_name}
+                    <User className="h-3 w-3" /> → {task.assignee_name}
                   </span>
                 )}
                 {task.due_date && (
                   <span className={`flex items-center gap-1 ${isOverdue ? "text-destructive font-medium" : ""}`}>
                     {isOverdue && <AlertCircle className="h-3 w-3" />}
                     <CalendarDays className="h-3 w-3" />
-                    {format(new Date(task.due_date), "MMM d, yyyy")}
+                    Due {format(new Date(task.due_date), "MMM d, yyyy")}
                   </span>
                 )}
               </div>
@@ -355,14 +374,28 @@ export default function TasksPage() {
               className="pl-9"
             />
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Select value={filterPriority} onValueChange={setFilterPriority}>
               <SelectTrigger className="w-28"><SelectValue placeholder="Priority" /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All</SelectItem>
+                <SelectItem value="all">All Priority</SelectItem>
                 <SelectItem value="high">High</SelectItem>
                 <SelectItem value="medium">Medium</SelectItem>
                 <SelectItem value="low">Low</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={filterCreatedBy} onValueChange={setFilterCreatedBy}>
+              <SelectTrigger className="w-32"><SelectValue placeholder="Created by" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Creators</SelectItem>
+                {profiles.map(p => <SelectItem key={p.user_id} value={p.user_id}>{p.full_name || p.email}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Select value={filterAssignedTo} onValueChange={setFilterAssignedTo}>
+              <SelectTrigger className="w-32"><SelectValue placeholder="Assigned to" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Assignees</SelectItem>
+                {profiles.map(p => <SelectItem key={p.user_id} value={p.user_id}>{p.full_name || p.email}</SelectItem>)}
               </SelectContent>
             </Select>
             <Select value={sortBy} onValueChange={(v) => setSortBy(v as any)}>
