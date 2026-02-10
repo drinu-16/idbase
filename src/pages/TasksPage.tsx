@@ -290,11 +290,19 @@ export default function TasksPage() {
       <Card className={`transition-opacity ${isDone ? "opacity-50" : ""}`}>
         <CardContent className="p-3 sm:p-4">
           <div className="flex items-start gap-3">
-            <Checkbox
-              checked={isDone}
-              onCheckedChange={() => toggleDone(task)}
-              className="mt-1 shrink-0"
-            />
+            <button
+              onClick={() => toggleDone(task)}
+              className={`mt-1 shrink-0 h-6 w-6 rounded-full border-2 flex items-center justify-center transition-all duration-300 ${
+                isDone
+                  ? "bg-primary border-primary scale-110 shadow-md shadow-primary/30"
+                  : "border-muted-foreground/40 hover:border-primary hover:scale-110 hover:shadow-sm"
+              }`}
+              style={isDone ? { animation: "scale-in 0.3s ease-out" } : undefined}
+            >
+              {isDone && (
+                <Check className="h-3.5 w-3.5 text-primary-foreground animate-scale-in" />
+              )}
+            </button>
             <div className="flex-1 min-w-0">
               {task.patient_name && (
                 <p className="text-xs font-semibold tracking-wide uppercase text-primary mb-1">
