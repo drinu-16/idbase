@@ -2,6 +2,7 @@ import { useEffect, useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -59,6 +60,9 @@ export default function TasksPage() {
   const [newPatientId, setNewPatientId] = useState("none");
   const [newAssignee, setNewAssignee] = useState("none");
   const [newDueDate, setNewDueDate] = useState("");
+  const [newPatientName, setNewPatientName] = useState("");
+  const [newPatientSurname, setNewPatientSurname] = useState("");
+  const [newPatientMrn, setNewPatientMrn] = useState("");
 
   // Edit dialog
   const [editTask, setEditTask] = useState<EnrichedTask | null>(null);
@@ -117,11 +121,35 @@ export default function TasksPage() {
   // CRUD
   const addTask = async (e: React.FormEvent) => {
     e.preventDefault();
+    let finalPatientId: string | null = newPatientId === "none" ? null : newPatientId;
+
+    if (newPatientId === "__new__") {
+      if (!newPatientName.trim()) {
+        toast.error("Patient name is required");
+        return;
+      }
+      const { data: createdPatient, error: patientError } = await supabase
+        .from("patients")
+        .insert({
+          name: newPatientName.trim(),
+          surname: newPatientSurname.trim() || null,
+          medical_record_number: newPatientMrn.trim() || null,
+          created_by: user?.id,
+        })
+        .select("id")
+        .single();
+      if (patientError) {
+        toast.error(patientError.message);
+        return;
+      }
+      finalPatientId = createdPatient.id;
+    }
+
     const { error } = await supabase.from("tasks").insert({
       title: newTitle,
       description: newDesc || null,
       priority: newPriority,
-      patient_id: newPatientId === "none" ? null : newPatientId,
+      patient_id: finalPatientId,
       assigned_to: newAssignee === "none" ? null : newAssignee,
       due_date: newDueDate || null,
       created_by: user?.id,
@@ -131,6 +159,7 @@ export default function TasksPage() {
       toast.success("Task added");
       setAddOpen(false);
       setNewTitle(""); setNewDesc(""); setNewPriority("medium"); setNewPatientId("none"); setNewAssignee("none"); setNewDueDate("");
+      setNewPatientName(""); setNewPatientSurname(""); setNewPatientMrn("");
       fetchData();
     }
   };
@@ -225,6 +254,7 @@ export default function TasksPage() {
     title, setTitle, desc, setDesc, priority, setPriority,
     patientId, setPatientId, assignee, setAssignee, dueDate, setDueDate,
     status, setStatus, showStatus,
+    newPtName, setNewPtName, newPtSurname, setNewPtSurname, newPtMrn, setNewPtMrn,
   }: any) => (
     <div className="space-y-4">
       <Input placeholder="Task title" value={title} onChange={(e) => setTitle(e.target.value)} required />
@@ -247,6 +277,7 @@ export default function TasksPage() {
             <SelectTrigger><SelectValue placeholder="Patient" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="none">No patient</SelectItem>
+              {setNewPtName && <SelectItem value="__new__" className="font-medium text-primary">+ New patient</SelectItem>}
               {patients.map(p => <SelectItem key={p.id} value={p.id}>{`${p.name} ${p.surname || ""}`.trim()}</SelectItem>)}
             </SelectContent>
           </Select>
@@ -279,6 +310,16 @@ export default function TasksPage() {
           </div>
         )}
       </div>
+      {patientId === "__new__" && setNewPtName && (
+        <div className="space-y-2 rounded-md border p-3">
+          <Label className="text-xs text-muted-foreground">New Patient Details</Label>
+          <div className="grid grid-cols-2 gap-2">
+            <Input placeholder="Name *" value={newPtName} onChange={(e: any) => setNewPtName(e.target.value)} required />
+            <Input placeholder="Surname" value={newPtSurname} onChange={(e: any) => setNewPtSurname(e.target.value)} />
+          </div>
+          <Input placeholder="ID / MRN" value={newPtMrn} onChange={(e: any) => setNewPtMrn(e.target.value)} />
+        </div>
+      )}
     </div>
   );
 
@@ -438,6 +479,9 @@ export default function TasksPage() {
                     assignee={newAssignee} setAssignee={setNewAssignee}
                     dueDate={newDueDate} setDueDate={setNewDueDate}
                     showStatus={false}
+                    newPtName={newPatientName} setNewPtName={setNewPatientName}
+                    newPtSurname={newPatientSurname} setNewPtSurname={setNewPatientSurname}
+                    newPtMrn={newPatientMrn} setNewPtMrn={setNewPatientMrn}
                   />
                   <DialogFooter className="mt-4">
                     <Button type="submit" className="w-full sm:w-auto">Add Task</Button>
