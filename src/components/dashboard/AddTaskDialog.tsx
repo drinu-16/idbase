@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -25,14 +26,44 @@ export default function AddTaskDialog({ patients, onAdded }: Props) {
   const [priority, setPriority] = useState("medium");
   const [patientId, setPatientId] = useState("none");
   const [dueDate, setDueDate] = useState("");
+  const [newName, setNewName] = useState("");
+  const [newSurname, setNewSurname] = useState("");
+  const [newMrn, setNewMrn] = useState("");
+
+  const isNewPatient = patientId === "__new__";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    let finalPatientId: string | null = patientId === "none" ? null : patientId;
+
+    if (isNewPatient) {
+      if (!newName.trim()) {
+        toast.error("Patient name is required");
+        return;
+      }
+      const { data: newPatient, error: patientError } = await supabase
+        .from("patients")
+        .insert({
+          name: newName.trim(),
+          surname: newSurname.trim() || null,
+          medical_record_number: newMrn.trim() || null,
+          created_by: user?.id,
+        })
+        .select("id")
+        .single();
+      if (patientError) {
+        toast.error(patientError.message);
+        return;
+      }
+      finalPatientId = newPatient.id;
+    }
+
     const { error } = await supabase.from("tasks").insert({
       title,
       description: desc || null,
       priority,
-      patient_id: patientId === "none" ? null : patientId,
+      patient_id: finalPatientId,
       due_date: dueDate || null,
       created_by: user?.id,
     });
@@ -42,6 +73,7 @@ export default function AddTaskDialog({ patients, onAdded }: Props) {
       toast.success("Task added");
       setOpen(false);
       setTitle(""); setDesc(""); setPriority("medium"); setPatientId("none"); setDueDate("");
+      setNewName(""); setNewSurname(""); setNewMrn("");
       onAdded();
     }
   };
@@ -71,10 +103,21 @@ export default function AddTaskDialog({ patients, onAdded }: Props) {
               <SelectTrigger><SelectValue placeholder="Patient" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="none">No patient</SelectItem>
-                {patients.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+                <SelectItem value="__new__" className="font-medium text-primary">+ New patient</SelectItem>
+                {patients.map(p => <SelectItem key={p.id} value={p.id}>{p.name}{p.surname ? ` ${p.surname}` : ""}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
+          {isNewPatient && (
+            <div className="space-y-2 rounded-md border p-3">
+              <Label className="text-xs text-muted-foreground">New Patient Details</Label>
+              <div className="grid grid-cols-2 gap-2">
+                <Input placeholder="Name *" value={newName} onChange={(e) => setNewName(e.target.value)} required />
+                <Input placeholder="Surname" value={newSurname} onChange={(e) => setNewSurname(e.target.value)} />
+              </div>
+              <Input placeholder="ID / MRN" value={newMrn} onChange={(e) => setNewMrn(e.target.value)} />
+            </div>
+          )}
           <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
           <Button type="submit" className="w-full">Add Task</Button>
         </form>
