@@ -11,6 +11,7 @@ import AppHeader from "@/components/AppHeader";
 import type { Tables } from "@/integrations/supabase/types";
 import AddPatientDialog from "@/components/dashboard/AddPatientDialog";
 import EditPatientDialog from "@/components/dashboard/EditPatientDialog";
+import RequestAppointmentDialog from "@/components/dashboard/RequestAppointmentDialog";
 import { useUserRole } from "@/hooks/useUserRole";
 
 type Patient = Tables<"patients">;
@@ -55,6 +56,7 @@ export default function OutpatientListPage() {
         }
         right={
           <>
+            <RequestAppointmentDialog patients={patients} />
             {selectedTeamId && permissions.canWrite && (
               <AddPatientDialog teamId={selectedTeamId} onAdded={fetchPatients} />
             )}

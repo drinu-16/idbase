@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Cross, LogOut, Users, ClipboardList, Stethoscope, CalendarCheck, Archive, ArrowUpDown, ChevronUp, ChevronDown, Settings } from "lucide-react";
+import { Cross, LogOut, Users, ClipboardList, Stethoscope, CalendarCheck, Archive, ArrowUpDown, ChevronUp, ChevronDown, Settings, Mail } from "lucide-react";
 import AppHeader from "@/components/AppHeader";
 import { toast } from "sonner";
 import type { Tables } from "@/integrations/supabase/types";
@@ -42,6 +42,11 @@ export default function Dashboard() {
   const [nameDialogOpen, setNameDialogOpen] = useState(false);
   const [editFullName, setEditFullName] = useState("");
   const [editPrefix, setEditPrefix] = useState("");
+
+  // Email settings dialog
+  const [emailDialogOpen, setEmailDialogOpen] = useState(false);
+  const [editSenderEmail, setEditSenderEmail] = useState("");
+  const [editSenderName, setEditSenderName] = useState("");
 
   const getPrefix = () => user?.user_metadata?.name_prefix ?? localStorage.getItem("name-prefix") ?? "Dr";
 
@@ -214,6 +219,13 @@ export default function Dashboard() {
             {selectedTeam && (
               <span className="text-sm text-muted-foreground">{selectedTeam.name} Team</span>
             )}
+            <Button variant="ghost" size="icon" onClick={() => {
+              setEditSenderEmail(localStorage.getItem("default-sender-email") || "");
+              setEditSenderName(localStorage.getItem("default-sender-name") || "");
+              setEmailDialogOpen(true);
+            }} title="Email Settings">
+              <Mail className="h-4 w-4" />
+            </Button>
             {role === "Consultant" && (
               <Button variant="ghost" size="icon" onClick={() => navigate("/admin/users")} title="User Management">
                 <Settings className="h-4 w-4" />
@@ -462,6 +474,53 @@ export default function Dashboard() {
               />
             </div>
             <Button onClick={handleSaveName} className="w-full">Save</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Email Settings Dialog */}
+      <Dialog open={emailDialogOpen} onOpenChange={setEmailDialogOpen}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Email Settings</DialogTitle></DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-1">
+              <Label>Your Email Address</Label>
+              <Input
+                type="email"
+                value={editSenderEmail}
+                onChange={(e) => setEditSenderEmail(e.target.value)}
+                placeholder="e.g. your.email@hospital.mt"
+              />
+              <p className="text-xs text-muted-foreground">Used as default sender for appointment requests</p>
+            </div>
+            <div className="space-y-1">
+              <Label>Sign-off Name</Label>
+              <Input
+                value={editSenderName}
+                onChange={(e) => setEditSenderName(e.target.value)}
+                placeholder="e.g. Adrian"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    localStorage.setItem("default-sender-email", editSenderEmail.trim());
+                    localStorage.setItem("default-sender-name", editSenderName.trim());
+                    toast.success("Email settings saved");
+                    setEmailDialogOpen(false);
+                  }
+                }}
+              />
+              <p className="text-xs text-muted-foreground">Name used to sign off template emails</p>
+            </div>
+            <Button
+              className="w-full"
+              onClick={() => {
+                localStorage.setItem("default-sender-email", editSenderEmail.trim());
+                localStorage.setItem("default-sender-name", editSenderName.trim());
+                toast.success("Email settings saved");
+                setEmailDialogOpen(false);
+              }}
+            >
+              Save
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
