@@ -30,6 +30,7 @@ export default function RequestAppointmentDialog({ patients: propPatients }: Pro
   const [customSurname, setCustomSurname] = useState("");
   const [customId, setCustomId] = useState("");
   const [ccEmails, setCcEmails] = useState("");
+  const [emailBody, setEmailBody] = useState("");
 
   const senderEmail = localStorage.getItem("default-sender-email") || "";
   const senderName = localStorage.getItem("default-sender-name") || "";
@@ -87,20 +88,25 @@ export default function RequestAppointmentDialog({ patients: propPatients }: Pro
     return firstName.charAt(0).toUpperCase() + firstName.slice(1).toLowerCase();
   }, [recipient]);
 
-  const body = `Dear ${recipientGreeting},
+  const defaultBody = `Dear ${recipientGreeting},
 
 Kindly issue an MOP appointment to this patient with Dr Piscopo.
 
 Thank you,
 ${senderName}`;
 
+  // Initialize body when dialog opens or greeting/name changes
+  useEffect(() => {
+    if (open) setEmailBody(defaultBody);
+  }, [open, recipientGreeting, senderName]);
+
   const handleSend = () => {
     const params = new URLSearchParams();
     params.set("subject", subject);
-    params.set("body", body);
+    params.set("body", emailBody);
     if (ccEmails.trim()) params.set("cc", ccEmails.trim());
     const mailto = `mailto:${recipient}?${params.toString()}`;
-    window.open(mailto, "_blank");
+    window.location.href = mailto;
   };
 
   const handleReset = () => {
@@ -109,6 +115,7 @@ ${senderName}`;
     setCustomSurname("");
     setCustomId("");
     setCcEmails("");
+    setEmailBody("");
   };
 
   return (
@@ -211,10 +218,10 @@ ${senderName}`;
             <Input value={subject} disabled className="text-sm" />
           </div>
 
-          {/* Body preview */}
+          {/* Editable body */}
           <div className="space-y-1">
             <Label className="text-xs text-muted-foreground">Email body</Label>
-            <Textarea value={body} readOnly rows={5} className="text-sm bg-muted/50" />
+            <Textarea value={emailBody} onChange={(e) => setEmailBody(e.target.value)} rows={6} className="text-sm" />
           </div>
 
           {senderEmail && (
