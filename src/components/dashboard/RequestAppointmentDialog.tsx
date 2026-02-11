@@ -1,46 +1,74 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Mail } from "lucide-react";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Mail, ChevronsUpDown, Check } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useTeams } from "@/hooks/useTeams";
+import { cn } from "@/lib/utils";
 import type { Tables } from "@/integrations/supabase/types";
 
 type Patient = Tables<"patients">;
 
-const DEFAULT_RECIPIENT = "rakela.quattromani@gov.mt";
-
 interface Props {
-  patients: Patient[];
-  teamMembers?: { email: string; name: string }[];
+  patients?: Patient[];
 }
 
-export default function RequestAppointmentDialog({ patients, teamMembers = [] }: Props) {
+export default function RequestAppointmentDialog({ patients: propPatients }: Props) {
+  const { selectedTeamId } = useTeams();
   const [open, setOpen] = useState(false);
-  const [selectedPatientId, setSelectedPatientId] = useState("none");
+  const [allPatients, setAllPatients] = useState<Patient[]>([]);
+
+  const [recipient, setRecipient] = useState("rakela.quattromani@gov.mt");
+  const [selectedPatientId, setSelectedPatientId] = useState("");
+  const [patientPopoverOpen, setPatientPopoverOpen] = useState(false);
   const [customName, setCustomName] = useState("");
   const [customSurname, setCustomSurname] = useState("");
   const [customId, setCustomId] = useState("");
   const [ccEmails, setCcEmails] = useState("");
-  const [appointmentDetails, setAppointmentDetails] = useState("");
 
   const senderEmail = localStorage.getItem("default-sender-email") || "";
-  const senderName = localStorage.getItem("default-sender-name") || "Adrian";
+  const senderName = localStorage.getItem("default-sender-name") || "";
 
   const isNewPatient = selectedPatientId === "__new__";
 
+  // Fetch all patients (inpatients + discharged) for the team
+  useEffect(() => {
+    if (!open || !selectedTeamId) return;
+    const fetchAll = async () => {
+      const { data } = await supabase
+        .from("patients")
+        .select("*")
+        .eq("team_id", selectedTeamId)
+        .order("name");
+      setAllPatients(data || []);
+    };
+    fetchAll();
+  }, [open, selectedTeamId]);
+
+  const patientList = allPatients.length > 0 ? allPatients : (propPatients || []);
+
   const selectedPatient = useMemo(
-    () => patients.find((p) => p.id === selectedPatientId),
-    [patients, selectedPatientId]
+    () => patientList.find((p) => p.id === selectedPatientId),
+    [patientList, selectedPatientId]
   );
+
+  const formatPatientLabel = (p: Patient) => {
+    const name = `${p.name} ${p.surname || ""}`.trim();
+    const id = p.medical_record_number;
+    const tag = p.discharged_at ? " [Discharged]" : p.ward ? ` [${p.ward}]` : " [OP]";
+    return `${name}${id ? ` (${id})` : ""}${tag}`;
+  };
 
   const subjectPatientText = useMemo(() => {
     if (isNewPatient) {
       const parts = [customName.trim(), customSurname.trim()].filter(Boolean).join(" ");
       const id = customId.trim();
-      return parts ? `${parts}${id ? ` (${id})` : ""}` : "New Patient";
+      return parts ? `${parts}${id ? ` (${id})` : ""}` : "";
     }
     if (selectedPatient) {
       const parts = [selectedPatient.name, selectedPatient.surname].filter(Boolean).join(" ");
@@ -52,9 +80,16 @@ export default function RequestAppointmentDialog({ patients, teamMembers = [] }:
 
   const subject = subjectPatientText ? `MOP Appointment - ${subjectPatientText}` : "MOP Appointment";
 
-  const body = `Dear Rakela,
+  // Extract first name from recipient email for greeting
+  const recipientGreeting = useMemo(() => {
+    const localPart = recipient.split("@")[0] || "";
+    const firstName = localPart.split(".")[0] || "";
+    return firstName.charAt(0).toUpperCase() + firstName.slice(1).toLowerCase();
+  }, [recipient]);
 
-Kindly issue an MOP appointment to this patient with Dr Piscopo in ${appointmentDetails || "..."}.
+  const body = `Dear ${recipientGreeting},
+
+Kindly issue an MOP appointment to this patient with Dr Piscopo.
 
 Thank you,
 ${senderName}`;
@@ -64,17 +99,16 @@ ${senderName}`;
     params.set("subject", subject);
     params.set("body", body);
     if (ccEmails.trim()) params.set("cc", ccEmails.trim());
-    const mailto = `mailto:${DEFAULT_RECIPIENT}?${params.toString()}`;
+    const mailto = `mailto:${recipient}?${params.toString()}`;
     window.open(mailto, "_blank");
   };
 
   const handleReset = () => {
-    setSelectedPatientId("none");
+    setSelectedPatientId("");
     setCustomName("");
     setCustomSurname("");
     setCustomId("");
     setCcEmails("");
-    setAppointmentDetails("");
   };
 
   return (
@@ -94,7 +128,11 @@ ${senderName}`;
           {/* To */}
           <div className="space-y-1">
             <Label className="text-xs text-muted-foreground">To</Label>
-            <Input value={DEFAULT_RECIPIENT} disabled />
+            <Input
+              value={recipient}
+              onChange={(e) => setRecipient(e.target.value)}
+              placeholder="recipient@email.com"
+            />
           </div>
 
           {/* CC */}
@@ -107,21 +145,53 @@ ${senderName}`;
             />
           </div>
 
-          {/* Patient / Subject */}
+          {/* Patient / Subject — searchable combobox */}
           <div className="space-y-1">
             <Label className="text-xs text-muted-foreground">Patient (for subject)</Label>
-            <Select value={selectedPatientId} onValueChange={setSelectedPatientId}>
-              <SelectTrigger><SelectValue placeholder="Select patient" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">— Select patient —</SelectItem>
-                <SelectItem value="__new__" className="font-medium text-primary">+ Other patient</SelectItem>
-                {patients.map((p) => (
-                  <SelectItem key={p.id} value={p.id}>
-                    {`${p.name} ${p.surname || ""}`.trim()} {p.medical_record_number ? `(${p.medical_record_number})` : ""}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Popover open={patientPopoverOpen} onOpenChange={setPatientPopoverOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  role="combobox"
+                  className="w-full justify-between font-normal"
+                >
+                  {isNewPatient
+                    ? "+ Other patient"
+                    : selectedPatient
+                      ? formatPatientLabel(selectedPatient)
+                      : "Select patient..."}
+                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
+                <Command>
+                  <CommandInput placeholder="Search patient..." />
+                  <CommandList>
+                    <CommandEmpty>No patient found.</CommandEmpty>
+                    <CommandGroup>
+                      <CommandItem
+                        value="__new__"
+                        onSelect={() => { setSelectedPatientId("__new__"); setPatientPopoverOpen(false); }}
+                        className="font-medium text-primary"
+                      >
+                        <Check className={cn("mr-2 h-4 w-4", isNewPatient ? "opacity-100" : "opacity-0")} />
+                        + Other patient
+                      </CommandItem>
+                      {patientList.map((p) => (
+                        <CommandItem
+                          key={p.id}
+                          value={`${p.name} ${p.surname || ""} ${p.medical_record_number || ""}`}
+                          onSelect={() => { setSelectedPatientId(p.id); setPatientPopoverOpen(false); }}
+                        >
+                          <Check className={cn("mr-2 h-4 w-4", selectedPatientId === p.id ? "opacity-100" : "opacity-0")} />
+                          {formatPatientLabel(p)}
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
           </div>
 
           {isNewPatient && (
@@ -141,23 +211,12 @@ ${senderName}`;
             <Input value={subject} disabled className="text-sm" />
           </div>
 
-          {/* Appointment location/details */}
-          <div className="space-y-1">
-            <Label className="text-xs text-muted-foreground">Appointment details (location/date)</Label>
-            <Input
-              placeholder="e.g. the General Medicine Clinic on 15th March"
-              value={appointmentDetails}
-              onChange={(e) => setAppointmentDetails(e.target.value)}
-            />
-          </div>
-
           {/* Body preview */}
           <div className="space-y-1">
             <Label className="text-xs text-muted-foreground">Email body</Label>
-            <Textarea value={body} readOnly rows={6} className="text-sm bg-muted/50" />
+            <Textarea value={body} readOnly rows={5} className="text-sm bg-muted/50" />
           </div>
 
-          {/* Sender email info */}
           {senderEmail && (
             <p className="text-xs text-muted-foreground">Sending from: {senderEmail}</p>
           )}
