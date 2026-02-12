@@ -108,7 +108,13 @@ ${senderName}`;
     parts.push(`body=${encodeURIComponent(emailBody)}`);
     if (ccEmails.trim()) parts.push(`cc=${encodeURIComponent(ccEmails.trim())}`);
     const mailto = `mailto:${encodeURIComponent(recipient)}?${parts.join("&")}`;
-    window.location.href = mailto;
+    const a = document.createElement("a");
+    a.href = mailto;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
   };
 
   const handleReset = () => {
