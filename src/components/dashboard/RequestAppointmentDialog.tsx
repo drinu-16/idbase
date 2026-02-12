@@ -92,6 +92,8 @@ export default function RequestAppointmentDialog({ patients: propPatients }: Pro
 
 Kindly issue an MOP appointment to this patient with Dr Piscopo.
 
+Timeframe: 
+
 Thank you,
 ${senderName}`;
 
@@ -101,11 +103,11 @@ ${senderName}`;
   }, [open, recipientGreeting, senderName]);
 
   const handleSend = () => {
-    const params = new URLSearchParams();
-    params.set("subject", subject);
-    params.set("body", emailBody);
-    if (ccEmails.trim()) params.set("cc", ccEmails.trim());
-    const mailto = `mailto:${recipient}?${params.toString()}`;
+    const parts: string[] = [];
+    parts.push(`subject=${encodeURIComponent(subject)}`);
+    parts.push(`body=${encodeURIComponent(emailBody)}`);
+    if (ccEmails.trim()) parts.push(`cc=${encodeURIComponent(ccEmails.trim())}`);
+    const mailto = `mailto:${encodeURIComponent(recipient)}?${parts.join("&")}`;
     window.location.href = mailto;
   };
 
