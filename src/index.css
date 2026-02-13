@@ -79,3 +79,21 @@
     @apply bg-background text-foreground;
   }
 }
+
+@keyframes task-burst {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--r, 0deg)) translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--r, 0deg)) translateY(-18px);
+  }
+}
+
+.task-burst-particle:nth-child(1) { --r: 0deg; }
+.task-burst-particle:nth-child(2) { --r: 60deg; }
+.task-burst-particle:nth-child(3) { --r: 120deg; }
+.task-burst-particle:nth-child(4) { --r: 180deg; }
+.task-burst-particle:nth-child(5) { --r: 240deg; }
+.task-burst-particle:nth-child(6) { --r: 300deg; }

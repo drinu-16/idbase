@@ -195,10 +195,48 @@ export default function TasksPage() {
     }
   };
 
+  const [completingIds, setCompletingIds] = useState<Set<string>>(new Set());
+
+  const playCompleteSound = () => {
+    try {
+      const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const playTone = (freq: number, start: number, dur: number) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.frequency.value = freq;
+        osc.type = "sine";
+        gain.gain.setValueAtTime(0.15, ctx.currentTime + start);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + start + dur);
+        osc.start(ctx.currentTime + start);
+        osc.stop(ctx.currentTime + start + dur);
+      };
+      playTone(523, 0, 0.15);    // C5
+      playTone(659, 0.1, 0.15);  // E5
+      playTone(784, 0.2, 0.25);  // G5
+    } catch {}
+  };
+
   const toggleDone = async (task: EnrichedTask) => {
     const newStatus = task.status === "done" ? "todo" : "done";
-    await supabase.from("tasks").update({ status: newStatus }).eq("id", task.id);
-    fetchData();
+    if (newStatus === "done") {
+      setCompletingIds(prev => new Set(prev).add(task.id));
+      playCompleteSound();
+      // Let animation play before updating
+      setTimeout(async () => {
+        await supabase.from("tasks").update({ status: newStatus }).eq("id", task.id);
+        fetchData();
+        setTimeout(() => setCompletingIds(prev => {
+          const next = new Set(prev);
+          next.delete(task.id);
+          return next;
+        }), 300);
+      }, 400);
+    } else {
+      await supabase.from("tasks").update({ status: newStatus }).eq("id", task.id);
+      fetchData();
+    }
   };
 
   const deleteTask = async (id: string) => {
@@ -325,25 +363,43 @@ export default function TasksPage() {
 
   const TaskCard = ({ task }: { task: EnrichedTask }) => {
     const isDone = task.status === "done";
+    const isCompleting = completingIds.has(task.id);
     const isOverdue = task.due_date && !isDone && new Date(task.due_date) < new Date();
 
     return (
-      <Card className={`transition-opacity ${isDone ? "opacity-50" : ""}`}>
+      <Card className={`transition-all duration-500 ${isDone ? "opacity-50" : ""} ${isCompleting ? "bg-primary/5 scale-[1.01]" : ""}`}>
         <CardContent className="p-3 sm:p-4">
           <div className="flex items-start gap-3">
-            <button
-              onClick={() => toggleDone(task)}
-              className={`mt-1 shrink-0 h-6 w-6 rounded-full border-2 flex items-center justify-center transition-all duration-300 ${
-                isDone
-                  ? "bg-primary border-primary scale-110 shadow-md shadow-primary/30"
-                  : "border-muted-foreground/40 hover:border-primary hover:scale-110 hover:shadow-sm"
-              }`}
-              style={isDone ? { animation: "scale-in 0.3s ease-out" } : undefined}
-            >
-              {isDone && (
-                <Check className="h-3.5 w-3.5 text-primary-foreground animate-scale-in" />
+            <div className="relative mt-1 shrink-0">
+              {/* Burst particles */}
+              {isCompleting && (
+                <>
+                  {[...Array(6)].map((_, i) => (
+                    <span
+                      key={i}
+                      className="absolute left-1/2 top-1/2 h-1.5 w-1.5 rounded-full bg-primary"
+                      style={{
+                        animation: `task-burst 0.5s ease-out forwards`,
+                        transform: `rotate(${i * 60}deg) translateY(0)`,
+                        animationDelay: `${i * 0.03}s`,
+                      }}
+                    />
+                  ))}
+                </>
               )}
-            </button>
+              <button
+                onClick={() => toggleDone(task)}
+                className={`relative h-6 w-6 rounded-full border-2 flex items-center justify-center transition-all duration-300 ${
+                  isDone || isCompleting
+                    ? "bg-primary border-primary scale-110 shadow-md shadow-primary/30"
+                    : "border-muted-foreground/40 hover:border-primary hover:scale-110 hover:shadow-sm"
+                } ${isCompleting ? "animate-[bounce_0.4s_ease-out]" : ""}`}
+              >
+                {(isDone || isCompleting) && (
+                  <Check className="h-3.5 w-3.5 text-primary-foreground animate-scale-in" />
+                )}
+              </button>
+            </div>
             <div className="flex-1 min-w-0">
               {task.patient_name && (
                 <p className="text-xs font-semibold tracking-wide uppercase text-primary mb-1">
