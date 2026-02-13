@@ -14,8 +14,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Plus, Trash2, Check, ClipboardList, Search, Pencil, ArrowUpDown,
-  ChevronUp, ChevronDown, CalendarDays, User, AlertCircle
+  ChevronUp, ChevronDown, CalendarDays, User, AlertCircle, Tag
 } from "lucide-react";
+import TagInput, { TagBadge } from "@/components/dashboard/TagInput";
 import AppHeader from "@/components/AppHeader";
 import { format } from "date-fns";
 import { toast } from "sonner";
@@ -60,6 +61,7 @@ export default function TasksPage() {
   const [newPatientId, setNewPatientId] = useState("none");
   const [newAssignee, setNewAssignee] = useState("none");
   const [newDueDate, setNewDueDate] = useState("");
+  const [newTags, setNewTags] = useState<string[]>([]);
   const [newPatientName, setNewPatientName] = useState("");
   const [newPatientSurname, setNewPatientSurname] = useState("");
   const [newPatientMrn, setNewPatientMrn] = useState("");
@@ -73,6 +75,7 @@ export default function TasksPage() {
   const [editAssignee, setEditAssignee] = useState("none");
   const [editDueDate, setEditDueDate] = useState("");
   const [editStatus, setEditStatus] = useState("todo");
+  const [editTags, setEditTags] = useState<string[]>([]);
 
   const profileMap = useMemo(() => {
     const m: Record<string, string> = {};
@@ -153,12 +156,13 @@ export default function TasksPage() {
       assigned_to: newAssignee === "none" ? null : newAssignee,
       due_date: newDueDate || null,
       created_by: user?.id,
-    });
+      tags: newTags,
+    } as any);
     if (error) toast.error(error.message);
     else {
       toast.success("Task added");
       setAddOpen(false);
-      setNewTitle(""); setNewDesc(""); setNewPriority("medium"); setNewPatientId("none"); setNewAssignee("none"); setNewDueDate("");
+      setNewTitle(""); setNewDesc(""); setNewPriority("medium"); setNewPatientId("none"); setNewAssignee("none"); setNewDueDate(""); setNewTags([]);
       setNewPatientName(""); setNewPatientSurname(""); setNewPatientMrn("");
       fetchData();
     }
@@ -173,6 +177,7 @@ export default function TasksPage() {
     setEditAssignee(task.assigned_to || "none");
     setEditDueDate(task.due_date || "");
     setEditStatus(task.status);
+    setEditTags((task as any).tags || []);
   };
 
   const saveEdit = async (e: React.FormEvent) => {
@@ -186,7 +191,8 @@ export default function TasksPage() {
       assigned_to: editAssignee === "none" ? null : editAssignee,
       due_date: editDueDate || null,
       status: editStatus,
-    }).eq("id", editTask.id);
+      tags: editTags,
+    } as any).eq("id", editTask.id);
     if (error) toast.error(error.message);
     else {
       toast.success("Task updated");
@@ -255,7 +261,8 @@ export default function TasksPage() {
         t.description?.toLowerCase().includes(q) ||
         t.patient_name?.toLowerCase().includes(q) ||
         t.assignee_name?.toLowerCase().includes(q) ||
-        t.creator_name?.toLowerCase().includes(q)
+        t.creator_name?.toLowerCase().includes(q) ||
+        ((t as any).tags || []).some((tag: string) => tag.toLowerCase().includes(q))
       );
     }
     if (filterPriority !== "all") {
@@ -288,10 +295,18 @@ export default function TasksPage() {
 
   const toggleSortDir = () => setSortDir(d => d === "asc" ? "desc" : "asc");
 
+  // Collect all unique tags for suggestions
+  const allTags = useMemo(() => {
+    const set = new Set<string>();
+    tasks.forEach(t => ((t as any).tags || []).forEach((tag: string) => set.add(tag)));
+    return Array.from(set).sort();
+  }, [tasks]);
+
   const TaskFormFields = ({
     title, setTitle, desc, setDesc, priority, setPriority,
     patientId, setPatientId, assignee, setAssignee, dueDate, setDueDate,
     status, setStatus, showStatus,
+    tags, setTags, tagSuggestions,
     newPtName, setNewPtName, newPtSurname, setNewPtSurname, newPtMrn, setNewPtMrn,
   }: any) => (
     <div className="space-y-4">
@@ -348,6 +363,7 @@ export default function TasksPage() {
           </div>
         )}
       </div>
+      <TagInput tags={tags} onChange={setTags} suggestions={tagSuggestions} />
       {patientId === "__new__" && setNewPtName && (
         <div className="space-y-2 rounded-md border p-3">
           <Label className="text-xs text-muted-foreground">New Patient Details</Label>
@@ -421,6 +437,14 @@ export default function TasksPage() {
 
               {task.description && (
                 <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{task.description}</p>
+              )}
+
+              {((task as any).tags || []).length > 0 && (
+                <div className="flex flex-wrap gap-1 mt-1.5">
+                  {((task as any).tags as string[]).map((tag) => (
+                    <TagBadge key={tag} tag={tag} />
+                  ))}
+                </div>
               )}
 
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-xs text-muted-foreground">
@@ -535,6 +559,7 @@ export default function TasksPage() {
                     assignee={newAssignee} setAssignee={setNewAssignee}
                     dueDate={newDueDate} setDueDate={setNewDueDate}
                     showStatus={false}
+                    tags={newTags} setTags={setNewTags} tagSuggestions={allTags}
                     newPtName={newPatientName} setNewPtName={setNewPatientName}
                     newPtSurname={newPatientSurname} setNewPtSurname={setNewPatientSurname}
                     newPtMrn={newPatientMrn} setNewPtMrn={setNewPatientMrn}
@@ -607,6 +632,7 @@ export default function TasksPage() {
               dueDate={editDueDate} setDueDate={setEditDueDate}
               status={editStatus} setStatus={setEditStatus}
               showStatus={true}
+              tags={editTags} setTags={setEditTags} tagSuggestions={allTags}
             />
             <DialogFooter className="mt-4">
               <Button type="button" variant="outline" onClick={() => setEditTask(null)}>Cancel</Button>
