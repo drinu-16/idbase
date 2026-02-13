@@ -552,6 +552,7 @@ export type Database = {
           patient_id: string | null
           priority: string
           status: string
+          tags: string[] | null
           title: string
           updated_at: string
         }
@@ -565,6 +566,7 @@ export type Database = {
           patient_id?: string | null
           priority?: string
           status?: string
+          tags?: string[] | null
           title: string
           updated_at?: string
         }
@@ -578,6 +580,7 @@ export type Database = {
           patient_id?: string | null
           priority?: string
           status?: string
+          tags?: string[] | null
           title?: string
           updated_at?: string
         }
