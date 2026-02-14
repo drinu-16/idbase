@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { format } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -21,6 +22,7 @@ const DISCHARGE_TYPES = [
   "MCH",
   "DAMA",
   "RIP",
+  "Transferred",
 ] as const;
 
 interface Props {
@@ -30,6 +32,7 @@ interface Props {
 export default function DischargePatientDialog({ patient }: Props) {
   const [open, setOpen] = useState(false);
   const [selectedType, setSelectedType] = useState<string | null>(null);
+  const [transferredTo, setTransferredTo] = useState("");
   const [dischargeDate, setDischargeDate] = useState<Date>(new Date());
   const navigate = useNavigate();
 
@@ -37,20 +40,25 @@ export default function DischargePatientDialog({ patient }: Props) {
     setOpen(isOpen);
     if (isOpen) {
       setSelectedType(null);
+      setTransferredTo("");
       setDischargeDate(new Date());
     }
   };
 
   const handleConfirm = async () => {
     if (!selectedType) return;
+    if (selectedType === "Transferred" && !transferredTo.trim()) return;
 
+    const dischargeLabel = selectedType === "Transferred"
+      ? `Transferred to ${transferredTo.trim()}`
+      : selectedType;
     const dischargedAt = dischargeDate.toISOString();
 
     const { error: admissionError } = await supabase.from("admissions").insert({
       patient_id: patient.id,
       admitted_at: patient.date_of_admission,
       discharged_at: dischargedAt,
-      discharge_type: selectedType,
+      discharge_type: dischargeLabel,
       ward: patient.ward || null,
       bed: patient.bed || null,
       diagnosis: patient.diagnosis || null,
@@ -65,7 +73,7 @@ export default function DischargePatientDialog({ patient }: Props) {
       .from("patients")
       .update({
         discharged_at: dischargedAt,
-        discharge_type: selectedType,
+        discharge_type: dischargeLabel,
       })
       .eq("id", patient.id);
 
@@ -73,7 +81,7 @@ export default function DischargePatientDialog({ patient }: Props) {
       toast.error(error.message);
     } else {
       const patientName = `${patient.name} ${patient.surname || ""}`.trim();
-      toast.success(`${patientName} discharged (${selectedType})`);
+      toast.success(`${patientName} discharged (${dischargeLabel})`);
       setOpen(false);
       navigate("/");
     }
@@ -105,6 +113,18 @@ export default function DischargePatientDialog({ patient }: Props) {
           ))}
         </div>
 
+        {selectedType === "Transferred" && (
+          <div className="space-y-2">
+            <p className="text-sm text-muted-foreground">Transferred to (consultant name):</p>
+            <Input
+              placeholder="Enter consultant name"
+              value={transferredTo}
+              onChange={(e) => setTransferredTo(e.target.value)}
+              autoFocus
+            />
+          </div>
+        )}
+
         <div className="space-y-2 pt-2">
           <p className="text-sm text-muted-foreground">Discharge date:</p>
           <Popover>
@@ -133,7 +153,7 @@ export default function DischargePatientDialog({ patient }: Props) {
 
         <Button
           onClick={handleConfirm}
-          disabled={!selectedType}
+          disabled={!selectedType || (selectedType === "Transferred" && !transferredTo.trim())}
           variant="destructive"
           className="w-full mt-2"
         >
