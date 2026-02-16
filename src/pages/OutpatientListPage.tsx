@@ -6,10 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { CalendarCheck, Trash2 } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { CalendarCheck, Trash2, CalendarDays } from "lucide-react";
 import AppHeader from "@/components/AppHeader";
 import AddOutpatientEntryDialog from "@/components/outpatient/AddOutpatientEntryDialog";
 import ScanOutpatientListDialog from "@/components/outpatient/ScanOutpatientListDialog";
+import EditOutpatientEntryDialog from "@/components/outpatient/EditOutpatientEntryDialog";
 import { toast } from "sonner";
 import { format, addDays, startOfDay } from "date-fns";
 
@@ -33,9 +36,10 @@ function getNextMondayDate(): string {
   return format(monday, "yyyy-MM-dd");
 }
 
-function formatMondayLabel(dateStr: string): string {
-  const parts = dateStr.split("-");
-  return `Monday ${parts[2]}/${parts[1]}/${parts[0]}`;
+function formatClinicDateLabel(dateStr: string): string {
+  const date = new Date(dateStr + "T00:00:00");
+  const dayName = format(date, "EEEE");
+  return `${dayName} ${format(date, "dd/MM/yyyy")}`;
 }
 
 export default function OutpatientListPage() {
@@ -44,7 +48,16 @@ export default function OutpatientListPage() {
   const [entries, setEntries] = useState<OutpatientEntry[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const mondayDate = useMemo(() => getNextMondayDate(), []);
+  const defaultMonday = useMemo(() => getNextMondayDate(), []);
+  const [mondayDate, setMondayDate] = useState(defaultMonday);
+  const [calendarOpen, setCalendarOpen] = useState(false);
+
+  const handleDateSelect = (date: Date | undefined) => {
+    if (date) {
+      setMondayDate(format(date, "yyyy-MM-dd"));
+      setCalendarOpen(false);
+    }
+  };
 
   const fetchEntries = async () => {
     if (!selectedTeamId) return;
@@ -99,7 +112,24 @@ export default function OutpatientListPage() {
             {/* Monday Clinic Section */}
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-                <CardTitle className="text-lg">{formatMondayLabel(mondayDate)}</CardTitle>
+                <div className="flex items-center gap-2">
+                  <CardTitle className="text-lg">{formatClinicDateLabel(mondayDate)}</CardTitle>
+                  <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
+                    <PopoverTrigger asChild>
+                      <Button variant="ghost" size="icon" className="h-7 w-7">
+                        <CalendarDays className="h-4 w-4 text-muted-foreground" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={new Date(mondayDate + "T00:00:00")}
+                        onSelect={handleDateSelect}
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </div>
                 <div className="flex items-center gap-2">
                   {selectedTeamId && permissions.canWrite && (
                     <>
@@ -123,7 +153,7 @@ export default function OutpatientListPage() {
                 {mondayEntries.length === 0 ? (
                   <p className="text-sm text-muted-foreground text-center">No patients for this Monday.</p>
                 ) : (
-                  <EntryTable entries={mondayEntries} onDelete={handleDelete} canWrite={permissions.canWrite} />
+                  <EntryTable entries={mondayEntries} onDelete={handleDelete} onUpdated={fetchEntries} canWrite={permissions.canWrite} />
                 )}
               </CardContent>
             </Card>
@@ -147,7 +177,7 @@ export default function OutpatientListPage() {
                 {followUpEntries.length === 0 ? (
                   <p className="text-sm text-muted-foreground text-center">No follow-up patients.</p>
                 ) : (
-                  <EntryTable entries={followUpEntries} onDelete={handleDelete} canWrite={permissions.canWrite} />
+                  <EntryTable entries={followUpEntries} onDelete={handleDelete} onUpdated={fetchEntries} canWrite={permissions.canWrite} />
                 )}
               </CardContent>
             </Card>
@@ -161,10 +191,12 @@ export default function OutpatientListPage() {
 function EntryTable({
   entries,
   onDelete,
+  onUpdated,
   canWrite,
 }: {
   entries: OutpatientEntry[];
   onDelete: (id: string) => void;
+  onUpdated: () => void;
   canWrite: boolean;
 }) {
   return (
@@ -177,7 +209,7 @@ function EntryTable({
             <TableHead>ID</TableHead>
             <TableHead>Reason</TableHead>
             <TableHead>Comments</TableHead>
-            {canWrite && <TableHead className="w-10"></TableHead>}
+            {canWrite && <TableHead className="w-20"></TableHead>}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -190,9 +222,12 @@ function EntryTable({
               <TableCell className="text-muted-foreground max-w-[200px] truncate">{e.comments || "—"}</TableCell>
               {canWrite && (
                 <TableCell>
-                  <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onDelete(e.id)}>
-                    <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
-                  </Button>
+                  <div className="flex items-center gap-1">
+                    <EditOutpatientEntryDialog entry={e} onUpdated={onUpdated} />
+                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onDelete(e.id)}>
+                      <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
+                    </Button>
+                  </div>
                 </TableCell>
               )}
             </TableRow>
