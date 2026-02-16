@@ -303,6 +303,56 @@ export type Database = {
           },
         ]
       }
+      outpatient_list_entries: {
+        Row: {
+          clinic_date: string | null
+          comments: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          list_type: string
+          patient_id_number: string | null
+          patient_name: string
+          patient_surname: string | null
+          reason: string | null
+          team_id: string | null
+        }
+        Insert: {
+          clinic_date?: string | null
+          comments?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          list_type?: string
+          patient_id_number?: string | null
+          patient_name: string
+          patient_surname?: string | null
+          reason?: string | null
+          team_id?: string | null
+        }
+        Update: {
+          clinic_date?: string | null
+          comments?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          list_type?: string
+          patient_id_number?: string | null
+          patient_name?: string
+          patient_surname?: string | null
+          reason?: string | null
+          team_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "outpatient_list_entries_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       patient_notes: {
         Row: {
           content: string

@@ -2,3 +2,6 @@ project_id = "gbltpwcinodzerqgeorx"
 
 [functions.change-role]
 verify_jwt = false
+
+[functions.extract-outpatient-list]
+verify_jwt = false
