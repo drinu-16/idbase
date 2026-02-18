@@ -32,6 +32,7 @@ interface OutpatientEntry {
   clinic_date: string | null;
   created_at: string;
   patient_id?: string | null;
+  mop_timeframe?: string | null;
 }
 
 function getNextMondayDate(): string {
@@ -300,6 +301,8 @@ function EntryTable({
             <TableHead>Name</TableHead>
             <TableHead>Surname</TableHead>
             <TableHead>ID</TableHead>
+            {showPatientLink && <TableHead>Submitted</TableHead>}
+            {showPatientLink && <TableHead>MOP Timeframe</TableHead>}
             <TableHead>Reason</TableHead>
             <TableHead>Comments</TableHead>
             {canWrite && <TableHead className="w-20"></TableHead>}
@@ -314,14 +317,17 @@ function EntryTable({
                 className={isLinked ? "cursor-pointer hover:bg-accent/60" : ""}
                 onClick={isLinked ? () => navigate(`/patient/${e.patient_id}`) : undefined}
               >
-                <TableCell className="font-medium">
-                  {e.patient_name}
-                  {isLinked && (
-                    <span className="ml-1.5 text-xs text-primary font-normal">(inpatient)</span>
-                  )}
-                </TableCell>
+                <TableCell className="font-medium">{e.patient_name}</TableCell>
                 <TableCell>{e.patient_surname || "—"}</TableCell>
                 <TableCell className="text-muted-foreground">{e.patient_id_number || "—"}</TableCell>
+                {showPatientLink && (
+                  <TableCell className="text-muted-foreground text-xs whitespace-nowrap">
+                    {new Date(e.created_at).toLocaleDateString("en-GB")}
+                  </TableCell>
+                )}
+                {showPatientLink && (
+                  <TableCell className="text-muted-foreground">{e.mop_timeframe || "—"}</TableCell>
+                )}
                 <TableCell>{e.reason || "—"}</TableCell>
                 <TableCell className="text-muted-foreground max-w-[200px] truncate">{e.comments || "—"}</TableCell>
                 {canWrite && (
