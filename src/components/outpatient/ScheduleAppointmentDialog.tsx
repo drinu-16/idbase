@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { CalendarClock, ChevronsUpDown, Check } from "lucide-react";
+import { ChevronsUpDown, Check, Copy, Mail } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useTeams } from "@/hooks/useTeams";
@@ -52,6 +52,7 @@ export default function ScheduleAppointmentDialog({ open, onOpenChange, outpatie
   const [customSurname, setCustomSurname] = useState("");
   const [customId, setCustomId] = useState("");
   const [emailBody, setEmailBody] = useState("");
+  const [copied, setCopied] = useState(false);
 
   const [dbPatients, setDbPatients] = useState<Patient[]>([]);
 
@@ -139,12 +140,11 @@ ${senderName}`, [senderName]);
     setFromEmail(userEmail);
   };
 
-  const handleSend = () => {
+  const handleOpenOutlook = () => {
     const parts: string[] = [];
     parts.push(`subject=${encodeURIComponent(subject)}`);
     parts.push(`body=${encodeURIComponent(emailBody)}`);
     if (ccEmail.trim()) parts.push(`cc=${encodeURIComponent(ccEmail.trim())}`);
-    if (fromEmail.trim()) parts.push(`from=${encodeURIComponent(fromEmail.trim())}`);
     const mailto = `mailto:${encodeURIComponent(toEmail)}?${parts.join("&")}`;
     const a = document.createElement("a");
     a.href = mailto;
@@ -153,6 +153,22 @@ ${senderName}`, [senderName]);
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
+  };
+
+  const handleCopy = async () => {
+    const text = [
+      `To: ${toEmail}`,
+      ccEmail.trim() ? `CC: ${ccEmail.trim()}` : null,
+      fromEmail.trim() ? `From: ${fromEmail.trim()}` : null,
+      `Subject: ${subject}`,
+      "",
+      emailBody,
+    ]
+      .filter((l) => l !== null)
+      .join("\n");
+    await navigator.clipboard.writeText(text);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
 
   return (
@@ -273,10 +289,14 @@ ${senderName}`, [senderName]);
           </div>
         </div>
 
-        <DialogFooter className="mt-2">
+        <DialogFooter className="mt-2 flex-wrap gap-2">
           <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={handleSend} className="gap-1.5">
-            <CalendarClock className="h-4 w-4" /> Open in Email Client
+          <Button variant="outline" onClick={handleCopy} className="gap-1.5">
+            {copied ? <Check className="h-4 w-4 text-primary" /> : <Copy className="h-4 w-4" />}
+            {copied ? "Copied!" : "Copy Email"}
+          </Button>
+          <Button onClick={handleOpenOutlook} className="gap-1.5">
+            <Mail className="h-4 w-4" /> Open in Outlook
           </Button>
         </DialogFooter>
       </DialogContent>
