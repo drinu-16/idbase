@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Users, ArrowUpDown, ChevronUp, ChevronDown, Printer, ArrowRight, TrendingUp, TrendingDown } from "lucide-react";
+import { Users, ArrowUpDown, ChevronUp, ChevronDown, Printer, TrendingUp, TrendingDown, RefreshCw } from "lucide-react";
 import AppHeader from "@/components/AppHeader";
 import type { Tables } from "@/integrations/supabase/types";
 import AddPatientDialog from "@/components/dashboard/AddPatientDialog";
@@ -87,8 +87,15 @@ export default function PatientListPage() {
   const [patients, setPatients] = useState<Patient[]>([]);
   const [bloodMap, setBloodMap] = useState<PatientBloodMap>({});
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [sortKey, setSortKey] = useState("ward");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    await fetchPatients();
+    setRefreshing(false);
+  };
 
   const fetchPatients = async () => {
     if (!selectedTeamId) return;
@@ -199,6 +206,15 @@ export default function PatientListPage() {
         }
         right={
           <>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={handleRefresh}
+              disabled={refreshing}
+            >
+              <RefreshCw className={`h-4 w-4 mr-1 ${refreshing ? "animate-spin" : ""}`} />
+              {refreshing ? "Refreshing…" : "Refresh"}
+            </Button>
             {selectedTeamId && (
               <Button
                 size="sm"
