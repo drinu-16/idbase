@@ -1,14 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/useAuth";
 import { useTeams } from "@/hooks/useTeams";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Users, ArrowUpDown, ChevronUp, ChevronDown, Printer } from "lucide-react";
+import { Users, ArrowUpDown, ChevronUp, ChevronDown, Printer, ArrowRight, TrendingUp, TrendingDown } from "lucide-react";
 import AppHeader from "@/components/AppHeader";
 import type { Tables } from "@/integrations/supabase/types";
 import AddPatientDialog from "@/components/dashboard/AddPatientDialog";
@@ -16,8 +14,25 @@ import EditPatientDialog from "@/components/dashboard/EditPatientDialog";
 import { useUserRole } from "@/hooks/useUserRole";
 
 type Patient = Tables<"patients">;
+type BloodResult = Tables<"blood_results">;
 
-const COLUMNS = [
+// Canonical test names to display, with display label and canonical DB name(s) to match
+const BLOOD_TESTS: { label: string; names: string[] }[] = [
+  { label: "WBC", names: ["WBC", "White Blood Count", "WCC", "Leukocytes"] },
+  { label: "Neut", names: ["Neutrophils", "Neut", "Neutrophil Count", "Neutrophil"] },
+  { label: "Hb", names: ["Hb", "Haemoglobin", "Hemoglobin", "HGB"] },
+  { label: "CRP", names: ["CRP", "C-Reactive Protein"] },
+  { label: "Cr", names: ["Cr", "Creatinine"] },
+  { label: "eGFR", names: ["eGFR", "GFR"] },
+  { label: "K", names: ["K", "Potassium"] },
+  { label: "Na", names: ["Na", "Sodium"] },
+  { label: "ESR", names: ["ESR", "Erythrocyte Sedimentation Rate"] },
+  { label: "Trop", names: ["Troponin", "Trop", "Troponin I", "Troponin T", "hsTrop", "hs-Troponin"] },
+  { label: "BNP", names: ["Nt-proBNP", "NT-proBNP", "BNP", "proBNP", "NT proBNP"] },
+  { label: "D-Dim", names: ["D-Dimer", "D Dimer", "DDimer"] },
+];
+
+const SORT_COLUMNS = [
   { key: "ward", label: "Ward" },
   { key: "bed", label: "Bed" },
   { key: "name", label: "Name" },
@@ -28,12 +43,53 @@ const COLUMNS = [
   { key: "diagnosis", label: "Diagnosis" },
 ];
 
+// For each patient × test, hold the last two values sorted by collected_at desc
+type TestTrend = { prev: number | null; latest: number | null };
+type PatientBloodMap = Record<string, Record<string, TestTrend>>; // patientId → testLabel → trend
+
+function matchTestLabel(testName: string): string | null {
+  const lower = testName.toLowerCase();
+  for (const t of BLOOD_TESTS) {
+    if (t.names.some((n) => n.toLowerCase() === lower)) return t.label;
+  }
+  return null;
+}
+
+function TrendCell({ trend }: { trend: TestTrend | undefined }) {
+  if (!trend || trend.latest == null) {
+    return <span className="text-muted-foreground/40 text-xs">—</span>;
+  }
+
+  const { prev, latest } = trend;
+  const hasPrev = prev != null && prev !== latest;
+
+  let Arrow: React.ReactNode = null;
+  if (hasPrev) {
+    const up = latest > prev!;
+    Arrow = up ? (
+      <TrendingUp className="inline h-3 w-3 mx-0.5 text-destructive shrink-0" />
+    ) : (
+      <TrendingDown className="inline h-3 w-3 mx-0.5 text-primary shrink-0" />
+    );
+  }
+
+  return (
+    <span className="inline-flex items-center gap-0.5 text-xs whitespace-nowrap">
+      {hasPrev && (
+        <span className="text-muted-foreground">{prev}</span>
+      )}
+      {Arrow}
+      <span className="font-semibold text-foreground">{latest}</span>
+    </span>
+  );
+}
+
 export default function PatientListPage() {
-  const { user } = useAuth();
   const navigate = useNavigate();
-  const { teams, selectedTeamId, setSelectedTeamId, loading: teamsLoading } = useTeams();
+  const { selectedTeamId, loading: teamsLoading } = useTeams();
   const { permissions } = useUserRole();
   const [patients, setPatients] = useState<Patient[]>([]);
+  const [bloodMap, setBloodMap] = useState<PatientBloodMap>({});
   const [loading, setLoading] = useState(true);
   const [sortKey, setSortKey] = useState("ward");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
@@ -41,12 +97,41 @@ export default function PatientListPage() {
   const fetchPatients = async () => {
     if (!selectedTeamId) return;
     setLoading(true);
-    const { data } = await supabase
+
+    const { data: patientData } = await supabase
       .from("patients")
       .select("*")
       .eq("team_id", selectedTeamId)
       .order("name");
-    setPatients(data || []);
+
+    const pts = patientData || [];
+    setPatients(pts);
+
+    if (pts.length > 0) {
+      const ids = pts.map((p) => p.id);
+      // Fetch latest blood results for all patients in one query, ordered newest first
+      const { data: bloodData } = await supabase
+        .from("blood_results")
+        .select("patient_id, test_name, result_value, collected_at")
+        .in("patient_id", ids)
+        .order("collected_at", { ascending: false });
+
+      // Build map: patientId → testLabel → [latest, penultimate]
+      const map: PatientBloodMap = {};
+      for (const row of bloodData || []) {
+        const label = matchTestLabel(row.test_name);
+        if (!label) continue;
+        if (!map[row.patient_id]) map[row.patient_id] = {};
+        const existing = map[row.patient_id][label];
+        if (!existing) {
+          map[row.patient_id][label] = { prev: null, latest: row.result_value };
+        } else if (existing.prev == null && row.result_value !== existing.latest) {
+          map[row.patient_id][label] = { ...existing, prev: row.result_value };
+        }
+      }
+      setBloodMap(map);
+    }
+
     setLoading(false);
   };
 
@@ -78,7 +163,7 @@ export default function PatientListPage() {
     return Math.floor((Date.now() - new Date(p.date_of_birth).getTime()) / (1000 * 60 * 60 * 24 * 365.25));
   };
 
-  const sortedPatients = [...inpatients].sort((a, b) => {
+  const sortedPatients = useMemo(() => [...inpatients].sort((a, b) => {
     const dir = sortDir === "asc" ? 1 : -1;
     let av: any, bv: any;
     switch (sortKey) {
@@ -95,7 +180,7 @@ export default function PatientListPage() {
     if (av < bv) return -1 * dir;
     if (av > bv) return 1 * dir;
     return 0;
-  });
+  }), [inpatients, sortKey, sortDir]);
 
   const SortIcon = ({ col }: { col: string }) => {
     if (sortKey !== col) return <ArrowUpDown className="inline ml-1 h-3 w-3 opacity-40" />;
@@ -121,7 +206,7 @@ export default function PatientListPage() {
             {selectedTeamId && (
               <Button
                 size="sm"
-                className="bg-green-600 hover:bg-green-700 text-white"
+                variant="secondary"
                 onClick={() => navigate(`/patients/print?teamId=${selectedTeamId}`)}
               >
                 <Printer className="h-4 w-4 mr-1" /> Print View
@@ -134,7 +219,7 @@ export default function PatientListPage() {
         }
       />
 
-      <main className="mx-auto max-w-6xl p-4">
+      <main className="mx-auto max-w-[1600px] p-4">
         {loading ? (
           <div className="text-center text-muted-foreground py-12">Loading...</div>
         ) : (
@@ -143,38 +228,80 @@ export default function PatientListPage() {
               {inpatients.length === 0 ? (
                 <p className="text-sm text-muted-foreground text-center">No inpatients.</p>
               ) : (
-                <div className="overflow-x-auto -mx-4 sm:mx-0">
-                  <Table className="min-w-[700px]">
+                <div className="overflow-x-auto">
+                  <Table className="min-w-max text-sm">
                     <TableHeader>
                       <TableRow>
-                        {COLUMNS.map((col) => (
+                        {SORT_COLUMNS.map((col) => (
                           <TableHead
                             key={col.key}
-                            className="cursor-pointer select-none whitespace-nowrap hover:text-foreground"
+                            className="cursor-pointer select-none whitespace-nowrap hover:text-foreground px-3 py-2"
                             onClick={() => toggleSort(col.key)}
                           >
                             {col.label}<SortIcon col={col.key} />
                           </TableHead>
                         ))}
-                        <TableHead></TableHead>
+                        {/* Blood test headers */}
+                        <TableHead className="px-2 py-2">
+                          <div className="w-px bg-border h-4 inline-block mr-2" />
+                        </TableHead>
+                        {BLOOD_TESTS.map((t) => (
+                          <TableHead
+                            key={t.label}
+                            className="whitespace-nowrap text-center px-2 py-2 text-xs font-semibold text-muted-foreground"
+                          >
+                            {t.label}
+                          </TableHead>
+                        ))}
+                        <TableHead className="px-2" />
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {sortedPatients.map((p) => (
-                        <TableRow key={p.id} className="cursor-pointer hover:bg-secondary/50" onClick={() => navigate(`/patient/${p.id}`)}>
-                          <TableCell className="whitespace-nowrap"><Badge variant="outline">{p.ward}</Badge></TableCell>
-                          <TableCell className="whitespace-nowrap">{p.bed || "—"}</TableCell>
-                          <TableCell className="font-medium whitespace-nowrap">{p.name}</TableCell>
-                          <TableCell className="whitespace-nowrap">{p.surname || "—"}</TableCell>
-                          <TableCell className="text-muted-foreground whitespace-nowrap">{p.medical_record_number || "—"}</TableCell>
-                          <TableCell className="whitespace-nowrap">{getAge(p) != null ? getAge(p) : "—"}</TableCell>
-                          <TableCell className="whitespace-nowrap">{getLOS(p) != null ? `${getLOS(p)}d` : "—"}</TableCell>
-                          <TableCell className="max-w-[200px] truncate">{p.diagnosis || "—"}</TableCell>
-                          <TableCell onClick={(e) => e.stopPropagation()}>
-                            {permissions.canWrite && <EditPatientDialog patient={p} onUpdated={fetchPatients} />}
-                          </TableCell>
-                        </TableRow>
-                      ))}
+                      {sortedPatients.map((p) => {
+                        const pBlood = bloodMap[p.id] || {};
+                        return (
+                          <TableRow
+                            key={p.id}
+                            className="cursor-pointer hover:bg-secondary/50"
+                            onClick={() => navigate(`/patient/${p.id}`)}
+                          >
+                            <TableCell className="whitespace-nowrap px-3 py-2">
+                              <Badge variant="outline">{p.ward}</Badge>
+                            </TableCell>
+                            <TableCell className="whitespace-nowrap px-3 py-2">{p.bed || "—"}</TableCell>
+                            <TableCell className="font-medium whitespace-nowrap px-3 py-2">{p.name}</TableCell>
+                            <TableCell className="whitespace-nowrap px-3 py-2">{p.surname || "—"}</TableCell>
+                            <TableCell className="text-muted-foreground whitespace-nowrap px-3 py-2">
+                              {p.medical_record_number || "—"}
+                            </TableCell>
+                            <TableCell className="whitespace-nowrap px-3 py-2">
+                              {getAge(p) != null ? getAge(p) : "—"}
+                            </TableCell>
+                            <TableCell className="whitespace-nowrap px-3 py-2">
+                              {getLOS(p) != null ? `${getLOS(p)}d` : "—"}
+                            </TableCell>
+                            <TableCell className="max-w-[180px] truncate px-3 py-2">{p.diagnosis || "—"}</TableCell>
+                            {/* Divider */}
+                            <TableCell className="px-2 py-2">
+                              <div className="w-px bg-border h-4" />
+                            </TableCell>
+                            {/* Blood test trend cells */}
+                            {BLOOD_TESTS.map((t) => (
+                              <TableCell key={t.label} className="text-center px-2 py-2">
+                                <TrendCell trend={pBlood[t.label]} />
+                              </TableCell>
+                            ))}
+                            <TableCell
+                              className="px-2 py-2"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              {permissions.canWrite && (
+                                <EditPatientDialog patient={p} onUpdated={fetchPatients} />
+                              )}
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
                     </TableBody>
                   </Table>
                 </div>
