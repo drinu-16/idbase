@@ -40,7 +40,6 @@ const SORT_COLUMNS = [
   { key: "id", label: "ID" },
   { key: "age", label: "Age" },
   { key: "los", label: "LOS" },
-  { key: "diagnosis", label: "Diagnosis" },
 ];
 
 // For each patient × test, hold the last two values sorted by collected_at desc
@@ -266,8 +265,7 @@ export default function PatientListPage() {
                             <TableCell className="whitespace-nowrap px-3 py-2">
                               {getLOS(p) != null ? `${getLOS(p)}d` : "—"}
                             </TableCell>
-                            <TableCell className="max-w-[160px] truncate px-3 py-2">{p.diagnosis || "—"}</TableCell>
-                            {/* Inline investigations list */}
+                             {/* Inline investigations list */}
                             <TableCell className="px-3 py-2">
                               <div className="flex flex-wrap gap-1">
                                 {BLOOD_TESTS.map((t) =>
