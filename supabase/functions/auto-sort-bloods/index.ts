@@ -38,7 +38,10 @@ serve(async (req) => {
             role: "system",
             content: `You are a clinical laboratory data organizer. Given a list of blood test names from a patient's record, do two things:
 
-1. MERGE DUPLICATES: Identify tests that are the same but named differently (e.g. "Plt" and "Platelets", "Cr" and "Creatinine", "Bili" and "Bilirubin", "Hb" and "Haemoglobin", "WCC" and "WBC"). For each duplicate pair, pick the standard full clinical name as the canonical name.
+1. MERGE DUPLICATES: Identify tests that are the same but named differently (e.g. "Plt" and "Platelets", "Cr" and "Creatinine", "Bili" and "Bilirubin", "Hb" and "Haemoglobin"). For each duplicate pair, pick the standard full clinical name as the canonical name.
+
+CRITICAL NAME EQUIVALENCES — these MUST always be merged into a single canonical name:
+- "WBC", "White Blood Count", "White Cell Count", "WCC", "Leukocytes", "Leucocytes", "White Blood Cells", "Total WBC" → canonical name: "WBC"
 
 2. GROUP INTO CATEGORIES: Assign each unique test to exactly one clinical category. Use these standard categories:
 - "CBC" (Full blood count: WBC, Hb, Plt, MCV, MCH, MCHC, RCC, Hct, RDW, MPV, Neutrophils, Lymphocytes, Monocytes, Eosinophils, Basophils, Reticulocytes)

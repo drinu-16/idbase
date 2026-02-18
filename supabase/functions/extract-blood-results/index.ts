@@ -62,6 +62,7 @@ Array of { "test_name": string, "value": number|null, "collected_at": "YYYY-MM-D
 - Multi-column tables with dates across top: create separate entries per date.
 - Parse dates like "25Jan26" as "2026-01-25".
 - Use clinical abbreviations: Hb, WBC, CRP, Na, K, Cr, Plt, MCV, MCH, MCHC, RCC, Hct, ALP, GGT, ALT, RDW, MPV, ESR, eGFR, Adj Ca, PO4, Mg, Cl, Bili, Alb, Urea.
+- CRITICAL NAME NORMALISATION: Always use "WBC" regardless of how it appears — "White Blood Count", "White Cell Count", "WCC", "Leukocytes", "Leucocytes", "White Blood Cells", "Total WBC" must ALL be stored as "WBC".
 - Non-numeric values → null. Ignore units/arrows/asterisks.
 - IMPORTANT: Extract reference ranges when shown (e.g. "3.5-5.0", "(135-145)", "Normal: 0-6"). Put the low end in range_low, high end in range_high. If only one bound is shown (e.g. "<6"), use null for the missing bound. If no range is visible, use null for both.
 
