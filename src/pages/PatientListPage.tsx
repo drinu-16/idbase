@@ -55,10 +55,8 @@ function matchTestLabel(testName: string): string | null {
   return null;
 }
 
-function TrendCell({ trend }: { trend: TestTrend | undefined }) {
-  if (!trend || trend.latest == null) {
-    return <span className="text-muted-foreground/40 text-xs">—</span>;
-  }
+function TrendChip({ label, trend }: { label: string; trend: TestTrend | undefined }) {
+  if (!trend || trend.latest == null) return null;
 
   const { prev, latest } = trend;
   const hasPrev = prev != null && prev !== latest;
@@ -67,17 +65,16 @@ function TrendCell({ trend }: { trend: TestTrend | undefined }) {
   if (hasPrev) {
     const up = latest > prev!;
     Arrow = up ? (
-      <TrendingUp className="inline h-3 w-3 mx-0.5 text-destructive shrink-0" />
+      <TrendingUp className="inline h-2.5 w-2.5 shrink-0 text-destructive" />
     ) : (
-      <TrendingDown className="inline h-3 w-3 mx-0.5 text-primary shrink-0" />
+      <TrendingDown className="inline h-2.5 w-2.5 shrink-0 text-primary" />
     );
   }
 
   return (
-    <span className="inline-flex items-center gap-0.5 text-xs whitespace-nowrap">
-      {hasPrev && (
-        <span className="text-muted-foreground">{prev}</span>
-      )}
+    <span className="inline-flex items-center gap-0.5 rounded border border-border bg-muted/50 px-1.5 py-0.5 text-xs whitespace-nowrap">
+      <span className="text-muted-foreground font-medium">{label}:</span>
+      {hasPrev && <span className="text-muted-foreground">{prev}</span>}
       {Arrow}
       <span className="font-semibold text-foreground">{latest}</span>
     </span>
@@ -229,7 +226,7 @@ export default function PatientListPage() {
                 <p className="text-sm text-muted-foreground text-center">No inpatients.</p>
               ) : (
                 <div className="overflow-x-auto">
-                  <Table className="min-w-max text-sm">
+                  <Table className="min-w-[900px] text-sm">
                     <TableHeader>
                       <TableRow>
                         {SORT_COLUMNS.map((col) => (
@@ -241,18 +238,7 @@ export default function PatientListPage() {
                             {col.label}<SortIcon col={col.key} />
                           </TableHead>
                         ))}
-                        {/* Blood test headers */}
-                        <TableHead className="px-2 py-2">
-                          <div className="w-px bg-border h-4 inline-block mr-2" />
-                        </TableHead>
-                        {BLOOD_TESTS.map((t) => (
-                          <TableHead
-                            key={t.label}
-                            className="whitespace-nowrap text-center px-2 py-2 text-xs font-semibold text-muted-foreground"
-                          >
-                            {t.label}
-                          </TableHead>
-                        ))}
+                        <TableHead className="px-3 py-2 text-muted-foreground text-xs font-semibold">Investigations</TableHead>
                         <TableHead className="px-2" />
                       </TableRow>
                     </TableHeader>
@@ -280,17 +266,20 @@ export default function PatientListPage() {
                             <TableCell className="whitespace-nowrap px-3 py-2">
                               {getLOS(p) != null ? `${getLOS(p)}d` : "—"}
                             </TableCell>
-                            <TableCell className="max-w-[180px] truncate px-3 py-2">{p.diagnosis || "—"}</TableCell>
-                            {/* Divider */}
-                            <TableCell className="px-2 py-2">
-                              <div className="w-px bg-border h-4" />
+                            <TableCell className="max-w-[160px] truncate px-3 py-2">{p.diagnosis || "—"}</TableCell>
+                            {/* Inline investigations list */}
+                            <TableCell className="px-3 py-2">
+                              <div className="flex flex-wrap gap-1">
+                                {BLOOD_TESTS.map((t) =>
+                                  pBlood[t.label]?.latest != null ? (
+                                    <TrendChip key={t.label} label={t.label} trend={pBlood[t.label]} />
+                                  ) : null
+                                )}
+                                {Object.keys(pBlood).length === 0 && (
+                                  <span className="text-xs text-muted-foreground/50">No results</span>
+                                )}
+                              </div>
                             </TableCell>
-                            {/* Blood test trend cells */}
-                            {BLOOD_TESTS.map((t) => (
-                              <TableCell key={t.label} className="text-center px-2 py-2">
-                                <TrendCell trend={pBlood[t.label]} />
-                              </TableCell>
-                            ))}
                             <TableCell
                               className="px-2 py-2"
                               onClick={(e) => e.stopPropagation()}
