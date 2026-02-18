@@ -29,7 +29,6 @@ export default function PrintOutpatientListPage() {
   const teamName = searchParams.get("teamName") || "";
 
   const [mondayEntries, setMondayEntries] = useState<OutpatientEntry[]>([]);
-  const [followUpEntries, setFollowUpEntries] = useState<OutpatientEntry[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -40,13 +39,11 @@ export default function PrintOutpatientListPage() {
         .from("outpatient_list_entries")
         .select("*")
         .eq("team_id", teamId)
+        .eq("list_type", "monday_clinic")
+        .eq("clinic_date", clinicDate!)
         .order("created_at");
 
-      const all = (data as OutpatientEntry[]) || [];
-      setMondayEntries(
-        all.filter((e) => e.list_type === "monday_clinic" && e.clinic_date === clinicDate)
-      );
-      setFollowUpEntries(all.filter((e) => e.list_type === "follow_up"));
+      setMondayEntries((data as OutpatientEntry[]) || []);
       setLoading(false);
     };
     fetchEntries();
@@ -130,39 +127,6 @@ export default function PrintOutpatientListPage() {
           <p className="text-xs text-gray-400 mt-1">{mondayEntries.length} patient(s)</p>
         </section>
 
-        {/* Follow Ups */}
-        <section>
-          <h2 className="text-lg font-semibold border-b border-gray-300 pb-1 mb-3">Follow Ups</h2>
-          {followUpEntries.length === 0 ? (
-            <p className="text-sm text-gray-400 italic">No follow-up patients.</p>
-          ) : (
-            <table className="w-full text-sm border-collapse border border-gray-300">
-              <thead>
-                <tr className="bg-gray-100">
-                  <th className="border border-gray-300 px-2 py-1 text-left">#</th>
-                  <th className="border border-gray-300 px-2 py-1 text-left">Name</th>
-                  <th className="border border-gray-300 px-2 py-1 text-left">Surname</th>
-                  <th className="border border-gray-300 px-2 py-1 text-left">ID Number</th>
-                  <th className="border border-gray-300 px-2 py-1 text-left">Reason</th>
-                  <th className="border border-gray-300 px-2 py-1 text-left">Comments</th>
-                </tr>
-              </thead>
-              <tbody>
-                {followUpEntries.map((e, i) => (
-                  <tr key={e.id} className="even:bg-gray-50">
-                    <td className="border border-gray-300 px-2 py-1 text-gray-500">{i + 1}</td>
-                    <td className="border border-gray-300 px-2 py-1 font-medium">{e.patient_name}</td>
-                    <td className="border border-gray-300 px-2 py-1">{e.patient_surname || "—"}</td>
-                    <td className="border border-gray-300 px-2 py-1">{e.patient_id_number || "—"}</td>
-                    <td className="border border-gray-300 px-2 py-1">{e.reason || "—"}</td>
-                    <td className="border border-gray-300 px-2 py-1">{e.comments || "—"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-          <p className="text-xs text-gray-400 mt-1">{followUpEntries.length} patient(s)</p>
-        </section>
       </div>
     </div>
   );

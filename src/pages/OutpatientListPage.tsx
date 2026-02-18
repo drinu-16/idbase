@@ -8,7 +8,10 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
-import { CalendarCheck, Trash2, CalendarDays, Printer } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { CalendarCheck, Trash2, CalendarDays, Printer, Mail } from "lucide-react";
 import AppHeader from "@/components/AppHeader";
 import AddOutpatientEntryDialog from "@/components/outpatient/AddOutpatientEntryDialog";
 import ScanOutpatientListDialog from "@/components/outpatient/ScanOutpatientListDialog";
@@ -53,6 +56,11 @@ export default function OutpatientListPage() {
   const defaultMonday = useMemo(() => getNextMondayDate(), []);
   const [mondayDate, setMondayDate] = useState(defaultMonday);
   const [calendarOpen, setCalendarOpen] = useState(false);
+
+  // Email settings
+  const [emailDialogOpen, setEmailDialogOpen] = useState(false);
+  const [editSenderEmail, setEditSenderEmail] = useState("");
+  const [editSenderName, setEditSenderName] = useState("");
 
   const handleDateSelect = (date: Date | undefined) => {
     if (date) {
@@ -103,6 +111,15 @@ export default function OutpatientListPage() {
             <h1 className="text-xl font-bold tracking-tight truncate">Outpatients</h1>
             <Badge variant="secondary">{totalCount}</Badge>
           </>
+        }
+        right={
+          <Button variant="ghost" size="icon" onClick={() => {
+            setEditSenderEmail(localStorage.getItem("default-sender-email") || "");
+            setEditSenderName(localStorage.getItem("default-sender-name") || "");
+            setEmailDialogOpen(true);
+          }} title="Email Settings">
+            <Mail className="h-4 w-4" />
+          </Button>
         }
       />
 
@@ -199,6 +216,45 @@ export default function OutpatientListPage() {
           </>
         )}
       </main>
+
+      {/* Email Settings Dialog */}
+      <Dialog open={emailDialogOpen} onOpenChange={setEmailDialogOpen}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Email Settings</DialogTitle></DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-1">
+              <Label>Your Email Address</Label>
+              <Input
+                type="email"
+                value={editSenderEmail}
+                onChange={(e) => setEditSenderEmail(e.target.value)}
+                placeholder="e.g. your.email@hospital.mt"
+              />
+              <p className="text-xs text-muted-foreground">Used as default sender for appointment requests</p>
+            </div>
+            <div className="space-y-1">
+              <Label>Your Name</Label>
+              <Input
+                value={editSenderName}
+                onChange={(e) => setEditSenderName(e.target.value)}
+                placeholder="e.g. Dr Smith"
+              />
+              <p className="text-xs text-muted-foreground">Name used to sign off template emails</p>
+            </div>
+            <Button
+              className="w-full"
+              onClick={() => {
+                localStorage.setItem("default-sender-email", editSenderEmail.trim());
+                localStorage.setItem("default-sender-name", editSenderName.trim());
+                toast.success("Email settings saved");
+                setEmailDialogOpen(false);
+              }}
+            >
+              Save
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
