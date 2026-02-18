@@ -31,6 +31,7 @@ interface OutpatientEntry {
   list_type: string;
   clinic_date: string | null;
   created_at: string;
+  patient_id?: string | null;
 }
 
 function getNextMondayDate(): string {
@@ -219,7 +220,7 @@ export default function OutpatientListPage() {
                 {followUpEntries.length === 0 ? (
                   <p className="text-sm text-muted-foreground text-center">No follow-up patients.</p>
                 ) : (
-                  <EntryTable entries={followUpEntries} onDelete={handleDelete} onUpdated={fetchEntries} canWrite={permissions.canWrite} />
+                  <EntryTable entries={followUpEntries} onDelete={handleDelete} onUpdated={fetchEntries} canWrite={permissions.canWrite} showPatientLink />
                 )}
               </CardContent>
             </Card>
@@ -231,6 +232,7 @@ export default function OutpatientListPage() {
       <ScheduleAppointmentDialog
         open={scheduleOpen}
         onOpenChange={setScheduleOpen}
+        onSaved={fetchEntries}
       />
 
       {/* Email Settings Dialog */}
@@ -280,12 +282,16 @@ function EntryTable({
   onDelete,
   onUpdated,
   canWrite,
+  showPatientLink = false,
 }: {
   entries: OutpatientEntry[];
   onDelete: (id: string) => void;
   onUpdated: () => void;
   canWrite: boolean;
+  showPatientLink?: boolean;
 }) {
+  const navigate = useNavigate();
+
   return (
     <div className="overflow-x-auto">
       <Table>
@@ -300,25 +306,37 @@ function EntryTable({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {entries.map((e) => (
-            <TableRow key={e.id}>
-              <TableCell className="font-medium">{e.patient_name}</TableCell>
-              <TableCell>{e.patient_surname || "—"}</TableCell>
-              <TableCell className="text-muted-foreground">{e.patient_id_number || "—"}</TableCell>
-              <TableCell>{e.reason || "—"}</TableCell>
-              <TableCell className="text-muted-foreground max-w-[200px] truncate">{e.comments || "—"}</TableCell>
-              {canWrite && (
-                <TableCell>
-                  <div className="flex items-center gap-1">
-                    <EditOutpatientEntryDialog entry={e} onUpdated={onUpdated} />
-                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onDelete(e.id)}>
-                      <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
-                    </Button>
-                  </div>
+          {entries.map((e) => {
+            const isLinked = showPatientLink && !!e.patient_id;
+            return (
+              <TableRow
+                key={e.id}
+                className={isLinked ? "cursor-pointer hover:bg-accent/60" : ""}
+                onClick={isLinked ? () => navigate(`/patient/${e.patient_id}`) : undefined}
+              >
+                <TableCell className="font-medium">
+                  {e.patient_name}
+                  {isLinked && (
+                    <span className="ml-1.5 text-xs text-primary font-normal">(inpatient)</span>
+                  )}
                 </TableCell>
-              )}
-            </TableRow>
-          ))}
+                <TableCell>{e.patient_surname || "—"}</TableCell>
+                <TableCell className="text-muted-foreground">{e.patient_id_number || "—"}</TableCell>
+                <TableCell>{e.reason || "—"}</TableCell>
+                <TableCell className="text-muted-foreground max-w-[200px] truncate">{e.comments || "—"}</TableCell>
+                {canWrite && (
+                  <TableCell onClick={(ev) => ev.stopPropagation()}>
+                    <div className="flex items-center gap-1">
+                      <EditOutpatientEntryDialog entry={e} onUpdated={onUpdated} />
+                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onDelete(e.id)}>
+                        <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
+                      </Button>
+                    </div>
+                  </TableCell>
+                )}
+              </TableRow>
+            );
+          })}
         </TableBody>
       </Table>
     </div>
