@@ -18,7 +18,7 @@ type BloodResult = Tables<"blood_results">;
 
 // Canonical test names to display, with display label and canonical DB name(s) to match
 const BLOOD_TESTS: { label: string; names: string[] }[] = [
-  { label: "WBC", names: ["WBC", "White Blood Count", "WCC", "Leukocytes"] },
+  { label: "WBC", names: ["WBC", "White Blood Count", "White Cell Count", "WCC", "Leukocytes", "Leucocytes", "White Blood Cells", "Total WBC"] },
   { label: "Neut", names: ["Neutrophils", "Neut", "Neutrophil Count", "Neutrophil"] },
   { label: "Hb", names: ["Hb", "Haemoglobin", "Hemoglobin", "HGB"] },
   { label: "CRP", names: ["CRP", "C-Reactive Protein"] },
