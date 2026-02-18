@@ -52,6 +52,7 @@ export default function ScheduleAppointmentDialog({ open, onOpenChange, onSaved 
   const [customName, setCustomName] = useState("");
   const [customSurname, setCustomSurname] = useState("");
   const [customId, setCustomId] = useState("");
+  const [mopTimeframe, setMopTimeframe] = useState("");
   const [emailBody, setEmailBody] = useState("");
   const [copied, setCopied] = useState(false);
 
@@ -123,6 +124,7 @@ ${senderName}`, [senderName]);
     setCustomName("");
     setCustomSurname("");
     setCustomId("");
+    setMopTimeframe("");
     setCcEmail("");
     setToEmail("rakela.quattromani@gov.mt");
     setFromEmail(userEmail);
@@ -144,6 +146,7 @@ ${senderName}`, [senderName]);
       patient_surname: isNewPatient ? customSurname.trim() || null : (selectedOption?.surname || null),
       patient_id_number: isNewPatient ? customId.trim() || null : (selectedOption?.mrn || null),
       patient_id: isNewPatient ? null : (selectedPatientId || null),
+      mop_timeframe: mopTimeframe.trim() || null,
     } as any);
     setSaving(false);
 
@@ -269,6 +272,16 @@ ${senderName}`, [senderName]);
               <Input placeholder="ID / MRN" value={customId} onChange={(e) => setCustomId(e.target.value)} />
             </div>
           )}
+
+          {/* MOP Timeframe */}
+          <div className="space-y-1">
+            <Label className="text-xs text-muted-foreground">MOP Timeframe</Label>
+            <Input
+              value={mopTimeframe}
+              onChange={(e) => setMopTimeframe(e.target.value)}
+              placeholder="e.g. 2 weeks, ASAP, 1 month"
+            />
+          </div>
 
           {/* Subject (read-only preview) */}
           <div className="space-y-1">

@@ -15,6 +15,7 @@ interface OutpatientEntry {
   patient_id_number: string | null;
   reason: string | null;
   comments: string | null;
+  mop_timeframe?: string | null;
 }
 
 interface Props {
@@ -27,6 +28,7 @@ export default function EditOutpatientEntryDialog({ entry, onUpdated }: Props) {
   const [name, setName] = useState(entry.patient_name);
   const [surname, setSurname] = useState(entry.patient_surname || "");
   const [idNumber, setIdNumber] = useState(entry.patient_id_number || "");
+  const [mopTimeframe, setMopTimeframe] = useState(entry.mop_timeframe || "");
   const [reason, setReason] = useState(entry.reason || "");
   const [comments, setComments] = useState(entry.comments || "");
 
@@ -34,6 +36,7 @@ export default function EditOutpatientEntryDialog({ entry, onUpdated }: Props) {
     setName(entry.patient_name);
     setSurname(entry.patient_surname || "");
     setIdNumber(entry.patient_id_number || "");
+    setMopTimeframe(entry.mop_timeframe || "");
     setReason(entry.reason || "");
     setComments(entry.comments || "");
     setOpen(true);
@@ -47,9 +50,10 @@ export default function EditOutpatientEntryDialog({ entry, onUpdated }: Props) {
         patient_name: name,
         patient_surname: surname || null,
         patient_id_number: idNumber || null,
+        mop_timeframe: mopTimeframe || null,
         reason: reason || null,
         comments: comments || null,
-      })
+      } as any)
       .eq("id", entry.id);
     if (error) {
       toast.error(error.message);
@@ -84,6 +88,10 @@ export default function EditOutpatientEntryDialog({ entry, onUpdated }: Props) {
             <div className="space-y-1">
               <Label>ID</Label>
               <Input value={idNumber} onChange={(e) => setIdNumber(e.target.value)} />
+            </div>
+            <div className="space-y-1">
+              <Label>MOP Timeframe</Label>
+              <Input value={mopTimeframe} onChange={(e) => setMopTimeframe(e.target.value)} placeholder="e.g. 2 weeks, ASAP" />
             </div>
             <div className="space-y-1">
               <Label>Reason</Label>

@@ -311,6 +311,7 @@ export type Database = {
           created_by: string | null
           id: string
           list_type: string
+          mop_timeframe: string | null
           patient_id: string | null
           patient_id_number: string | null
           patient_name: string
@@ -325,6 +326,7 @@ export type Database = {
           created_by?: string | null
           id?: string
           list_type?: string
+          mop_timeframe?: string | null
           patient_id?: string | null
           patient_id_number?: string | null
           patient_name: string
@@ -339,6 +341,7 @@ export type Database = {
           created_by?: string | null
           id?: string
           list_type?: string
+          mop_timeframe?: string | null
           patient_id?: string | null
           patient_id_number?: string | null
           patient_name?: string
