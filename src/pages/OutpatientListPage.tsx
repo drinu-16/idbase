@@ -8,13 +8,14 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
-import { CalendarCheck, Trash2, CalendarDays } from "lucide-react";
+import { CalendarCheck, Trash2, CalendarDays, Printer } from "lucide-react";
 import AppHeader from "@/components/AppHeader";
 import AddOutpatientEntryDialog from "@/components/outpatient/AddOutpatientEntryDialog";
 import ScanOutpatientListDialog from "@/components/outpatient/ScanOutpatientListDialog";
 import EditOutpatientEntryDialog from "@/components/outpatient/EditOutpatientEntryDialog";
 import { toast } from "sonner";
 import { format, addDays, startOfDay } from "date-fns";
+import { useNavigate } from "react-router-dom";
 
 interface OutpatientEntry {
   id: string;
@@ -45,6 +46,7 @@ function formatClinicDateLabel(dateStr: string): string {
 export default function OutpatientListPage() {
   const { teams, selectedTeamId, setSelectedTeamId, loading: teamsLoading } = useTeams();
   const { permissions } = useUserRole();
+  const navigate = useNavigate();
   const [entries, setEntries] = useState<OutpatientEntry[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -145,6 +147,19 @@ export default function OutpatientListPage() {
                         onAdded={fetchEntries}
                       />
                     </>
+                  )}
+                  {selectedTeamId && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        const teamName = teams.find((t) => t.id === selectedTeamId)?.name || "";
+                        navigate(`/outpatients/print?teamId=${selectedTeamId}&date=${mondayDate}&teamName=${encodeURIComponent(teamName)}`);
+                      }}
+                    >
+                      <Printer className="h-4 w-4 mr-1" />
+                      Print
+                    </Button>
                   )}
                   <Badge variant="secondary">{mondayEntries.length}</Badge>
                 </div>
