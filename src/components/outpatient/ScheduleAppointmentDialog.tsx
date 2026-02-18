@@ -33,10 +33,9 @@ interface PatientOption {
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  outpatientEntries?: OutpatientEntry[];
 }
 
-export default function ScheduleAppointmentDialog({ open, onOpenChange, outpatientEntries = [] }: Props) {
+export default function ScheduleAppointmentDialog({ open, onOpenChange }: Props) {
   const { user } = useAuth();
   const { selectedTeamId } = useTeams();
 
@@ -63,6 +62,7 @@ export default function ScheduleAppointmentDialog({ open, onOpenChange, outpatie
       .from("patients")
       .select("*")
       .eq("team_id", selectedTeamId)
+      .is("discharged_at", null)
       .order("name")
       .then(({ data }) => setDbPatients(data || []));
   }, [open, selectedTeamId]);
@@ -76,29 +76,15 @@ export default function ScheduleAppointmentDialog({ open, onOpenChange, outpatie
 
   // Build unified patient options: outpatient entries + DB patients (deduplicated by id)
   const patientOptions: PatientOption[] = useMemo(() => {
-    const opts: PatientOption[] = [];
-
-    // Outpatient entries first
-    outpatientEntries.forEach((e) => {
-      const name = e.patient_name;
-      const surname = e.patient_surname || "";
-      const mrn = e.patient_id_number || "";
-      const label = [name, surname].filter(Boolean).join(" ") + (mrn ? ` (${mrn})` : "") + " [OP]";
-      opts.push({ id: `op_${e.id}`, name, surname, mrn, label });
-    });
-
-    // DB patients
-    dbPatients.forEach((p) => {
+    return dbPatients.map((p) => {
       const name = p.name;
       const surname = p.surname || "";
       const mrn = p.medical_record_number || "";
-      const tag = p.discharged_at ? " [Discharged]" : p.ward ? ` [${p.ward}]` : "";
+      const tag = p.ward ? ` [${p.ward}]` : "";
       const label = [name, surname].filter(Boolean).join(" ") + (mrn ? ` (${mrn})` : "") + tag;
-      opts.push({ id: p.id, name, surname, mrn, label });
+      return { id: p.id, name, surname, mrn, label };
     });
-
-    return opts;
-  }, [outpatientEntries, dbPatients]);
+  }, [dbPatients]);
 
   const selectedOption = patientOptions.find((p) => p.id === selectedPatientId);
 
@@ -115,7 +101,7 @@ export default function ScheduleAppointmentDialog({ open, onOpenChange, outpatie
     return "";
   }, [isNewPatient, selectedOption, customName, customSurname, customId]);
 
-  const subject = subjectPatientText ? `RE: [${subjectPatientText}] MOP` : "RE: MOP";
+  const subject = subjectPatientText ? `RE: ${subjectPatientText} MOP` : "RE: MOP";
 
   const defaultBody = useMemo(() => `Dear Rakela,
 
