@@ -11,11 +11,12 @@ import { Calendar } from "@/components/ui/calendar";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { CalendarCheck, Trash2, CalendarDays, Printer, Mail } from "lucide-react";
+import { CalendarCheck, Trash2, CalendarDays, Printer, Mail, CalendarClock } from "lucide-react";
 import AppHeader from "@/components/AppHeader";
 import AddOutpatientEntryDialog from "@/components/outpatient/AddOutpatientEntryDialog";
 import ScanOutpatientListDialog from "@/components/outpatient/ScanOutpatientListDialog";
 import EditOutpatientEntryDialog from "@/components/outpatient/EditOutpatientEntryDialog";
+import ScheduleAppointmentDialog from "@/components/outpatient/ScheduleAppointmentDialog";
 import { toast } from "sonner";
 import { format, addDays, startOfDay } from "date-fns";
 import { useNavigate } from "react-router-dom";
@@ -61,6 +62,9 @@ export default function OutpatientListPage() {
   const [emailDialogOpen, setEmailDialogOpen] = useState(false);
   const [editSenderEmail, setEditSenderEmail] = useState("");
   const [editSenderName, setEditSenderName] = useState("");
+
+  // Schedule appointment dialog
+  const [scheduleOpen, setScheduleOpen] = useState(false);
 
   const handleDateSelect = (date: Date | undefined) => {
     if (date) {
@@ -113,13 +117,19 @@ export default function OutpatientListPage() {
           </>
         }
         right={
-          <Button variant="ghost" size="icon" onClick={() => {
-            setEditSenderEmail(localStorage.getItem("default-sender-email") || "");
-            setEditSenderName(localStorage.getItem("default-sender-name") || "");
-            setEmailDialogOpen(true);
-          }} title="Email Settings">
-            <Mail className="h-4 w-4" />
-          </Button>
+          <div className="flex items-center gap-1">
+            <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setScheduleOpen(true)}>
+              <CalendarClock className="h-4 w-4" />
+              Schedule Appointment
+            </Button>
+            <Button variant="ghost" size="icon" onClick={() => {
+              setEditSenderEmail(localStorage.getItem("default-sender-email") || "");
+              setEditSenderName(localStorage.getItem("default-sender-name") || "");
+              setEmailDialogOpen(true);
+            }} title="Email Settings">
+              <Mail className="h-4 w-4" />
+            </Button>
+          </div>
         }
       />
 
@@ -216,6 +226,13 @@ export default function OutpatientListPage() {
           </>
         )}
       </main>
+
+      {/* Schedule Appointment Dialog */}
+      <ScheduleAppointmentDialog
+        open={scheduleOpen}
+        onOpenChange={setScheduleOpen}
+        outpatientEntries={entries}
+      />
 
       {/* Email Settings Dialog */}
       <Dialog open={emailDialogOpen} onOpenChange={setEmailDialogOpen}>
