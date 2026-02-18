@@ -231,7 +231,6 @@ export default function OutpatientListPage() {
       <ScheduleAppointmentDialog
         open={scheduleOpen}
         onOpenChange={setScheduleOpen}
-        outpatientEntries={entries}
       />
 
       {/* Email Settings Dialog */}
