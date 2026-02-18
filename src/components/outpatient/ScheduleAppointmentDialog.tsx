@@ -52,7 +52,6 @@ export default function ScheduleAppointmentDialog({ open, onOpenChange, onSaved 
   const [customName, setCustomName] = useState("");
   const [customSurname, setCustomSurname] = useState("");
   const [customId, setCustomId] = useState("");
-  const [mopTimeframe, setMopTimeframe] = useState("");
   const [emailBody, setEmailBody] = useState("");
   const [copied, setCopied] = useState(false);
 
@@ -124,7 +123,6 @@ ${senderName}`, [senderName]);
     setCustomName("");
     setCustomSurname("");
     setCustomId("");
-    setMopTimeframe("");
     setCcEmail("");
     setToEmail("rakela.quattromani@gov.mt");
     setFromEmail(userEmail);
@@ -139,6 +137,24 @@ ${senderName}`, [senderName]);
     if (!name) { toast.error("Please select or enter a patient name"); return; }
 
     setSaving(true);
+
+    // Use AI to extract the MOP timeframe from the email body
+    let mopTimeframe: string | null = null;
+    try {
+      const { data: fnData, error: fnError } = await supabase.functions.invoke("extract-mop-timeframe", {
+        body: { emailBody },
+      });
+      if (fnError) {
+        console.error("Timeframe extraction error:", fnError);
+      } else if (fnData?.error) {
+        toast.error(fnData.error);
+      } else {
+        mopTimeframe = fnData?.timeframe ?? null;
+      }
+    } catch (e) {
+      console.error("Timeframe extraction failed:", e);
+    }
+
     const { error } = await supabase.from("outpatient_list_entries").insert({
       team_id: selectedTeamId,
       list_type: "follow_up",
@@ -146,7 +162,7 @@ ${senderName}`, [senderName]);
       patient_surname: isNewPatient ? customSurname.trim() || null : (selectedOption?.surname || null),
       patient_id_number: isNewPatient ? customId.trim() || null : (selectedOption?.mrn || null),
       patient_id: isNewPatient ? null : (selectedPatientId || null),
-      mop_timeframe: mopTimeframe.trim() || null,
+      mop_timeframe: mopTimeframe,
     } as any);
     setSaving(false);
 
@@ -272,16 +288,6 @@ ${senderName}`, [senderName]);
               <Input placeholder="ID / MRN" value={customId} onChange={(e) => setCustomId(e.target.value)} />
             </div>
           )}
-
-          {/* MOP Timeframe */}
-          <div className="space-y-1">
-            <Label className="text-xs text-muted-foreground">MOP Timeframe</Label>
-            <Input
-              value={mopTimeframe}
-              onChange={(e) => setMopTimeframe(e.target.value)}
-              placeholder="e.g. 2 weeks, ASAP, 1 month"
-            />
-          </div>
 
           {/* Subject (read-only preview) */}
           <div className="space-y-1">
