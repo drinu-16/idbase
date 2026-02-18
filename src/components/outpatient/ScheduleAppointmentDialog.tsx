@@ -6,11 +6,12 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { ChevronsUpDown, Check, Copy, Mail } from "lucide-react";
+import { ChevronsUpDown, Check, Copy, Save } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useTeams } from "@/hooks/useTeams";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 import type { Tables } from "@/integrations/supabase/types";
 
 type Patient = Tables<"patients">;
@@ -33,9 +34,10 @@ interface PatientOption {
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onSaved?: () => void;
 }
 
-export default function ScheduleAppointmentDialog({ open, onOpenChange }: Props) {
+export default function ScheduleAppointmentDialog({ open, onOpenChange, onSaved }: Props) {
   const { user } = useAuth();
   const { selectedTeamId } = useTeams();
 
@@ -126,19 +128,30 @@ ${senderName}`, [senderName]);
     setFromEmail(userEmail);
   };
 
-  const handleOpenOutlook = () => {
-    const parts: string[] = [];
-    parts.push(`subject=${encodeURIComponent(subject)}`);
-    parts.push(`body=${encodeURIComponent(emailBody)}`);
-    if (ccEmail.trim()) parts.push(`cc=${encodeURIComponent(ccEmail.trim())}`);
-    const mailto = `mailto:${encodeURIComponent(toEmail)}?${parts.join("&")}`;
-    const a = document.createElement("a");
-    a.href = mailto;
-    a.target = "_blank";
-    a.rel = "noopener noreferrer";
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+  const [saving, setSaving] = useState(false);
+
+  const handleSavePatient = async () => {
+    if (!selectedTeamId) { toast.error("No team selected"); return; }
+
+    const name = isNewPatient ? customName.trim() : (selectedOption?.name ?? "");
+    if (!name) { toast.error("Please select or enter a patient name"); return; }
+
+    setSaving(true);
+    const { error } = await supabase.from("outpatient_list_entries").insert({
+      team_id: selectedTeamId,
+      list_type: "follow_up",
+      patient_name: name,
+      patient_surname: isNewPatient ? customSurname.trim() || null : (selectedOption?.surname || null),
+      patient_id_number: isNewPatient ? customId.trim() || null : (selectedOption?.mrn || null),
+      patient_id: isNewPatient ? null : (selectedPatientId || null),
+    } as any);
+    setSaving(false);
+
+    if (error) { toast.error(error.message); return; }
+    toast.success("Patient saved to Follow Ups");
+    onSaved?.();
+    onOpenChange(false);
+    handleReset();
   };
 
   const handleCopy = async () => {
@@ -281,8 +294,8 @@ ${senderName}`, [senderName]);
             {copied ? <Check className="h-4 w-4 text-primary" /> : <Copy className="h-4 w-4" />}
             {copied ? "Copied!" : "Copy Email"}
           </Button>
-          <Button onClick={handleOpenOutlook} className="gap-1.5">
-            <Mail className="h-4 w-4" /> Open in Outlook
+          <Button onClick={handleSavePatient} disabled={saving} className="gap-1.5">
+            <Save className="h-4 w-4" /> {saving ? "Saving…" : "Save Patient"}
           </Button>
         </DialogFooter>
       </DialogContent>

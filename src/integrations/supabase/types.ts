@@ -311,6 +311,7 @@ export type Database = {
           created_by: string | null
           id: string
           list_type: string
+          patient_id: string | null
           patient_id_number: string | null
           patient_name: string
           patient_surname: string | null
@@ -324,6 +325,7 @@ export type Database = {
           created_by?: string | null
           id?: string
           list_type?: string
+          patient_id?: string | null
           patient_id_number?: string | null
           patient_name: string
           patient_surname?: string | null
@@ -337,6 +339,7 @@ export type Database = {
           created_by?: string | null
           id?: string
           list_type?: string
+          patient_id?: string | null
           patient_id_number?: string | null
           patient_name?: string
           patient_surname?: string | null
@@ -344,6 +347,13 @@ export type Database = {
           team_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "outpatient_list_entries_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "outpatient_list_entries_team_id_fkey"
             columns: ["team_id"]
