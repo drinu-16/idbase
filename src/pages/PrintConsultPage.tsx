@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Printer } from "lucide-react";
+import { ArrowLeft, Printer, Copy } from "lucide-react";
+import { toast } from "sonner";
 import { format } from "date-fns";
 
 interface AntibioticRow { antibiotic: string; start: string; end: string }
@@ -61,6 +62,97 @@ export default function PrintConsultPage() {
   const patientLabel = [consult.patient_name, consult.patient_surname].filter(Boolean).join(" ") || "Unknown Patient";
   const printedAt = format(new Date(), "dd/MM/yyyy HH:mm");
 
+  const copyAsText = () => {
+    const lines: string[] = [];
+    lines.push("ID CONSULT");
+    lines.push("");
+
+    // Date / Ward
+    const dateLine = [];
+    if (consult.consult_date) dateLine.push(`Date: ${formatDate(consult.consult_date)}${consult.consult_time ? ` at ${consult.consult_time}` : ""}`);
+    if (consult.ward) dateLine.push(`Ward: ${consult.ward}`);
+    if (dateLine.length) { lines.push(dateLine.join("  |  ")); lines.push(""); }
+
+    // Patient Details
+    lines.push("PATIENT DETAILS");
+    lines.push(`Name: ${patientLabel}`);
+    if (consult.patient_id_number) lines.push(`ID Number: ${consult.patient_id_number}`);
+    if (consult.age != null) lines.push(`Age: ${consult.age} years`);
+    if (consult.sex) lines.push(`Sex: ${consult.sex}`);
+    if (consult.diagnosis) lines.push(`Diagnosis: ${consult.diagnosis}`);
+    if (consult.caring_team) lines.push(`ID Team: ${consult.caring_team}`);
+    lines.push("");
+
+    // History
+    if (consult.pmh || consult.hpc) {
+      lines.push("HISTORY");
+      if (consult.pmh) lines.push(`PMH: ${consult.pmh}`);
+      if (consult.hpc) lines.push(`HPC: ${consult.hpc}`);
+      lines.push("");
+    }
+
+    // Antibiotic Timeline
+    const abxFilled = abxRows.filter(r => r.antibiotic);
+    if (abxFilled.length) {
+      lines.push("ANTIBIOTIC TIMELINE");
+      abxFilled.forEach(r => lines.push(`${r.antibiotic}  |  Start: ${r.start || "—"}  |  End: ${r.end || "—"}`));
+      lines.push("");
+    }
+
+    // Microbiology
+    const microFilled = microRows.filter(r => r.specimen || r.organisms);
+    if (microFilled.length) {
+      lines.push("MICROBIOLOGY");
+      microFilled.forEach(r => {
+        const parts = [];
+        if (r.date) parts.push(r.date);
+        if (r.specimen) parts.push(r.specimen);
+        lines.push(parts.join(" - "));
+        if (r.organisms) lines.push(r.organisms);
+        lines.push("");
+      });
+    }
+
+    // Investigations
+    const invFilled = invRows.filter(r => r.name);
+    if (invFilled.length) {
+      lines.push("INVESTIGATIONS");
+      invFilled.forEach(r => lines.push(`${r.name}: ${r.value}`));
+      lines.push("");
+    }
+
+    // Clinical Assessment
+    if (consult.parameters || consult.examination) {
+      lines.push("CLINICAL ASSESSMENT");
+      if (consult.parameters) lines.push(`Parameters: ${consult.parameters}`);
+      if (consult.examination) lines.push(`Examination: ${consult.examination}`);
+      lines.push("");
+    }
+
+    // Impression & Plan
+    if (consult.impression || consult.plan) {
+      lines.push("IMPRESSION & PLAN");
+      if (consult.impression) lines.push(`Impression: ${consult.impression}`);
+      if (consult.plan) lines.push(`Plan: ${consult.plan}`);
+      lines.push("");
+    }
+
+    // Reviewer
+    if (consult.reviewer_name) {
+      lines.push("REVIEWER");
+      lines.push(consult.reviewer_name);
+      if (consult.reviewer_title) lines.push(consult.reviewer_title);
+      if (consult.reviewer_reg) lines.push(`Reg: ${consult.reviewer_reg}`);
+      lines.push("");
+    }
+
+    navigator.clipboard.writeText(lines.join("\n")).then(() => {
+      toast.success("Copied to clipboard");
+    }).catch(() => {
+      toast.error("Failed to copy");
+    });
+  };
+
   return (
     <div className="min-h-screen bg-white text-black">
       <style>{`
@@ -81,6 +173,9 @@ export default function PrintConsultPage() {
         <Button size="sm" onClick={() => window.print()} className="bg-green-600 hover:bg-green-700 text-white">
           <Printer className="h-4 w-4 mr-1" /> Print
         </Button>
+        <Button size="sm" variant="outline" onClick={() => copyAsText()}>
+          <Copy className="h-4 w-4 mr-1" /> Copy as Text
+        </Button>
       </div>
 
       <div className="p-8 mx-auto max-w-[180mm]">
@@ -90,9 +185,6 @@ export default function PrintConsultPage() {
           <div className="flex justify-between items-start">
             <div>
               <h1 className="text-xl font-bold uppercase tracking-wide">ID Consult</h1>
-              {consult.specialty && (
-                <p className="print-hide text-sm font-semibold text-gray-700 mt-0.5">{consult.specialty}</p>
-              )}
             </div>
             <div className="text-right text-xs text-gray-500">
               <p>Date: {formatDate(consult.consult_date)}{consult.consult_time ? ` at ${consult.consult_time}` : ""}</p>
@@ -110,7 +202,7 @@ export default function PrintConsultPage() {
             <Field label="Age" value={consult.age != null ? `${consult.age} years` : null} />
             <Field label="Sex" value={consult.sex} />
             <Field label="Diagnosis" value={consult.diagnosis} />
-            <Field label="Caring Team" value={consult.caring_team} />
+            <Field label="ID Team" value={consult.caring_team} />
           </div>
         </Section>
 
@@ -185,7 +277,7 @@ export default function PrintConsultPage() {
         {/* Clinical Assessment */}
         <Section title="Clinical Assessment">
           <Field label="Parameters" value={consult.parameters} />
-          <Field label="On Examination" value={consult.examination} />
+          <Field label="Examination" value={consult.examination} />
         </Section>
 
         {/* Impression & Plan */}

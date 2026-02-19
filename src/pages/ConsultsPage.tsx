@@ -17,30 +17,11 @@ import AppHeader from "@/components/AppHeader";
 import { toast } from "sonner";
 import { TagBadge, getTagColor } from "@/components/dashboard/TagInput";
 
-// ─── Specialty options ────────────────────────────────────────────────────────
-const SPECIALTIES = [
-  "Infectious Diseases",
-  "Cardiology",
-  "Respiratory",
-  "Gastroenterology",
-  "Nephrology",
-  "Neurology",
-  "Endocrinology",
-  "Haematology",
-  "Oncology",
-  "Rheumatology",
-  "Orthopaedics",
-  "General Surgery",
-  "Urology",
-  "Vascular Surgery",
-  "ENT",
-  "Ophthalmology",
-  "Dermatology",
-  "Psychiatry",
-  "Geriatrics",
-  "Palliative Care",
-  "Other",
-];
+// ─── Helper: current time as HH:mm ───────────────────────────────────────────
+function currentTime() {
+  const now = new Date();
+  return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+}
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 interface AntibioticRow { antibiotic: string; start: string; end: string }
@@ -53,7 +34,6 @@ interface ConsultForm {
   patient_id_number: string;
   diagnosis: string;
   caring_team: string;
-  specialty: string;
   tags: string[];
   consult_date: string;
   consult_time: string;
@@ -75,90 +55,98 @@ interface ConsultForm {
   status: string;
 }
 
-const EMPTY_FORM: ConsultForm = {
-  patient_name: "",
-  patient_surname: "",
-  patient_id_number: "",
-  diagnosis: "",
-  caring_team: "",
-  specialty: "",
-  tags: [],
-  consult_date: new Date().toISOString().split("T")[0],
-  consult_time: "",
-  ward: "",
-  age: "",
-  sex: "",
-  pmh: "",
-  hpc: "",
-  antibiotic_timeline: [{ antibiotic: "", start: "", end: "" }],
-  microbiology: [{ date: "", specimen: "", organisms: "" }],
-  investigations: [{ name: "", value: "" }],
-  parameters: "",
-  examination: "",
-  impression: "",
-  plan: "",
-  reviewer_name: "",
-  reviewer_reg: "",
-  reviewer_title: "",
-  status: "pending",
-};
+function getEmptyForm(): ConsultForm {
+  const userName = localStorage.getItem("default-sender-name") || "";
+  const userReg = localStorage.getItem("user-registration-number") || "";
+  const userGrade = localStorage.getItem("user-grade") || "";
+  return {
+    patient_name: "",
+    patient_surname: "",
+    patient_id_number: "",
+    diagnosis: "",
+    caring_team: "Team of Dr Piscopo",
+    tags: [],
+    consult_date: new Date().toISOString().split("T")[0],
+    consult_time: currentTime(),
+    ward: "",
+    age: "",
+    sex: "",
+    pmh: "",
+    hpc: "",
+    antibiotic_timeline: [{ antibiotic: "", start: "", end: "" }],
+    microbiology: [{ date: "", specimen: "", organisms: "" }],
+    investigations: [{ name: "", value: "" }],
+    parameters: "",
+    examination: "",
+    impression: "",
+    plan: "",
+    reviewer_name: userName,
+    reviewer_reg: userReg,
+    reviewer_title: userGrade,
+    status: "pending",
+  };
+}
 
 // Example from the PDF
-const EXAMPLE_FORM: ConsultForm = {
-  patient_name: "John",
-  patient_surname: "Doe",
-  patient_id_number: "123456M",
-  diagnosis: "Left Knee Periprosthetic Joint Infection",
-  caring_team: "Dr Piscopo",
-  specialty: "Infectious Diseases",
-  tags: ["orthopaedics", "pji", "post-operative"],
-  consult_date: "2026-02-12",
-  consult_time: "12:00",
-  ward: "M4",
-  age: "67",
-  sex: "Male",
-  pmh: "HTN. DM. IHD",
-  hpc: `01/01/2026 - Fall with left knee fracture
+function getExampleForm(): ConsultForm {
+  const userName = localStorage.getItem("default-sender-name") || "Adrian Fenech";
+  const userReg = localStorage.getItem("user-registration-number") || "4895";
+  const userGrade = localStorage.getItem("user-grade") || "HST Infectious Diseases";
+  return {
+    patient_name: "John",
+    patient_surname: "Doe",
+    patient_id_number: "123456M",
+    diagnosis: "Left Knee Periprosthetic Joint Infection",
+    caring_team: "Team of Dr Piscopo",
+    tags: ["orthopaedics", "pji", "post-operative"],
+    consult_date: "2026-02-12",
+    consult_time: "12:00",
+    ward: "M4",
+    age: "67",
+    sex: "Male",
+    pmh: "HTN. DM. IHD",
+    hpc: `01/01/2026 - Fall with left knee fracture
 04/01/2026 - Left TKR
 07/01/2026 - Noted oozing from wound + started Augmentin
 10/01/2026 - Washout
 15/01/2026 - Augmentin stopped
 20/01/2026 - Fever 39°C + started Tazocin
 25/01/2026 - Fever 38°C + contacted`,
-  antibiotic_timeline: [
-    { antibiotic: "Augmentin", start: "07/01/2026", end: "15/01/2026" },
-    { antibiotic: "Tazocin", start: "20/01/2026", end: "Ongoing" },
-  ],
-  microbiology: [
-    {
-      date: "10/01/2026",
-      specimen: "Wound MC&S x3",
-      organisms: "E. coli (R) Amoxicillin, (S) Tazocin\nA. baumanii (I) Ciprofloxacin, (S) Levofloxacin\nE. faecalis (S) Penicillin",
-    },
-  ],
-  investigations: [
-    { name: "CRP", value: "200 >> 145" },
-    { name: "WBC", value: "10 >> 15" },
-    { name: "eGFR", value: "67" },
-    { name: "LFTs", value: "WNL" },
-  ],
-  parameters: "Afebrile since 26/01/2026\nHaemodynamically stable\nHGT 11.0 mmol/l",
-  examination: `Chest: Clear
+    antibiotic_timeline: [
+      { antibiotic: "Augmentin", start: "07/01/2026", end: "15/01/2026" },
+      { antibiotic: "Tazocin", start: "20/01/2026", end: "Ongoing" },
+    ],
+    microbiology: [
+      {
+        date: "10/01/2026",
+        specimen: "Wound MC&S x3",
+        organisms: "E. coli (R) Amoxicillin, (S) Tazocin\nA. baumanii (I) Ciprofloxacin, (S) Levofloxacin\nE. faecalis (S) Penicillin",
+      },
+    ],
+    investigations: [
+      { name: "CRP", value: "200 >> 145" },
+      { name: "WBC", value: "10 >> 15" },
+      { name: "eGFR", value: "67" },
+      { name: "LFTs", value: "WNL" },
+    ],
+    parameters: "Afebrile since 26/01/2026\nHaemodynamically stable\nHGT 11.0 mmol/l",
+    examination: `Chest: Clear
 CVS: S1+S2+0
 Abdo: SNT
 Right LL: NAD
 Left LL: Oozing from wound (existing TKR), serous fluid. No erythema, minimal pain over site. Wound noted to be gaping. No pus seen. Site swollen.`,
-  impression: "Left Knee Periprosthetic Joint Infection (PJI)",
-  plan: `1. Continue Tazocin
+    impression: "Left Knee Periprosthetic Joint Infection (PJI)",
+    plan: `1. Continue Tazocin
 2. Ortho team to kindly consider surgical explantation with aim to revise
 3. Once surgery decided, to omit antibiotics 2-3 days prior to surgery
 4. Ortho team to kindly write up case for PJI meeting
 5. Call us as necessary`,
-  reviewer_name: "Adrian Fenech",
-  reviewer_reg: "4895",
-  reviewer_title: "HST Infectious Diseases",
-  status: "pending",
-};
+    reviewer_name: userName,
+    reviewer_reg: userReg,
+    reviewer_title: userGrade,
+    status: "pending",
+  };
+}
 
 // ─── Tag Input (inline) ───────────────────────────────────────────────────────
 function InlineTagInput({ tags, onChange }: { tags: string[]; onChange: (t: string[]) => void }) {
@@ -264,22 +252,13 @@ function ConsultFormPanel({
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1">
-            <Label>Caring Team / Referring Doctor *</Label>
+            <Label>ID Team *</Label>
             <Input value={f.caring_team} onChange={(e) => set("caring_team", e.target.value)} placeholder="e.g. Team of Dr Piscopo" />
           </div>
           <div className="space-y-1">
             <Label>Ward</Label>
             <Input value={f.ward} onChange={(e) => set("ward", e.target.value)} placeholder="e.g. M4" />
           </div>
-        </div>
-        <div className="space-y-1">
-          <Label>Specialty *</Label>
-          <Select value={f.specialty} onValueChange={(v) => set("specialty", v)}>
-            <SelectTrigger><SelectValue placeholder="Select specialty…" /></SelectTrigger>
-            <SelectContent>
-              {SPECIALTIES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-            </SelectContent>
-          </Select>
         </div>
         <div className="space-y-1">
           <Label>Tags</Label>
@@ -446,7 +425,7 @@ function ConsultFormPanel({
           <Textarea value={f.parameters} onChange={(e) => set("parameters", e.target.value)} rows={3} placeholder="Afebrile since…&#10;Haemodynamically stable…" />
         </div>
         <div className="space-y-1">
-          <Label>On Examination (O/E)</Label>
+          <Label>Examination (O/E)</Label>
           <Textarea value={f.examination} onChange={(e) => set("examination", e.target.value)} rows={5} placeholder="Chest: Clear&#10;CVS:…" />
         </div>
       </Section>
@@ -582,18 +561,14 @@ function ConsultCard({
           )}
         </div>
 
-        {/* Specialty + Tags */}
-        <div className="flex flex-wrap gap-1.5">
-          {consult.specialty && (
-            <Badge className="bg-primary/10 text-primary border-primary/20 text-xs font-medium">
-              <Stethoscope className="h-3 w-3 mr-1" />
-              {consult.specialty}
-            </Badge>
-          )}
-          {(consult.tags || []).map((tag: string) => (
-            <TagBadge key={tag} tag={tag} />
-          ))}
-        </div>
+        {/* Tags */}
+        {(consult.tags || []).length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {(consult.tags || []).map((tag: string) => (
+              <TagBadge key={tag} tag={tag} />
+            ))}
+          </div>
+        )}
 
         {/* Impression */}
         {consult.impression && (
@@ -632,7 +607,6 @@ export default function ConsultsPage() {
   const [showForm, setShowForm] = useState(false);
   const [editTarget, setEditTarget] = useState<any | null>(null);
   const [saving, setSaving] = useState(false);
-  const [filterSpecialty, setFilterSpecialty] = useState("all");
   const [filterStatus, setFilterStatus] = useState("all");
 
   const fetchConsults = async () => {
@@ -657,7 +631,7 @@ export default function ConsultsPage() {
     patient_id_number: f.patient_id_number || null,
     diagnosis: f.diagnosis || null,
     caring_team: f.caring_team || null,
-    specialty: f.specialty || null,
+    specialty: null,
     tags: f.tags,
     consult_date: f.consult_date || null,
     consult_time: f.consult_time || null,
@@ -688,7 +662,6 @@ export default function ConsultsPage() {
     patient_id_number: c.patient_id_number || "",
     diagnosis: c.diagnosis || "",
     caring_team: c.caring_team || "",
-    specialty: c.specialty || "",
     tags: c.tags || [],
     consult_date: c.consult_date || new Date().toISOString().split("T")[0],
     consult_time: c.consult_time || "",
@@ -740,12 +713,9 @@ export default function ConsultsPage() {
   const loadExample = () => { setEditTarget(null); setShowForm(true); };
 
   const filtered = consults.filter((c) => {
-    if (filterSpecialty !== "all" && c.specialty !== filterSpecialty) return false;
     if (filterStatus !== "all" && c.status !== filterStatus) return false;
     return true;
   });
-
-  const specialtiesInUse = [...new Set(consults.map((c) => c.specialty).filter(Boolean))];
 
   return (
     <div className="min-h-screen bg-background">
@@ -777,13 +747,6 @@ export default function ConsultsPage() {
         {/* Filters */}
         {consults.length > 0 && (
           <div className="flex flex-wrap gap-2 items-center">
-            <Select value={filterSpecialty} onValueChange={setFilterSpecialty}>
-              <SelectTrigger className="w-48 h-8 text-sm"><SelectValue placeholder="All specialties" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All specialties</SelectItem>
-                {specialtiesInUse.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-              </SelectContent>
-            </Select>
             <Select value={filterStatus} onValueChange={setFilterStatus}>
               <SelectTrigger className="w-40 h-8 text-sm"><SelectValue placeholder="All statuses" /></SelectTrigger>
               <SelectContent>
@@ -793,8 +756,8 @@ export default function ConsultsPage() {
                 <SelectItem value="follow-up">Follow-up</SelectItem>
               </SelectContent>
             </Select>
-            {(filterSpecialty !== "all" || filterStatus !== "all") && (
-              <Button size="sm" variant="ghost" onClick={() => { setFilterSpecialty("all"); setFilterStatus("all"); }}>
+            {filterStatus !== "all" && (
+              <Button size="sm" variant="ghost" onClick={() => setFilterStatus("all")}>
                 <X className="h-3.5 w-3.5 mr-1" /> Clear
               </Button>
             )}
@@ -813,7 +776,7 @@ export default function ConsultsPage() {
                   <Plus className="h-4 w-4 mr-1" /> New Consult
                 </Button>
                 <Button variant="outline" onClick={() => {
-                  setEditTarget({ ...EXAMPLE_FORM, id: undefined });
+                  setEditTarget({ ...getExampleForm(), id: undefined });
                   // We'll open the form pre-filled with the example
                   setShowForm(true);
                 }}>
@@ -847,7 +810,7 @@ export default function ConsultsPage() {
             </DialogTitle>
           </DialogHeader>
           <ConsultFormPanel
-            initial={editTarget?.id ? dbToForm(editTarget) : editTarget ? { ...EXAMPLE_FORM } : EMPTY_FORM}
+            initial={editTarget?.id ? dbToForm(editTarget) : editTarget ? { ...getExampleForm() } : getEmptyForm()}
             onSave={handleSave}
             onCancel={() => { setShowForm(false); setEditTarget(null); }}
             saving={saving}

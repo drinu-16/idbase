@@ -64,6 +64,8 @@ export default function OutpatientListPage() {
   const [emailDialogOpen, setEmailDialogOpen] = useState(false);
   const [editSenderEmail, setEditSenderEmail] = useState("");
   const [editSenderName, setEditSenderName] = useState("");
+  const [editRegNumber, setEditRegNumber] = useState("");
+  const [editGrade, setEditGrade] = useState("");
 
   // Schedule appointment dialog
   const [scheduleOpen, setScheduleOpen] = useState(false);
@@ -127,8 +129,10 @@ export default function OutpatientListPage() {
             <Button variant="ghost" size="icon" onClick={() => {
               setEditSenderEmail(localStorage.getItem("default-sender-email") || "");
               setEditSenderName(localStorage.getItem("default-sender-name") || "");
+              setEditRegNumber(localStorage.getItem("user-registration-number") || "");
+              setEditGrade(localStorage.getItem("user-grade") || "");
               setEmailDialogOpen(true);
-            }} title="Email Settings">
+            }} title="App Settings">
               <Mail className="h-4 w-4" />
             </Button>
           </div>
@@ -239,7 +243,7 @@ export default function OutpatientListPage() {
       {/* Email Settings Dialog */}
       <Dialog open={emailDialogOpen} onOpenChange={setEmailDialogOpen}>
         <DialogContent>
-          <DialogHeader><DialogTitle>Email Settings</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>App Settings</DialogTitle></DialogHeader>
           <div className="space-y-4">
             <div className="space-y-1">
               <Label>Your Email Address</Label>
@@ -252,20 +256,40 @@ export default function OutpatientListPage() {
               <p className="text-xs text-muted-foreground">Used as default sender for appointment requests</p>
             </div>
             <div className="space-y-1">
-              <Label>Your Name</Label>
+              <Label>Sign-off Name</Label>
               <Input
                 value={editSenderName}
                 onChange={(e) => setEditSenderName(e.target.value)}
-                placeholder="e.g. Dr Smith"
+                placeholder="e.g. Adrian Fenech"
               />
-              <p className="text-xs text-muted-foreground">Name used to sign off template emails</p>
+              <p className="text-xs text-muted-foreground">Name used to sign off template emails &amp; auto-fill reviewer</p>
+            </div>
+            <div className="space-y-1">
+              <Label>Registration Number</Label>
+              <Input
+                value={editRegNumber}
+                onChange={(e) => setEditRegNumber(e.target.value)}
+                placeholder="e.g. 4895"
+              />
+              <p className="text-xs text-muted-foreground">Your medical registration number — used across the app</p>
+            </div>
+            <div className="space-y-1">
+              <Label>Grade / Title</Label>
+              <Input
+                value={editGrade}
+                onChange={(e) => setEditGrade(e.target.value)}
+                placeholder="e.g. HST Infectious Diseases"
+              />
+              <p className="text-xs text-muted-foreground">Your professional grade — auto-fills consult reviewer title</p>
             </div>
             <Button
               className="w-full"
               onClick={() => {
                 localStorage.setItem("default-sender-email", editSenderEmail.trim());
                 localStorage.setItem("default-sender-name", editSenderName.trim());
-                toast.success("Email settings saved");
+                localStorage.setItem("user-registration-number", editRegNumber.trim());
+                localStorage.setItem("user-grade", editGrade.trim());
+                toast.success("Settings saved");
                 setEmailDialogOpen(false);
               }}
             >
