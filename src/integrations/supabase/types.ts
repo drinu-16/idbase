@@ -155,34 +155,106 @@ export type Database = {
       }
       consults: {
         Row: {
+          age: number | null
+          antibiotic_timeline: Json | null
+          caring_team: string | null
+          consult_date: string | null
+          consult_time: string | null
           created_at: string
+          diagnosis: string | null
+          examination: string | null
+          hpc: string | null
           id: string
+          impression: string | null
+          investigations: Json | null
+          microbiology: Json | null
+          parameters: string | null
           patient_id: string | null
+          patient_id_number: string | null
+          patient_name: string | null
+          patient_surname: string | null
+          plan: string | null
+          pmh: string | null
           reason: string
           requested_by: string | null
+          reviewer_name: string | null
+          reviewer_reg: string | null
+          reviewer_title: string | null
+          sex: string | null
+          specialty: string | null
           status: string
+          tags: string[] | null
           team_id: string | null
           updated_at: string
+          ward: string | null
         }
         Insert: {
+          age?: number | null
+          antibiotic_timeline?: Json | null
+          caring_team?: string | null
+          consult_date?: string | null
+          consult_time?: string | null
           created_at?: string
+          diagnosis?: string | null
+          examination?: string | null
+          hpc?: string | null
           id?: string
+          impression?: string | null
+          investigations?: Json | null
+          microbiology?: Json | null
+          parameters?: string | null
           patient_id?: string | null
+          patient_id_number?: string | null
+          patient_name?: string | null
+          patient_surname?: string | null
+          plan?: string | null
+          pmh?: string | null
           reason?: string
           requested_by?: string | null
+          reviewer_name?: string | null
+          reviewer_reg?: string | null
+          reviewer_title?: string | null
+          sex?: string | null
+          specialty?: string | null
           status?: string
+          tags?: string[] | null
           team_id?: string | null
           updated_at?: string
+          ward?: string | null
         }
         Update: {
+          age?: number | null
+          antibiotic_timeline?: Json | null
+          caring_team?: string | null
+          consult_date?: string | null
+          consult_time?: string | null
           created_at?: string
+          diagnosis?: string | null
+          examination?: string | null
+          hpc?: string | null
           id?: string
+          impression?: string | null
+          investigations?: Json | null
+          microbiology?: Json | null
+          parameters?: string | null
           patient_id?: string | null
+          patient_id_number?: string | null
+          patient_name?: string | null
+          patient_surname?: string | null
+          plan?: string | null
+          pmh?: string | null
           reason?: string
           requested_by?: string | null
+          reviewer_name?: string | null
+          reviewer_reg?: string | null
+          reviewer_title?: string | null
+          sex?: string | null
+          specialty?: string | null
           status?: string
+          tags?: string[] | null
           team_id?: string | null
           updated_at?: string
+          ward?: string | null
         }
         Relationships: [
           {

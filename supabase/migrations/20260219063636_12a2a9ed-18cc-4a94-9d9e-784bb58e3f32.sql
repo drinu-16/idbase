@@ -1,0 +1,27 @@
+
+-- Add extended fields to consults table for the full ID consult template
+ALTER TABLE public.consults
+  ADD COLUMN IF NOT EXISTS patient_name text,
+  ADD COLUMN IF NOT EXISTS patient_surname text,
+  ADD COLUMN IF NOT EXISTS patient_id_number text,
+  ADD COLUMN IF NOT EXISTS diagnosis text,
+  ADD COLUMN IF NOT EXISTS caring_team text,
+  ADD COLUMN IF NOT EXISTS specialty text,
+  ADD COLUMN IF NOT EXISTS tags text[] DEFAULT '{}',
+  ADD COLUMN IF NOT EXISTS consult_date date,
+  ADD COLUMN IF NOT EXISTS consult_time text,
+  ADD COLUMN IF NOT EXISTS ward text,
+  ADD COLUMN IF NOT EXISTS age integer,
+  ADD COLUMN IF NOT EXISTS sex text,
+  ADD COLUMN IF NOT EXISTS pmh text,
+  ADD COLUMN IF NOT EXISTS hpc text,
+  ADD COLUMN IF NOT EXISTS antibiotic_timeline jsonb DEFAULT '[]',
+  ADD COLUMN IF NOT EXISTS microbiology jsonb DEFAULT '[]',
+  ADD COLUMN IF NOT EXISTS investigations jsonb DEFAULT '[]',
+  ADD COLUMN IF NOT EXISTS parameters text,
+  ADD COLUMN IF NOT EXISTS examination text,
+  ADD COLUMN IF NOT EXISTS impression text,
+  ADD COLUMN IF NOT EXISTS plan text,
+  ADD COLUMN IF NOT EXISTS reviewer_name text,
+  ADD COLUMN IF NOT EXISTS reviewer_reg text,
+  ADD COLUMN IF NOT EXISTS reviewer_title text;
