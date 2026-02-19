@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ArrowLeft, Plus, Trash2, Edit2, X, Stethoscope, Printer } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, Edit2, X, Stethoscope, Printer, LayoutGrid, List } from "lucide-react";
 import AppHeader from "@/components/AppHeader";
 import { toast } from "sonner";
 import { TagBadge, getTagColor } from "@/components/dashboard/TagInput";
@@ -608,6 +608,7 @@ export default function ConsultsPage() {
   const [editTarget, setEditTarget] = useState<any | null>(null);
   const [saving, setSaving] = useState(false);
   const [filterStatus, setFilterStatus] = useState("all");
+  const [viewMode, setViewMode] = useState<"cards" | "list">("cards");
 
   const fetchConsults = async () => {
     if (!selectedTeamId) return;
@@ -727,9 +728,6 @@ export default function ConsultsPage() {
             </Button>
             <Stethoscope className="h-5 w-5 text-primary" />
             <h1 className="text-xl font-bold tracking-tight">Consults</h1>
-            {selectedTeam && (
-              <span className="text-sm text-muted-foreground hidden sm:inline">— {selectedTeam.name} Team</span>
-            )}
           </>
         }
         right={
@@ -761,6 +759,26 @@ export default function ConsultsPage() {
                 <X className="h-3.5 w-3.5 mr-1" /> Clear
               </Button>
             )}
+            <div className="ml-auto flex gap-1">
+              <Button
+                size="icon"
+                variant={viewMode === "cards" ? "default" : "ghost"}
+                className="h-8 w-8"
+                onClick={() => setViewMode("cards")}
+                title="Card view"
+              >
+                <LayoutGrid className="h-4 w-4" />
+              </Button>
+              <Button
+                size="icon"
+                variant={viewMode === "list" ? "default" : "ghost"}
+                className="h-8 w-8"
+                onClick={() => setViewMode("list")}
+                title="List view"
+              >
+                <List className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
         )}
 
@@ -777,7 +795,6 @@ export default function ConsultsPage() {
                 </Button>
                 <Button variant="outline" onClick={() => {
                   setEditTarget({ ...getExampleForm(), id: undefined });
-                  // We'll open the form pre-filled with the example
                   setShowForm(true);
                 }}>
                   Load Example
@@ -785,7 +802,7 @@ export default function ConsultsPage() {
               </div>
             )}
           </div>
-        ) : (
+        ) : viewMode === "cards" ? (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-2">
             {filtered.map((c) => (
               <ConsultCard
@@ -797,6 +814,65 @@ export default function ConsultsPage() {
                 onPrint={() => navigate(`/consults/${c.id}/print`)}
               />
             ))}
+          </div>
+        ) : (
+          <div className="border rounded-md overflow-hidden">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b bg-muted/50">
+                  <th className="text-left p-2 font-medium">Patient</th>
+                  <th className="text-left p-2 font-medium hidden sm:table-cell">Diagnosis</th>
+                  <th className="text-left p-2 font-medium hidden md:table-cell">Ward</th>
+                  <th className="text-left p-2 font-medium hidden md:table-cell">Date</th>
+                  <th className="text-left p-2 font-medium">Status</th>
+                  <th className="text-right p-2 font-medium">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((c) => {
+                  const statusColor: Record<string, string> = {
+                    pending: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-300",
+                    completed: "bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300",
+                    "follow-up": "bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300",
+                  };
+                  return (
+                    <tr
+                      key={c.id}
+                      className="border-b last:border-0 hover:bg-muted/30 cursor-pointer transition-colors"
+                      onClick={() => navigate(`/consults/${c.id}/print`)}
+                    >
+                      <td className="p-2">
+                        <span className="font-medium">{c.patient_name || "Unknown"} {c.patient_surname || ""}</span>
+                        {c.patient_id_number && <span className="text-muted-foreground text-xs ml-1.5">({c.patient_id_number})</span>}
+                      </td>
+                      <td className="p-2 text-muted-foreground hidden sm:table-cell truncate max-w-[200px]">{c.diagnosis || "—"}</td>
+                      <td className="p-2 text-muted-foreground hidden md:table-cell">{c.ward || "—"}</td>
+                      <td className="p-2 text-muted-foreground hidden md:table-cell">{c.consult_date || "—"}</td>
+                      <td className="p-2">
+                        <Badge variant="outline" className={statusColor[c.status] || ""}>{c.status}</Badge>
+                      </td>
+                      <td className="p-2 text-right">
+                        <div className="flex items-center justify-end gap-1">
+                          <Button size="icon" variant="ghost" className="h-7 w-7" title="Print" onClick={(e) => { e.stopPropagation(); navigate(`/consults/${c.id}/print`); }}>
+                            <Printer className="h-3.5 w-3.5" />
+                          </Button>
+                          {permissions.canWrite && (
+                            <>
+                              <Button size="icon" variant="ghost" className="h-7 w-7" onClick={(e) => { e.stopPropagation(); openEdit(c); }}>
+                                <Edit2 className="h-3.5 w-3.5" />
+                              </Button>
+                              <Button size="icon" variant="ghost" className="h-7 w-7" onClick={(e) => { e.stopPropagation(); handleDelete(c.id); }}>
+                                <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                              </Button>
+                            </>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         )}
       </main>
