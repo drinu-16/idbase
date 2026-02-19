@@ -346,7 +346,12 @@ export default function Dashboard() {
               icon={<Stethoscope className="h-5 w-5 text-primary" />}
               title="Consults"
               count={consults.length}
-              action={selectedTeamId && permissions.canWrite ? <AddConsultDialog teamId={selectedTeamId} patients={patients} onAdded={fetchDashboardData} /> : undefined}
+              onTitleClick={() => navigate("/consults")}
+              action={selectedTeamId && permissions.canWrite ? (
+                <Button size="sm" variant="outline" onClick={() => navigate("/consults")}>
+                  View All
+                </Button>
+              ) : undefined}
             >
               {consults.length === 0 ? (
                 <p className="text-sm text-muted-foreground py-4">No consults yet.</p>
