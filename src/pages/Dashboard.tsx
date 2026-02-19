@@ -47,6 +47,8 @@ export default function Dashboard() {
   const [emailDialogOpen, setEmailDialogOpen] = useState(false);
   const [editSenderEmail, setEditSenderEmail] = useState("");
   const [editSenderName, setEditSenderName] = useState("");
+  const [editRegNumber, setEditRegNumber] = useState("");
+  const [editGrade, setEditGrade] = useState("");
 
   const getPrefix = () => user?.user_metadata?.name_prefix ?? localStorage.getItem("name-prefix") ?? "Dr";
 
@@ -222,8 +224,10 @@ export default function Dashboard() {
             <Button variant="ghost" size="icon" onClick={() => {
               setEditSenderEmail(localStorage.getItem("default-sender-email") || "");
               setEditSenderName(localStorage.getItem("default-sender-name") || "");
+              setEditRegNumber(localStorage.getItem("user-registration-number") || "");
+              setEditGrade(localStorage.getItem("user-grade") || "");
               setEmailDialogOpen(true);
-            }} title="Email Settings">
+            }} title="App Settings">
               <Mail className="h-4 w-4" />
             </Button>
             {role === "Consultant" && (
@@ -486,7 +490,7 @@ export default function Dashboard() {
       {/* Email Settings Dialog */}
       <Dialog open={emailDialogOpen} onOpenChange={setEmailDialogOpen}>
         <DialogContent>
-          <DialogHeader><DialogTitle>Email Settings</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>App Settings</DialogTitle></DialogHeader>
           <div className="space-y-4">
             <div className="space-y-1">
               <Label>Your Email Address</Label>
@@ -503,24 +507,46 @@ export default function Dashboard() {
               <Input
                 value={editSenderName}
                 onChange={(e) => setEditSenderName(e.target.value)}
-                placeholder="e.g. Adrian"
+                placeholder="e.g. Adrian Fenech"
+              />
+              <p className="text-xs text-muted-foreground">Name used to sign off template emails &amp; auto-fill reviewer</p>
+            </div>
+            <div className="space-y-1">
+              <Label>Registration Number</Label>
+              <Input
+                value={editRegNumber}
+                onChange={(e) => setEditRegNumber(e.target.value)}
+                placeholder="e.g. 4895"
+              />
+              <p className="text-xs text-muted-foreground">Your medical registration number — used across the app</p>
+            </div>
+            <div className="space-y-1">
+              <Label>Grade / Title</Label>
+              <Input
+                value={editGrade}
+                onChange={(e) => setEditGrade(e.target.value)}
+                placeholder="e.g. HST Infectious Diseases"
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
                     localStorage.setItem("default-sender-email", editSenderEmail.trim());
                     localStorage.setItem("default-sender-name", editSenderName.trim());
-                    toast.success("Email settings saved");
+                    localStorage.setItem("user-registration-number", editRegNumber.trim());
+                    localStorage.setItem("user-grade", editGrade.trim());
+                    toast.success("Settings saved");
                     setEmailDialogOpen(false);
                   }
                 }}
               />
-              <p className="text-xs text-muted-foreground">Name used to sign off template emails</p>
+              <p className="text-xs text-muted-foreground">Your professional grade — auto-fills consult reviewer title</p>
             </div>
             <Button
               className="w-full"
               onClick={() => {
                 localStorage.setItem("default-sender-email", editSenderEmail.trim());
                 localStorage.setItem("default-sender-name", editSenderName.trim());
-                toast.success("Email settings saved");
+                localStorage.setItem("user-registration-number", editRegNumber.trim());
+                localStorage.setItem("user-grade", editGrade.trim());
+                toast.success("Settings saved");
                 setEmailDialogOpen(false);
               }}
             >
