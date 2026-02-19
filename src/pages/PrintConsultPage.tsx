@@ -91,7 +91,7 @@ export default function PrintConsultPage() {
             <div>
               <h1 className="text-xl font-bold uppercase tracking-wide">ID Consult</h1>
               {consult.specialty && (
-                <p className="text-sm font-semibold text-gray-700 mt-0.5">{consult.specialty}</p>
+                <p className="print-hide text-sm font-semibold text-gray-700 mt-0.5">{consult.specialty}</p>
               )}
             </div>
             <div className="text-right text-xs text-gray-500">
@@ -114,9 +114,9 @@ export default function PrintConsultPage() {
           </div>
         </Section>
 
-        {/* Tags */}
+        {/* Tags - screen only */}
         {(consult.tags?.length > 0) && (
-          <div className="mb-4 flex flex-wrap gap-1.5">
+          <div className="print-hide mb-4 flex flex-wrap gap-1.5">
             {consult.tags.map((t: string) => (
               <span key={t} className="text-xs border border-gray-400 rounded px-1.5 py-0.5 text-gray-600">{t}</span>
             ))}
@@ -208,9 +208,9 @@ export default function PrintConsultPage() {
           </div>
         )}
 
-        {/* Status */}
+        {/* Status - screen only */}
         {consult.status && (
-          <p className="mt-4 text-xs text-gray-400 uppercase tracking-wide">
+          <p className="print-hide mt-4 text-xs text-gray-400 uppercase tracking-wide">
             Status: {consult.status}
           </p>
         )}
