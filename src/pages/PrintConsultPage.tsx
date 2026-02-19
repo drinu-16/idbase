@@ -34,6 +34,16 @@ function Field({ label, value }: { label: string; value?: string | null }) {
   );
 }
 
+function BlockField({ label, value }: { label: string; value?: string | null }) {
+  if (!value) return null;
+  return (
+    <div className="mb-2">
+      <p className="font-semibold text-xs text-gray-500 mb-0.5">{label}</p>
+      <p className="text-sm whitespace-pre-wrap">{value}</p>
+    </div>
+  );
+}
+
 export default function PrintConsultPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -60,7 +70,7 @@ export default function PrintConsultPage() {
   const invRows: InvRow[] = Array.isArray(consult.investigations) ? consult.investigations : [];
 
   const patientLabel = [consult.patient_name, consult.patient_surname].filter(Boolean).join(" ") || "Unknown Patient";
-  const printedAt = format(new Date(), "dd/MM/yyyy HH:mm");
+  
 
   const copyAsText = () => {
     const lines: string[] = [];
@@ -185,11 +195,12 @@ export default function PrintConsultPage() {
           <div className="flex justify-between items-start">
             <div>
               <h1 className="text-xl font-bold uppercase tracking-wide">ID Consult</h1>
+              {consult.caring_team && (
+                <p className="text-sm font-semibold text-gray-700 mt-0.5">{consult.caring_team}</p>
+              )}
             </div>
             <div className="text-right text-xs text-gray-500">
               <p>Date: {formatDate(consult.consult_date)}{consult.consult_time ? ` at ${consult.consult_time}` : ""}</p>
-              <p>Printed: {printedAt}</p>
-              {consult.ward && <p>Ward: {consult.ward}</p>}
             </div>
           </div>
         </div>
@@ -202,7 +213,7 @@ export default function PrintConsultPage() {
             <Field label="Age" value={consult.age != null ? `${consult.age} years` : null} />
             <Field label="Sex" value={consult.sex} />
             <Field label="Diagnosis" value={consult.diagnosis} />
-            <Field label="ID Team" value={consult.caring_team} />
+            <Field label="Ward" value={consult.ward} />
           </div>
         </Section>
 
@@ -217,8 +228,8 @@ export default function PrintConsultPage() {
 
         {/* History */}
         <Section title="History">
-          <Field label="PMH" value={consult.pmh} />
-          <Field label="HPC" value={consult.hpc} />
+          <BlockField label="PMH" value={consult.pmh} />
+          <BlockField label="HPC" value={consult.hpc} />
         </Section>
 
         {/* Antibiotic Timeline */}
@@ -276,8 +287,8 @@ export default function PrintConsultPage() {
 
         {/* Clinical Assessment */}
         <Section title="Clinical Assessment">
-          <Field label="Parameters" value={consult.parameters} />
-          <Field label="Examination" value={consult.examination} />
+          <BlockField label="Parameters" value={consult.parameters} />
+          <BlockField label="Examination" value={consult.examination} />
         </Section>
 
         {/* Impression & Plan */}
@@ -288,7 +299,7 @@ export default function PrintConsultPage() {
               <span className="text-sm font-semibold">{consult.impression}</span>
             </div>
           )}
-          <Field label="Plan" value={consult.plan} />
+          <BlockField label="Plan" value={consult.plan} />
         </Section>
 
         {/* Reviewer signature block */}
