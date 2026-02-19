@@ -311,12 +311,6 @@ export default function PrintConsultPage() {
           </div>
         )}
 
-        {/* Status - screen only */}
-        {consult.status && (
-          <p className="print-hide mt-4 text-xs text-gray-400 uppercase tracking-wide">
-            Status: {consult.status}
-          </p>
-        )}
       </div>
     </div>
   );
