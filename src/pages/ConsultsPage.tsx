@@ -34,6 +34,7 @@ interface ConsultForm {
   patient_id_number: string;
   diagnosis: string;
   caring_team: string;
+  firm: string;
   tags: string[];
   consult_date: string;
   consult_time: string;
@@ -65,6 +66,7 @@ function getEmptyForm(): ConsultForm {
     patient_id_number: "",
     diagnosis: "",
     caring_team: "Team of Dr Piscopo",
+    firm: "",
     tags: [],
     consult_date: new Date().toISOString().split("T")[0],
     consult_time: currentTime(),
@@ -98,6 +100,7 @@ function getExampleForm(): ConsultForm {
     patient_id_number: "123456M",
     diagnosis: "Left Knee Periprosthetic Joint Infection",
     caring_team: "Team of Dr Piscopo",
+    firm: "Orthopaedics",
     tags: ["orthopaedics", "pji", "post-operative"],
     consult_date: "2026-02-12",
     consult_time: "12:00",
@@ -250,10 +253,14 @@ function ConsultFormPanel({
             <Input type="time" value={f.consult_time} onChange={(e) => set("consult_time", e.target.value)} />
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-3 gap-3">
           <div className="space-y-1">
             <Label>ID Team *</Label>
             <Input value={f.caring_team} onChange={(e) => set("caring_team", e.target.value)} placeholder="e.g. Team of Dr Piscopo" />
+          </div>
+          <div className="space-y-1">
+            <Label>Firm</Label>
+            <Input value={f.firm} onChange={(e) => set("firm", e.target.value)} placeholder="e.g. Orthopaedics" />
           </div>
           <div className="space-y-1">
             <Label>Ward</Label>
@@ -545,8 +552,8 @@ function ConsultCard({
           {consult.diagnosis && (
             <span><span className="text-muted-foreground">Dx:</span> {consult.diagnosis}</span>
           )}
-          {consult.caring_team && (
-            <span><span className="text-muted-foreground">Team:</span> {consult.caring_team}</span>
+          {consult.firm && (
+            <span><span className="text-muted-foreground">Firm:</span> {consult.firm}</span>
           )}
           {consult.ward && (
             <span><span className="text-muted-foreground">Ward:</span> {consult.ward}</span>
@@ -632,6 +639,7 @@ export default function ConsultsPage() {
     patient_id_number: f.patient_id_number || null,
     diagnosis: f.diagnosis || null,
     caring_team: f.caring_team || null,
+    firm: f.firm || null,
     specialty: null,
     tags: f.tags,
     consult_date: f.consult_date || null,
@@ -663,6 +671,7 @@ export default function ConsultsPage() {
     patient_id_number: c.patient_id_number || "",
     diagnosis: c.diagnosis || "",
     caring_team: c.caring_team || "",
+    firm: c.firm || "",
     tags: c.tags || [],
     consult_date: c.consult_date || new Date().toISOString().split("T")[0],
     consult_time: c.consult_time || "",

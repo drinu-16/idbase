@@ -163,6 +163,7 @@ export type Database = {
           created_at: string
           diagnosis: string | null
           examination: string | null
+          firm: string | null
           hpc: string | null
           id: string
           impression: string | null
@@ -197,6 +198,7 @@ export type Database = {
           created_at?: string
           diagnosis?: string | null
           examination?: string | null
+          firm?: string | null
           hpc?: string | null
           id?: string
           impression?: string | null
@@ -231,6 +233,7 @@ export type Database = {
           created_at?: string
           diagnosis?: string | null
           examination?: string | null
+          firm?: string | null
           hpc?: string | null
           id?: string
           impression?: string | null
