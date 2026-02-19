@@ -193,6 +193,16 @@ function InlineTagInput({ tags, onChange }: { tags: string[]; onChange: (t: stri
   );
 }
 
+// ─── Section (module-level to avoid remount on every keystroke) ───────────────
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="space-y-3">
+      <h3 className="font-semibold text-sm uppercase tracking-wide text-muted-foreground border-b pb-1">{title}</h3>
+      {children}
+    </div>
+  );
+}
+
 // ─── ConsultForm Component ────────────────────────────────────────────────────
 function ConsultFormPanel({
   initial,
@@ -237,13 +247,6 @@ function ConsultFormPanel({
     });
   const addInv = () => setF((prev) => ({ ...prev, investigations: [...prev.investigations, { name: "", value: "" }] }));
   const removeInv = (i: number) => setF((prev) => ({ ...prev, investigations: prev.investigations.filter((_, idx) => idx !== i) }));
-
-  const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
-    <div className="space-y-3">
-      <h3 className="font-semibold text-sm uppercase tracking-wide text-muted-foreground border-b pb-1">{title}</h3>
-      {children}
-    </div>
-  );
 
   return (
     <div className="space-y-6 max-w-3xl mx-auto">
