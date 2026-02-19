@@ -173,7 +173,7 @@ export default function PrintConsultPage() {
         <Button size="sm" onClick={() => window.print()} className="bg-green-600 hover:bg-green-700 text-white">
           <Printer className="h-4 w-4 mr-1" /> Print
         </Button>
-        <Button size="sm" variant="outline" onClick={() => copyAsText()} className="border-gray-400 text-gray-700 hover:bg-gray-200">
+        <Button size="sm" variant="secondary" onClick={() => copyAsText()}>
           <Copy className="h-4 w-4 mr-1" /> Copy as Text
         </Button>
       </div>
