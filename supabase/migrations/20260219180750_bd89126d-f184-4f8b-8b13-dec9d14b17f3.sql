@@ -1,0 +1,1 @@
+ALTER TABLE public.consults ADD COLUMN firm text NULL;

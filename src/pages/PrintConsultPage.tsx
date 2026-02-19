@@ -91,6 +91,7 @@ export default function PrintConsultPage() {
     if (consult.sex) lines.push(`Sex: ${consult.sex}`);
     if (consult.diagnosis) lines.push(`Diagnosis: ${consult.diagnosis}`);
     if (consult.caring_team) lines.push(`ID Team: ${consult.caring_team}`);
+    if (consult.firm) lines.push(`Firm: ${consult.firm}`);
     lines.push("");
 
     // History
@@ -213,6 +214,7 @@ export default function PrintConsultPage() {
             <Field label="Age" value={consult.age != null ? `${consult.age} years` : null} />
             <Field label="Sex" value={consult.sex} />
             <Field label="Diagnosis" value={consult.diagnosis} />
+            <Field label="Firm" value={consult.firm} />
             <Field label="Ward" value={consult.ward} />
           </div>
         </Section>
