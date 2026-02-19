@@ -1,0 +1,220 @@
+import { useEffect, useState } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { ArrowLeft, Printer } from "lucide-react";
+import { format } from "date-fns";
+
+interface AntibioticRow { antibiotic: string; start: string; end: string }
+interface MicroRow { date: string; specimen: string; organisms: string }
+interface InvRow { name: string; value: string }
+
+function formatDate(d: string | null) {
+  if (!d) return "—";
+  try { return format(new Date(d + "T00:00:00"), "dd/MM/yyyy"); } catch { return d; }
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="mb-5">
+      <h2 className="text-xs font-bold uppercase tracking-widest text-gray-500 border-b border-gray-300 pb-1 mb-2">{title}</h2>
+      {children}
+    </div>
+  );
+}
+
+function Field({ label, value }: { label: string; value?: string | null }) {
+  if (!value) return null;
+  return (
+    <div className="mb-1">
+      <span className="font-semibold text-xs text-gray-500">{label}: </span>
+      <span className="text-sm whitespace-pre-wrap">{value}</span>
+    </div>
+  );
+}
+
+export default function PrintConsultPage() {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const [consult, setConsult] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!id) return;
+    supabase.from("consults").select("*").eq("id", id).single().then(({ data }) => {
+      setConsult(data);
+      setLoading(false);
+    });
+  }, [id]);
+
+  if (loading) return (
+    <div className="flex min-h-screen items-center justify-center text-gray-400">Loading…</div>
+  );
+  if (!consult) return (
+    <div className="flex min-h-screen items-center justify-center text-gray-400">Consult not found.</div>
+  );
+
+  const abxRows: AntibioticRow[] = Array.isArray(consult.antibiotic_timeline) ? consult.antibiotic_timeline : [];
+  const microRows: MicroRow[] = Array.isArray(consult.microbiology) ? consult.microbiology : [];
+  const invRows: InvRow[] = Array.isArray(consult.investigations) ? consult.investigations : [];
+
+  const patientLabel = [consult.patient_name, consult.patient_surname].filter(Boolean).join(" ") || "Unknown Patient";
+  const printedAt = format(new Date(), "dd/MM/yyyy HH:mm");
+
+  return (
+    <div className="min-h-screen bg-white text-black">
+      <style>{`
+        @media print {
+          @page { size: A4 portrait; margin: 14mm 14mm 14mm 14mm; }
+          html, body { height: auto; overflow: visible; margin: 0; padding: 0; }
+          body { -webkit-print-color-adjust: exact; print-color-adjust: exact; font-size: 12px; }
+          .print-hide { display: none !important; }
+          .page-break { page-break-before: always; }
+        }
+      `}</style>
+
+      {/* Screen toolbar */}
+      <div className="print-hide sticky top-0 z-10 bg-gray-100 border-b border-gray-200 p-3 flex items-center gap-2">
+        <Button variant="secondary" size="sm" onClick={() => navigate("/consults")}>
+          <ArrowLeft className="h-4 w-4 mr-1" /> Back
+        </Button>
+        <Button size="sm" onClick={() => window.print()} className="bg-green-600 hover:bg-green-700 text-white">
+          <Printer className="h-4 w-4 mr-1" /> Print
+        </Button>
+      </div>
+
+      <div className="p-8 mx-auto max-w-[180mm]">
+
+        {/* Document Header */}
+        <div className="mb-6 border-b-2 border-black pb-3">
+          <div className="flex justify-between items-start">
+            <div>
+              <h1 className="text-xl font-bold uppercase tracking-wide">ID Consult</h1>
+              {consult.specialty && (
+                <p className="text-sm font-semibold text-gray-700 mt-0.5">{consult.specialty}</p>
+              )}
+            </div>
+            <div className="text-right text-xs text-gray-500">
+              <p>Date: {formatDate(consult.consult_date)}{consult.consult_time ? ` at ${consult.consult_time}` : ""}</p>
+              <p>Printed: {printedAt}</p>
+              {consult.ward && <p>Ward: {consult.ward}</p>}
+            </div>
+          </div>
+        </div>
+
+        {/* Patient Details */}
+        <Section title="Patient Details">
+          <div className="grid grid-cols-2 gap-x-6 text-sm">
+            <Field label="Name" value={patientLabel} />
+            <Field label="ID Number" value={consult.patient_id_number} />
+            <Field label="Age" value={consult.age != null ? `${consult.age} years` : null} />
+            <Field label="Sex" value={consult.sex} />
+            <Field label="Diagnosis" value={consult.diagnosis} />
+            <Field label="Caring Team" value={consult.caring_team} />
+          </div>
+        </Section>
+
+        {/* Tags */}
+        {(consult.tags?.length > 0) && (
+          <div className="mb-4 flex flex-wrap gap-1.5">
+            {consult.tags.map((t: string) => (
+              <span key={t} className="text-xs border border-gray-400 rounded px-1.5 py-0.5 text-gray-600">{t}</span>
+            ))}
+          </div>
+        )}
+
+        {/* History */}
+        <Section title="History">
+          <Field label="PMH" value={consult.pmh} />
+          <Field label="HPC" value={consult.hpc} />
+        </Section>
+
+        {/* Antibiotic Timeline */}
+        {abxRows.filter(r => r.antibiotic).length > 0 && (
+          <Section title="Antibiotic Timeline">
+            <table className="w-full text-sm border-collapse">
+              <thead>
+                <tr className="border-b border-gray-300">
+                  <th className="text-left pb-1 text-xs font-semibold text-gray-600 w-1/2">Antibiotic</th>
+                  <th className="text-left pb-1 text-xs font-semibold text-gray-600 w-1/4">Start</th>
+                  <th className="text-left pb-1 text-xs font-semibold text-gray-600 w-1/4">End</th>
+                </tr>
+              </thead>
+              <tbody>
+                {abxRows.filter(r => r.antibiotic).map((row, i) => (
+                  <tr key={i} className="border-b border-gray-100">
+                    <td className="py-0.5 text-sm">{row.antibiotic}</td>
+                    <td className="py-0.5 text-sm">{row.start || "—"}</td>
+                    <td className="py-0.5 text-sm">{row.end || "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Section>
+        )}
+
+        {/* Microbiology */}
+        {microRows.filter(r => r.specimen || r.organisms).length > 0 && (
+          <Section title="Microbiology">
+            {microRows.filter(r => r.specimen || r.organisms).map((row, i) => (
+              <div key={i} className="mb-3 pl-2 border-l-2 border-gray-300">
+                <p className="text-xs text-gray-500 mb-0.5">
+                  {row.date && <span className="mr-2">{row.date}</span>}
+                  <span className="font-semibold text-black">{row.specimen}</span>
+                </p>
+                <p className="text-sm whitespace-pre-wrap text-gray-800">{row.organisms}</p>
+              </div>
+            ))}
+          </Section>
+        )}
+
+        {/* Investigations */}
+        {invRows.filter(r => r.name).length > 0 && (
+          <Section title="Investigations">
+            <div className="grid grid-cols-2 gap-x-6">
+              {invRows.filter(r => r.name).map((row, i) => (
+                <div key={i} className="flex gap-2 text-sm mb-0.5">
+                  <span className="font-semibold text-gray-600 w-20 shrink-0">{row.name}</span>
+                  <span>{row.value}</span>
+                </div>
+              ))}
+            </div>
+          </Section>
+        )}
+
+        {/* Clinical Assessment */}
+        <Section title="Clinical Assessment">
+          <Field label="Parameters" value={consult.parameters} />
+          <Field label="On Examination" value={consult.examination} />
+        </Section>
+
+        {/* Impression & Plan */}
+        <Section title="Impression &amp; Plan">
+          {consult.impression && (
+            <div className="mb-2">
+              <span className="font-semibold text-xs text-gray-500">Impression: </span>
+              <span className="text-sm font-semibold">{consult.impression}</span>
+            </div>
+          )}
+          <Field label="Plan" value={consult.plan} />
+        </Section>
+
+        {/* Reviewer signature block */}
+        {consult.reviewer_name && (
+          <div className="mt-8 pt-4 border-t border-gray-300">
+            <p className="text-sm font-semibold">{consult.reviewer_name}</p>
+            {consult.reviewer_title && <p className="text-xs text-gray-600">{consult.reviewer_title}</p>}
+            {consult.reviewer_reg && <p className="text-xs text-gray-500">Reg: {consult.reviewer_reg}</p>}
+          </div>
+        )}
+
+        {/* Status */}
+        {consult.status && (
+          <p className="mt-4 text-xs text-gray-400 uppercase tracking-wide">
+            Status: {consult.status}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}

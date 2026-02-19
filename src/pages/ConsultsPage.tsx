@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Cross, ArrowLeft, Plus, Trash2, Edit2, X, Stethoscope } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, Edit2, X, Stethoscope, Printer } from "lucide-react";
 import AppHeader from "@/components/AppHeader";
 import { toast } from "sonner";
 import { TagBadge, getTagColor } from "@/components/dashboard/TagInput";
@@ -505,11 +505,13 @@ function ConsultCard({
   consult,
   onEdit,
   onDelete,
+  onPrint,
   canWrite,
 }: {
   consult: any;
   onEdit: () => void;
   onDelete: () => void;
+  onPrint: () => void;
   canWrite: boolean;
 }) {
   const statusColor: Record<string, string> = {
@@ -519,11 +521,14 @@ function ConsultCard({
   };
 
   return (
-    <Card className="hover:shadow-md transition-shadow">
+    <Card
+      className="hover:shadow-md transition-shadow cursor-pointer group"
+      onClick={onPrint}
+    >
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <CardTitle className="text-base font-semibold leading-tight">
+            <CardTitle className="text-base font-semibold leading-tight group-hover:text-primary transition-colors">
               {consult.patient_name || "Unknown"} {consult.patient_surname || ""}
             </CardTitle>
             {consult.patient_id_number && (
@@ -532,12 +537,19 @@ function ConsultCard({
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
             <Badge variant="outline" className={statusColor[consult.status] || ""}>{consult.status}</Badge>
+            <Button
+              size="icon" variant="ghost" className="h-7 w-7"
+              title="Print consult"
+              onClick={(e) => { e.stopPropagation(); onPrint(); }}
+            >
+              <Printer className="h-3.5 w-3.5" />
+            </Button>
             {canWrite && (
               <>
-                <Button size="icon" variant="ghost" className="h-7 w-7" onClick={onEdit}>
+                <Button size="icon" variant="ghost" className="h-7 w-7" onClick={(e) => { e.stopPropagation(); onEdit(); }}>
                   <Edit2 className="h-3.5 w-3.5" />
                 </Button>
-                <Button size="icon" variant="ghost" className="h-7 w-7" onClick={onDelete}>
+                <Button size="icon" variant="ghost" className="h-7 w-7" onClick={(e) => { e.stopPropagation(); onDelete(); }}>
                   <Trash2 className="h-3.5 w-3.5 text-destructive" />
                 </Button>
               </>
@@ -595,6 +607,11 @@ function ConsultCard({
             {consult.reviewer_title ? ` — ${consult.reviewer_title}` : ""}
           </p>
         )}
+
+        {/* Print hint */}
+        <p className="text-xs text-muted-foreground/60 group-hover:text-muted-foreground transition-colors">
+          Click to view &amp; print
+        </p>
       </CardContent>
     </Card>
   );
@@ -811,6 +828,7 @@ export default function ConsultsPage() {
                 canWrite={permissions.canWrite}
                 onEdit={() => openEdit(c)}
                 onDelete={() => handleDelete(c.id)}
+                onPrint={() => navigate(`/consults/${c.id}/print`)}
               />
             ))}
           </div>
