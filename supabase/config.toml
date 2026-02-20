@@ -5,3 +5,6 @@ verify_jwt = false
 
 [functions.extract-outpatient-list]
 verify_jwt = false
+
+[functions.generate-discharge-letter]
+verify_jwt = false

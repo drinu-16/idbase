@@ -17,6 +17,7 @@ import PrintPatientResultsPage from "./pages/PrintPatientResultsPage";
 import AdminUsersPage from "./pages/AdminUsersPage";
 import ConsultsPage from "./pages/ConsultsPage";
 import PrintConsultPage from "./pages/PrintConsultPage";
+import PrintDischargeLetterPage from "./pages/PrintDischargeLetterPage";
 import InstallPage from "./pages/InstallPage";
 import NotFound from "./pages/NotFound";
 
@@ -44,6 +45,7 @@ const AppRoutes = () => (
     <Route path="/admin/users" element={<ProtectedRoute><AdminUsersPage /></ProtectedRoute>} />
     <Route path="/consults" element={<ProtectedRoute><ConsultsPage /></ProtectedRoute>} />
     <Route path="/consults/:id/print" element={<ProtectedRoute><PrintConsultPage /></ProtectedRoute>} />
+    <Route path="/patient/:id/letter/:letterId/print" element={<ProtectedRoute><PrintDischargeLetterPage /></ProtectedRoute>} />
     <Route path="/install" element={<InstallPage />} />
     <Route path="*" element={<NotFound />} />
   </Routes>

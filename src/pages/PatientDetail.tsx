@@ -14,6 +14,7 @@ import AdmissionsTab from "@/components/patient/AdmissionsTab";
 import PhotosTab from "@/components/patient/PhotosTab";
 import MicrobiologyTab from "@/components/patient/MicrobiologyTab";
 import RadiologyTab from "@/components/patient/RadiologyTab";
+import DischargeLettersTab from "@/components/patient/DischargeLettersTab";
 import EditPatientDialog from "@/components/dashboard/EditPatientDialog";
 import ReAdmitPatientDialog from "@/components/dashboard/ReAdmitPatientDialog";
 import DischargePatientDialog from "@/components/dashboard/DischargePatientDialog";
@@ -116,6 +117,7 @@ export default function PatientDetail() {
                 <TabsTrigger value="notes" className="text-xs sm:text-sm">Notes</TabsTrigger>
                 <TabsTrigger value="attachments" className="text-xs sm:text-sm">Files</TabsTrigger>
                 <TabsTrigger value="admissions" className="text-xs sm:text-sm">Admissions</TabsTrigger>
+                <TabsTrigger value="letters" className="text-xs sm:text-sm">Letters</TabsTrigger>
               </TabsList>
             </div>
             <ScanResultsDialog patientId={patient.id} onResultsAdded={fetchPatient} />
@@ -137,6 +139,9 @@ export default function PatientDetail() {
           </TabsContent>
           <TabsContent value="admissions">
             <AdmissionsTab patientId={patient.id} />
+          </TabsContent>
+          <TabsContent value="letters">
+            <DischargeLettersTab patientId={patient.id} />
           </TabsContent>
         </Tabs>
       </main>
