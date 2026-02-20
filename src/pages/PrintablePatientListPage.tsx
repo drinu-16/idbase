@@ -73,6 +73,7 @@ export default function PrintablePatientListPage() {
   const [teamName, setTeamName] = useState<string>("");
   const [selectedTests, setSelectedTests] = useState<Record<string, Set<string>>>({});
   const [selectedMicro, setSelectedMicro] = useState<Record<string, Set<number>>>({});
+  const [orientation, setOrientation] = useState<"landscape" | "portrait">("landscape");
 
   useEffect(() => {
     if (!teamId) return;
@@ -304,12 +305,14 @@ export default function PrintablePatientListPage() {
     return <div className="flex min-h-screen items-center justify-center text-muted-foreground">Loading...</div>;
   }
 
+  const previewMaxWidth = orientation === "landscape" ? "287mm" : "190mm";
+
   return (
     <div className="min-h-screen bg-white text-black">
-      {/* Print styles for A4 landscape */}
+      {/* Print styles */}
       <style>{`
         @media print {
-          @page { size: A4 landscape; margin: 5mm; }
+          @page { size: A4 ${orientation}; margin: 5mm; }
           html, body { height: auto; overflow: visible; margin: 0; padding: 0; width: 100%; }
           body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
           .print-hide { display: none !important; }
@@ -322,6 +325,11 @@ export default function PrintablePatientListPage() {
           .resize-handle { display: none !important; }
           * { box-sizing: border-box; }
         }
+        /* Preview styles — mirror print look */
+        .print-table { table-layout: auto; border-collapse: collapse; color: black; }
+        .print-table th, .print-table td { padding: 1px 3px; white-space: nowrap; color: black; }
+        .print-table th:last-child, .print-table td:last-child { width: 99%; white-space: normal; word-wrap: break-word; }
+        .print-table span, .print-table svg { color: black !important; stroke: black !important; }
         .resize-handle {
           position: absolute; right: -4px; top: 0; bottom: 0; width: 9px;
           cursor: col-resize; z-index: 2; background: transparent; transition: background 0.15s;
@@ -346,12 +354,31 @@ export default function PrintablePatientListPage() {
         <Button variant="ghost" size="sm" onClick={resetWidths} className="print-hide" title="Reset column widths">
           <RotateCcw className="h-3.5 w-3.5 mr-1" /> Reset columns
         </Button>
+        {/* Orientation toggle */}
+        <div className="flex items-center gap-1 ml-2 border rounded px-1">
+          <Button
+            variant={orientation === "landscape" ? "default" : "ghost"}
+            size="sm"
+            className="h-6 text-xs px-2"
+            onClick={() => setOrientation("landscape")}
+          >
+            Landscape
+          </Button>
+          <Button
+            variant={orientation === "portrait" ? "default" : "ghost"}
+            size="sm"
+            className="h-6 text-xs px-2"
+            onClick={() => setOrientation("portrait")}
+          >
+            Portrait
+          </Button>
+        </div>
         <span className="text-sm text-gray-500 ml-2">{patients.length} patients</span>
         {!ready && <span className="text-xs text-gray-400 ml-2">Drag column borders to resize · Toggle investigations · Press Ready</span>}
       </div>
 
-      {/* A4 landscape preview: 297mm - 10mm margins = 287mm */}
-      <div ref={containerRef} className="p-4 mx-auto print-container" style={{ maxWidth: "287mm" }}>
+      {/* A4 preview */}
+      <div ref={containerRef} className="p-4 mx-auto print-container" style={{ maxWidth: previewMaxWidth }}>
         <div className="flex items-baseline justify-between mb-0.5">
           <h1 className="text-lg font-bold print:text-sm">
             Patient List for {teamName || "—"}
