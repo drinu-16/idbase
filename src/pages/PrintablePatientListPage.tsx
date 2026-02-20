@@ -271,11 +271,11 @@ export default function PrintablePatientListPage() {
   // Dynamic font size: scale down for more patients to fit one page
   const printFontSize = useMemo(() => {
     const count = patients.length;
-    if (count <= 10) return "7pt";
-    if (count <= 15) return "6.5pt";
-    if (count <= 20) return "6pt";
-    if (count <= 30) return "5.5pt";
-    return "5pt";
+    if (count <= 10) return "9pt";
+    if (count <= 15) return "8pt";
+    if (count <= 20) return "7.5pt";
+    if (count <= 30) return "7pt";
+    return "6pt";
   }, [patients.length]);
 
   const noteSpacing = useMemo(() => {
@@ -297,7 +297,7 @@ export default function PrintablePatientListPage() {
     { key: "investigations", label: "Investigations", minWidth: 10 },
   ], []);
 
-  const DEFAULT_WIDTHS = useMemo(() => [4, 3, 7, 7, 8, 3, 3, 65], []);
+  const DEFAULT_WIDTHS = useMemo(() => [3, 2, 5, 5, 6, 2, 2, 75], []);
   const { widths, onMouseDown, onDoubleClick, containerRef, tableRef, resetWidths } = useResizableColumns(COLUMNS, DEFAULT_WIDTHS);
 
   if (loading) {
@@ -314,9 +314,10 @@ export default function PrintablePatientListPage() {
           body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
           .print-hide { display: none !important; }
           .print-container { max-width: 100% !important; padding: 0 !important; width: 100% !important; margin: 0 !important; }
-          .print-table { font-size: ${printFontSize}; width: 100% !important; table-layout: fixed; border-collapse: collapse; }
-          .print-table th, .print-table td { padding: 1px 2px; word-wrap: break-word; overflow-wrap: break-word; overflow: hidden; }
+          .print-table { font-size: ${printFontSize}; width: 100% !important; table-layout: fixed; border-collapse: collapse; color: black !important; }
+          .print-table th, .print-table td { padding: 1px 2px; word-wrap: break-word; overflow-wrap: break-word; overflow: hidden; color: black !important; }
           .print-table tbody tr { page-break-inside: avoid; }
+          .print-table span, .print-table svg { color: black !important; stroke: black !important; }
           .resize-handle { display: none !important; }
           * { box-sizing: border-box; }
         }
