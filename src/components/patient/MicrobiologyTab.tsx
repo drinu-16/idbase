@@ -18,6 +18,7 @@ interface Culture {
   patient_id: string;
   specimen_type: string;
   specimen_date: string;
+  specimen_time: string | null;
   status: string;
   notes: string;
   created_by: string | null;
@@ -191,7 +192,7 @@ export default function MicrobiologyTab({ patientId }: { patientId: string }) {
 
   // Add dialog
   const [addOpen, setAddOpen] = useState(false);
-  const [addForm, setAddForm] = useState({ specimen_type: "Blood", specimen_date: new Date().toISOString().slice(0, 10), status: "pending", notes: "" });
+  const [addForm, setAddForm] = useState({ specimen_type: "Blood", specimen_date: new Date().toISOString().slice(0, 10), specimen_time: "", status: "pending", notes: "" });
   const [addOrganisms, setAddOrganisms] = useState<LocalOrganism[]>([]);
   const [addOrgName, setAddOrgName] = useState("");
   const [addSensAntibiotic, setAddSensAntibiotic] = useState("");
@@ -201,7 +202,7 @@ export default function MicrobiologyTab({ patientId }: { patientId: string }) {
   // Edit dialog
   const [editOpen, setEditOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
-  const [editForm, setEditForm] = useState({ specimen_type: "", specimen_date: "", status: "", notes: "" });
+  const [editForm, setEditForm] = useState({ specimen_type: "", specimen_date: "", specimen_time: "", status: "", notes: "" });
   const [newOrgName, setNewOrgName] = useState("");
   const [editSensAntibiotic, setEditSensAntibiotic] = useState("");
   const [editSensResult, setEditSensResult] = useState("S");
@@ -302,7 +303,7 @@ export default function MicrobiologyTab({ patientId }: { patientId: string }) {
 
   // ---- Add culture ----
   const resetAddForm = () => {
-    setAddForm({ specimen_type: "Blood", specimen_date: new Date().toISOString().slice(0, 10), status: "pending", notes: "" });
+    setAddForm({ specimen_type: "Blood", specimen_date: new Date().toISOString().slice(0, 10), specimen_time: "", status: "pending", notes: "" });
     setAddOrganisms([]);
     setAddOrgName("");
     setAddSensOrgIdx(null);
@@ -332,9 +333,13 @@ export default function MicrobiologyTab({ patientId }: { patientId: string }) {
   const addCulture = async () => {
     const { data, error } = await supabase.from("microbiology_cultures").insert({
       patient_id: patientId,
-      ...addForm,
+      specimen_type: addForm.specimen_type,
+      specimen_date: addForm.specimen_date,
+      specimen_time: addForm.specimen_time || null,
+      status: addForm.status,
+      notes: addForm.notes,
       created_by: user?.id,
-    }).select("id").single();
+    } as any).select("id").single();
     if (error || !data) { toast.error(error?.message || "Error"); return; }
 
     for (const org of addOrganisms) {
@@ -362,6 +367,7 @@ export default function MicrobiologyTab({ patientId }: { patientId: string }) {
     setEditForm({
       specimen_type: culture.specimen_type,
       specimen_date: culture.specimen_date,
+      specimen_time: culture.specimen_time || "",
       status: culture.status,
       notes: culture.notes || "",
     });
@@ -372,7 +378,7 @@ export default function MicrobiologyTab({ patientId }: { patientId: string }) {
 
   const saveEdit = async () => {
     if (!editId) return;
-    await supabase.from("microbiology_cultures").update(editForm).eq("id", editId);
+    await supabase.from("microbiology_cultures").update({ ...editForm, specimen_time: editForm.specimen_time || null } as any).eq("id", editId);
     toast.success("Culture updated");
     setEditOpen(false);
     fetchData();
@@ -458,7 +464,12 @@ export default function MicrobiologyTab({ patientId }: { patientId: string }) {
                 <Input type="date" value={addForm.specimen_date} onChange={(e) => setAddForm((f) => ({ ...f, specimen_date: e.target.value }))} />
               </div>
             </div>
-            <div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label>Time <span className="text-muted-foreground font-normal">(optional)</span></Label>
+                <Input type="time" value={addForm.specimen_time} onChange={(e) => setAddForm((f) => ({ ...f, specimen_time: e.target.value }))} />
+              </div>
+              <div>
               <Label>Status</Label>
               <Select value={addForm.status} onValueChange={(v) => setAddForm((f) => ({ ...f, status: v }))}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
@@ -469,6 +480,7 @@ export default function MicrobiologyTab({ patientId }: { patientId: string }) {
                   <SelectItem value="no growth">No Growth</SelectItem>
                 </SelectContent>
               </Select>
+              </div>
             </div>
             <div>
               <Label>Notes</Label>
@@ -552,7 +564,10 @@ export default function MicrobiologyTab({ patientId }: { patientId: string }) {
             <CardHeader className="pb-2 flex flex-row items-center justify-between">
               <div className="flex items-center gap-2 flex-wrap">
                 <CardTitle className="text-base">{culture.specimen_type}</CardTitle>
-                <span className="text-xs text-muted-foreground">{culture.specimen_date}</span>
+                <span className="text-xs text-muted-foreground">
+                  {culture.specimen_date}
+                  {culture.specimen_time && <span className="ml-1">{culture.specimen_time}</span>}
+                </span>
                 <StatusLabel status={culture.status} />
               </div>
               <div className="flex items-center gap-1">
@@ -607,7 +622,12 @@ export default function MicrobiologyTab({ patientId }: { patientId: string }) {
                 <Input type="date" value={editForm.specimen_date} onChange={(e) => setEditForm((f) => ({ ...f, specimen_date: e.target.value }))} />
               </div>
             </div>
-            <div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label>Time <span className="text-muted-foreground font-normal">(optional)</span></Label>
+                <Input type="time" value={editForm.specimen_time} onChange={(e) => setEditForm((f) => ({ ...f, specimen_time: e.target.value }))} />
+              </div>
+              <div>
               <Label>Status</Label>
               <Select value={editForm.status} onValueChange={(v) => setEditForm((f) => ({ ...f, status: v }))}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
@@ -618,6 +638,7 @@ export default function MicrobiologyTab({ patientId }: { patientId: string }) {
                   <SelectItem value="no growth">No Growth</SelectItem>
                 </SelectContent>
               </Select>
+              </div>
             </div>
             <div>
               <Label>Notes</Label>
