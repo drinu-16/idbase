@@ -16,6 +16,7 @@ interface RadiologyResult {
   id: string;
   investigation_type: string;
   date_performed: string | null;
+  time_performed: string | null;
   result: string;
   reporting_doctor: string | null;
   status: string;
@@ -47,6 +48,7 @@ export default function RadiologyTab({ patientId }: { patientId: string }) {
   // Form state
   const [formType, setFormType] = useState("");
   const [formDate, setFormDate] = useState("");
+  const [formTime, setFormTime] = useState("");
   const [formResult, setFormResult] = useState("");
   const [formDoctor, setFormDoctor] = useState("");
   const [formStatus, setFormStatus] = useState("normal");
@@ -102,7 +104,7 @@ export default function RadiologyTab({ patientId }: { patientId: string }) {
   };
 
   const resetForm = () => {
-    setFormType(""); setFormDate(""); setFormResult(""); setFormDoctor(""); setFormStatus("normal");
+    setFormType(""); setFormDate(""); setFormTime(""); setFormResult(""); setFormDoctor(""); setFormStatus("normal");
   };
 
   const handleAdd = async () => {
@@ -112,6 +114,7 @@ export default function RadiologyTab({ patientId }: { patientId: string }) {
       patient_id: patientId,
       investigation_type: formType.trim(),
       date_performed: formDate || null,
+      time_performed: formTime || null,
       result: formResult.trim(),
       reporting_doctor: formDoctor.trim() || null,
       status: formStatus,
@@ -194,6 +197,10 @@ export default function RadiologyTab({ patientId }: { patientId: string }) {
                 <label className="text-xs font-medium text-muted-foreground">Date Performed</label>
                 <Input type="date" value={formDate} onChange={(e) => setFormDate(e.target.value)} className="mt-1" />
               </div>
+              <div>
+                <label className="text-xs font-medium text-muted-foreground">Time <span className="text-muted-foreground font-normal">(optional)</span></label>
+                <Input type="time" value={formTime} onChange={(e) => setFormTime(e.target.value)} className="mt-1" />
+              </div>
               <div className="sm:col-span-2">
                 <label className="text-xs font-medium text-muted-foreground">Result / Findings</label>
                 <Textarea value={formResult} onChange={(e) => setFormResult(e.target.value)} placeholder="Findings and conclusions..." className="mt-1" rows={3} />
@@ -236,7 +243,10 @@ export default function RadiologyTab({ patientId }: { patientId: string }) {
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="font-semibold text-sm">{r.investigation_type}</span>
                 {r.date_performed && (
-                  <span className="text-xs text-muted-foreground">{r.date_performed}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {r.date_performed}
+                    {r.time_performed && <span className="ml-1">{r.time_performed}</span>}
+                  </span>
                 )}
                 <Badge variant={r.status === "abnormal" ? "destructive" : "outline"} className="text-xs capitalize">
                   {r.status}

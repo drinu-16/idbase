@@ -332,6 +332,7 @@ export type Database = {
           notes: string | null
           patient_id: string
           specimen_date: string
+          specimen_time: string | null
           specimen_type: string
           status: string
         }
@@ -342,6 +343,7 @@ export type Database = {
           notes?: string | null
           patient_id: string
           specimen_date?: string
+          specimen_time?: string | null
           specimen_type?: string
           status?: string
         }
@@ -352,6 +354,7 @@ export type Database = {
           notes?: string | null
           patient_id?: string
           specimen_date?: string
+          specimen_time?: string | null
           specimen_type?: string
           status?: string
         }
@@ -690,6 +693,7 @@ export type Database = {
           reporting_doctor: string | null
           result: string
           status: string
+          time_performed: string | null
         }
         Insert: {
           addendum?: string | null
@@ -703,6 +707,7 @@ export type Database = {
           reporting_doctor?: string | null
           result?: string
           status?: string
+          time_performed?: string | null
         }
         Update: {
           addendum?: string | null
@@ -716,6 +721,7 @@ export type Database = {
           reporting_doctor?: string | null
           result?: string
           status?: string
+          time_performed?: string | null
         }
         Relationships: [
           {

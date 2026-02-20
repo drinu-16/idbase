@@ -202,6 +202,7 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
   const [testComboOpen, setTestComboOpen] = useState(false);
   const [resultValue, setResultValue] = useState("");
   const [collectedAt, setCollectedAt] = useState(format(new Date(), "yyyy-MM-dd"));
+  const [collectedTime, setCollectedTime] = useState("");
 
   // Track removed dropdown items (persisted in localStorage per patient)
   const storageKey = `hidden-tests-${patientId}`;
@@ -279,14 +280,16 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
       test_name: testName,
       result_value: resultValue ? parseFloat(resultValue) : null,
       unit: null,
-      collected_at: collectedAt || format(new Date(), "yyyy-MM-dd"),
+      collected_at: collectedTime
+        ? `${collectedAt || format(new Date(), "yyyy-MM-dd")}T${collectedTime}:00`
+        : collectedAt || format(new Date(), "yyyy-MM-dd"),
     });
     if (error) {
       toast.error(error.message);
     } else {
       toast.success("Result added");
       setOpen(false);
-      setTestName(""); setResultValue(""); setCollectedAt(format(new Date(), "yyyy-MM-dd"));
+      setTestName(""); setResultValue(""); setCollectedAt(format(new Date(), "yyyy-MM-dd")); setCollectedTime("");
       fetchResults();
     }
   };
@@ -466,7 +469,14 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
                 <tbody>
                   {g.history.map((h) => (
                     <tr key={h.id} className="border-t border-border/50">
-                      <td className="py-1">{format(new Date(h.date), "MMM d, yyyy")}</td>
+                      <td className="py-1">
+                        {format(new Date(h.date), "MMM d, yyyy")}
+                        {h.date.includes("T") && !h.date.endsWith("T00:00:00") && (
+                          <span className="text-muted-foreground ml-1 text-xs">
+                            {format(new Date(h.date), "HH:mm")}
+                          </span>
+                        )}
+                      </td>
                       <td className="text-right py-1">{h.value}{g.unit && ` ${g.unit}`}</td>
                       <td className="py-1 text-right">
                         <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => deleteResult(h.id)}>
@@ -648,9 +658,15 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
               <Label>Value</Label>
               <Input type="number" step="any" value={resultValue} onChange={(e) => setResultValue(e.target.value)} />
             </div>
-            <div className="space-y-1">
-              <Label>Date</Label>
-              <Input type="date" value={collectedAt} onChange={(e) => setCollectedAt(e.target.value)} />
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-1">
+                <Label>Date</Label>
+                <Input type="date" value={collectedAt} onChange={(e) => setCollectedAt(e.target.value)} />
+              </div>
+              <div className="space-y-1">
+                <Label>Time <span className="text-muted-foreground font-normal">(optional)</span></Label>
+                <Input type="time" value={collectedTime} onChange={(e) => setCollectedTime(e.target.value)} />
+              </div>
             </div>
             <Button type="submit" className="w-full">Add Result</Button>
           </form>
@@ -756,6 +772,7 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
 function InlineAddResult({ testName, patientId, onAdded }: { testName: string; patientId: string; onAdded: () => void }) {
   const [value, setValue] = useState("");
   const [date, setDate] = useState(format(new Date(), "yyyy-MM-dd"));
+  const [time, setTime] = useState("");
   const [adding, setAdding] = useState(false);
 
   const handleSubmit = async () => {
@@ -766,13 +783,16 @@ function InlineAddResult({ testName, patientId, onAdded }: { testName: string; p
       test_name: testName,
       result_value: parseFloat(value),
       unit: null,
-      collected_at: date || format(new Date(), "yyyy-MM-dd"),
+      collected_at: time
+        ? `${date || format(new Date(), "yyyy-MM-dd")}T${time}:00`
+        : date || format(new Date(), "yyyy-MM-dd"),
     });
     if (error) {
       toast.error(error.message);
     } else {
       setValue("");
       setDate(format(new Date(), "yyyy-MM-dd"));
+      setTime("");
       onAdded();
     }
     setAdding(false);
@@ -796,7 +816,16 @@ function InlineAddResult({ testName, patientId, onAdded }: { testName: string; p
           type="date"
           value={date}
           onChange={(e) => setDate(e.target.value)}
-          className="h-8 text-sm w-36"
+          className="h-8 text-sm w-32"
+        />
+      </div>
+      <div>
+        <Input
+          type="time"
+          value={time}
+          onChange={(e) => setTime(e.target.value)}
+          className="h-8 text-sm w-24"
+          placeholder="Time"
         />
       </div>
       <Button size="sm" variant="outline" className="h-8" onClick={handleSubmit} disabled={!value || adding}>

@@ -37,6 +37,7 @@ interface ExtractedOrganism {
 interface ExtractedMicro {
   specimen_type: string;
   specimen_date: string;
+  specimen_time: string;
   status: string;
   notes: string;
   organisms: ExtractedOrganism[];
@@ -56,6 +57,7 @@ interface ExtractedNote {
 interface ExtractedRadiology {
   investigation_type: string;
   date_performed: string | null;
+  time_performed: string;
   result: string;
   reporting_doctor: string | null;
   status: string;
@@ -257,6 +259,7 @@ export default function ScanResultsDialog({ patientId, onResultsAdded }: ScanRes
         const micros: ExtractedMicro[] = (data?.microbiology_results || []).map((r: any) => ({
           specimen_type: r.specimen_type || "Other",
           specimen_date: r.specimen_date || format(new Date(), "yyyy-MM-dd"),
+          specimen_time: r.specimen_time || r.time || "",
           status: r.status || "pending",
           notes: r.notes || "",
           organisms: (r.organisms || []).map((o: any) => ({
@@ -280,6 +283,7 @@ export default function ScanResultsDialog({ patientId, onResultsAdded }: ScanRes
         const rads: ExtractedRadiology[] = (data?.radiology_results || []).map((r: any) => ({
           investigation_type: r.investigation_type || r.modality || "",
           date_performed: r.date_performed || r.date || null,
+          time_performed: r.time_performed || r.time || "",
           result: r.result || r.findings || "",
           reporting_doctor: r.reporting_doctor || null,
           status: r.status || "normal",
@@ -358,10 +362,11 @@ export default function ScanResultsDialog({ patientId, onResultsAdded }: ScanRes
         patient_id: patientId,
         specimen_type: culture.specimen_type,
         specimen_date: culture.specimen_date,
+        specimen_time: culture.specimen_time || null,
         status: culture.status,
         notes: culture.notes,
         created_by: user?.id,
-      }).select("id").single();
+      } as any).select("id").single();
       if (error || !data) continue;
       count++;
 
@@ -403,6 +408,7 @@ export default function ScanResultsDialog({ patientId, onResultsAdded }: ScanRes
         patient_id: patientId,
         investigation_type: r.investigation_type,
         date_performed: r.date_performed || null,
+        time_performed: r.time_performed || null,
         result: r.result,
         reporting_doctor: r.reporting_doctor || null,
         status: r.status || "normal",
