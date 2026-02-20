@@ -276,6 +276,54 @@ export type Database = {
           },
         ]
       }
+      discharge_letters: {
+        Row: {
+          admission_id: string | null
+          content: string
+          created_at: string
+          created_by: string | null
+          id: string
+          patient_id: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          admission_id?: string | null
+          content?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          patient_id: string
+          title?: string
+          updated_at?: string
+        }
+        Update: {
+          admission_id?: string | null
+          content?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          patient_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "discharge_letters_admission_id_fkey"
+            columns: ["admission_id"]
+            isOneToOne: false
+            referencedRelation: "admissions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "discharge_letters_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       microbiology_cultures: {
         Row: {
           created_at: string

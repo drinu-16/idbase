@@ -8,9 +8,10 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { Archive, Search, Trash2 } from "lucide-react";
+import { Archive, FileText, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import AppHeader from "@/components/AppHeader";
+import WriteDischargeLetterDialog from "@/components/discharge/WriteDischargeLetterDialog";
 import type { Tables } from "@/integrations/supabase/types";
 
 type Patient = Tables<"patients">;
@@ -134,6 +135,15 @@ export default function DischargeArchivePage() {
                           {p.discharged_at ? new Date(p.discharged_at).toLocaleDateString() : "—"}
                         </TableCell>
                         <TableCell>
+                          <div className="flex items-center gap-1">
+                          <WriteDischargeLetterDialog
+                            patient={p}
+                            trigger={
+                              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={(e) => e.stopPropagation()}>
+                                <FileText className="h-4 w-4 text-muted-foreground hover:text-primary" />
+                              </Button>
+                            }
+                          />
                           <AlertDialog>
                             <AlertDialogTrigger asChild>
                               <Button variant="ghost" size="icon" className="h-8 w-8" onClick={(e) => e.stopPropagation()}>
@@ -155,6 +165,7 @@ export default function DischargeArchivePage() {
                               </AlertDialogFooter>
                             </AlertDialogContent>
                           </AlertDialog>
+                          </div>
                         </TableCell>
                       </TableRow>
                     ))}
