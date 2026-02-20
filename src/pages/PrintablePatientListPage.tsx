@@ -294,11 +294,10 @@ export default function PrintablePatientListPage() {
     { key: "id", label: "ID", minWidth: 3 },
     { key: "age", label: "Age", minWidth: 2 },
     { key: "los", label: "LOS", minWidth: 2 },
-    { key: "diagnosis", label: "Diagnosis", minWidth: 5 },
     { key: "investigations", label: "Investigations", minWidth: 10 },
   ], []);
 
-  const DEFAULT_WIDTHS = useMemo(() => [4, 3, 7, 7, 8, 3, 3, 12, 53], []);
+  const DEFAULT_WIDTHS = useMemo(() => [4, 3, 7, 7, 8, 3, 3, 65], []);
   const { widths, onMouseDown, onDoubleClick, containerRef, tableRef, resetWidths } = useResizableColumns(COLUMNS, DEFAULT_WIDTHS);
 
   if (loading) {
@@ -395,7 +394,6 @@ export default function PrintablePatientListPage() {
                   <td className="border border-gray-300 px-1 py-1 text-[10px]">{p.medical_record_number || "—"}</td>
                   <td className="border border-gray-300 px-1 py-1">{getAge(p) ?? "—"}</td>
                   <td className="border border-gray-300 px-1 py-1">{getLOS(p) != null ? `${getLOS(p)}d` : "—"}</td>
-                  <td className="border border-gray-300 px-1 py-1">{p.diagnosis || "—"}</td>
                   <td className="border border-gray-300 px-1 py-1">
                     {ready ? (
                       /* Final print view */
