@@ -314,10 +314,11 @@ export default function PrintablePatientListPage() {
           body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
           .print-hide { display: none !important; }
           .print-container { max-width: 100% !important; padding: 0 !important; width: 100% !important; margin: 0 !important; }
-          .print-table { font-size: ${printFontSize}; width: 100% !important; table-layout: fixed; border-collapse: collapse; color: black !important; }
-          .print-table th, .print-table td { padding: 1px 2px; word-wrap: break-word; overflow-wrap: break-word; overflow: hidden; color: black !important; }
+          .print-table { font-size: ${printFontSize}; width: 100% !important; table-layout: auto; border-collapse: collapse; color: black !important; }
+          .print-table th, .print-table td { padding: 1px 3px; white-space: nowrap; color: black !important; }
+          .print-table th:last-child, .print-table td:last-child { width: 99%; white-space: normal; word-wrap: break-word; }
           .print-table tbody tr { page-break-inside: avoid; }
-          .print-table span, .print-table svg { color: black !important; stroke: black !important; }
+          .print-table span, .print-table svg, .print-table .text-gray-400, .print-table .text-gray-500, .print-table .text-red-500, .print-table .text-green-600 { color: black !important; stroke: black !important; fill: none !important; }
           .resize-handle { display: none !important; }
           * { box-sizing: border-box; }
         }
