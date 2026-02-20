@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -135,7 +135,7 @@ export default function WriteDischargeLetterDialog({ patient, onSaved, trigger }
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto" onPointerDownOutside={(e) => e.preventDefault()} onClick={(e) => e.stopPropagation()}>
         <DialogHeader>
           <DialogTitle>Write Discharge Letter — {patient.name} {patient.surname || ""}</DialogTitle>
         </DialogHeader>
