@@ -188,6 +188,7 @@ export type Database = {
           tags: string[] | null
           team_id: string | null
           updated_at: string
+          updates: Json | null
           ward: string | null
         }
         Insert: {
@@ -224,6 +225,7 @@ export type Database = {
           tags?: string[] | null
           team_id?: string | null
           updated_at?: string
+          updates?: Json | null
           ward?: string | null
         }
         Update: {
@@ -260,6 +262,7 @@ export type Database = {
           tags?: string[] | null
           team_id?: string | null
           updated_at?: string
+          updates?: Json | null
           ward?: string | null
         }
         Relationships: [
