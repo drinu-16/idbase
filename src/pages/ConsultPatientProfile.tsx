@@ -9,15 +9,18 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowLeft, Printer, Edit2, Plus, Trash2, Stethoscope, Save } from "lucide-react";
+import { ArrowLeft, Printer, Plus, Trash2, Stethoscope, Save, Edit2 } from "lucide-react";
 import AppHeader from "@/components/AppHeader";
 import { toast } from "sonner";
 import { TagBadge } from "@/components/dashboard/TagInput";
+import ScanConsultResultsDialog from "@/components/consult/ScanConsultResultsDialog";
+import { format } from "date-fns";
 
 interface InvRow { name: string; value: string; date?: string; time?: string }
 interface MicroRow { date: string; time?: string; specimen: string; organisms: string }
 interface RadiologyRow { date: string; time?: string; type: string; result: string; status: string }
 interface AntibioticRow { antibiotic: string; start: string; end: string }
+interface UpdateRow { id: string; text: string; date: string; time: string }
 
 export default function ConsultPatientProfile() {
   const { id } = useParams<{ id: string }>();
@@ -26,12 +29,13 @@ export default function ConsultPatientProfile() {
   const [consult, setConsult] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
-  // Editable data stored in consult JSONB fields
   const [investigations, setInvestigations] = useState<InvRow[]>([]);
   const [microbiology, setMicrobiology] = useState<MicroRow[]>([]);
   const [radiology, setRadiology] = useState<RadiologyRow[]>([]);
   const [antibiotics, setAntibiotics] = useState<AntibioticRow[]>([]);
+  const [updates, setUpdates] = useState<UpdateRow[]>([]);
   const [saving, setSaving] = useState(false);
+  const [editingUpdateIdx, setEditingUpdateIdx] = useState<number | null>(null);
 
   const fetchConsult = async () => {
     if (!id) return;
@@ -47,14 +51,11 @@ export default function ConsultPatientProfile() {
       return;
     }
     setConsult(data);
-    const inv = Array.isArray(data.investigations) ? (data.investigations as unknown as InvRow[]) : [];
-    const micro = Array.isArray(data.microbiology) ? (data.microbiology as unknown as MicroRow[]) : [];
-    const rad = Array.isArray((data as any).radiology) ? ((data as any).radiology as RadiologyRow[]) : [];
-    const abx = Array.isArray(data.antibiotic_timeline) ? (data.antibiotic_timeline as unknown as AntibioticRow[]) : [];
-    setInvestigations(inv);
-    setMicrobiology(micro);
-    setRadiology(rad);
-    setAntibiotics(abx);
+    setInvestigations(Array.isArray(data.investigations) ? (data.investigations as unknown as InvRow[]) : []);
+    setMicrobiology(Array.isArray(data.microbiology) ? (data.microbiology as unknown as MicroRow[]) : []);
+    setRadiology(Array.isArray((data as any).radiology) ? ((data as any).radiology as RadiologyRow[]) : []);
+    setAntibiotics(Array.isArray(data.antibiotic_timeline) ? (data.antibiotic_timeline as unknown as AntibioticRow[]) : []);
+    setUpdates(Array.isArray((data as any).updates) ? ((data as any).updates as UpdateRow[]) : []);
     setLoading(false);
   };
 
@@ -69,6 +70,24 @@ export default function ConsultPatientProfile() {
     setSaving(false);
     if (error) toast.error(error.message);
     else toast.success("Saved");
+  };
+
+  const handleScanSaved = (inv: InvRow[], micro: MicroRow[], rad: RadiologyRow[]) => {
+    setInvestigations(inv);
+    setMicrobiology(micro);
+    setRadiology(rad);
+  };
+
+  const addUpdate = () => {
+    const now = new Date();
+    const newUpdate: UpdateRow = {
+      id: crypto.randomUUID(),
+      text: "",
+      date: format(now, "yyyy-MM-dd"),
+      time: format(now, "HH:mm"),
+    };
+    setUpdates([newUpdate, ...updates]);
+    setEditingUpdateIdx(0);
   };
 
   if (loading || !consult) {
@@ -96,6 +115,13 @@ export default function ConsultPatientProfile() {
         }
         right={
           <div className="flex flex-wrap items-center gap-2 text-sm">
+            <ScanConsultResultsDialog
+              consultId={id!}
+              investigations={investigations}
+              microbiology={microbiology}
+              radiology={radiology}
+              onSaved={handleScanSaved}
+            />
             <Button size="sm" variant="outline" onClick={() => navigate(`/consults/${id}/print`)}>
               <Printer className="mr-1 h-3.5 w-3.5" /> Print
             </Button>
@@ -128,6 +154,7 @@ export default function ConsultPatientProfile() {
           <div className="overflow-x-auto -mx-2 px-2 sm:mx-0 sm:px-0 mb-4">
             <TabsList className="w-max">
               <TabsTrigger value="overview" className="text-xs sm:text-sm">Overview</TabsTrigger>
+              <TabsTrigger value="updates" className="text-xs sm:text-sm">Updates</TabsTrigger>
               <TabsTrigger value="investigations" className="text-xs sm:text-sm">Investigations</TabsTrigger>
               <TabsTrigger value="microbiology" className="text-xs sm:text-sm">Microbiology</TabsTrigger>
               <TabsTrigger value="radiology" className="text-xs sm:text-sm">Radiology</TabsTrigger>
@@ -135,9 +162,9 @@ export default function ConsultPatientProfile() {
             </TabsList>
           </div>
 
-          {/* Overview */}
+          {/* Overview - single column */}
           <TabsContent value="overview">
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="space-y-4">
               <Card>
                 <CardHeader><CardTitle className="text-sm">Patient Details</CardTitle></CardHeader>
                 <CardContent className="space-y-2 text-sm">
@@ -195,12 +222,76 @@ export default function ConsultPatientProfile() {
                 </Card>
               )}
               {consult.plan && (
-                <Card className="md:col-span-2">
+                <Card>
                   <CardHeader><CardTitle className="text-sm">Plan</CardTitle></CardHeader>
                   <CardContent><p className="text-sm whitespace-pre-wrap">{consult.plan}</p></CardContent>
                 </Card>
               )}
             </div>
+          </TabsContent>
+
+          {/* Updates Tab */}
+          <TabsContent value="updates">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between">
+                <CardTitle className="text-sm">Updates</CardTitle>
+                <div className="flex gap-2">
+                  {permissions.canWrite && (
+                    <Button size="sm" variant="outline" onClick={addUpdate}>
+                      <Plus className="h-3.5 w-3.5 mr-1" /> Add Update
+                    </Button>
+                  )}
+                  {permissions.canWrite && updates.length > 0 && (
+                    <Button size="sm" onClick={() => saveSection("updates", updates)} disabled={saving}>
+                      <Save className="h-3.5 w-3.5 mr-1" /> {saving ? "Saving…" : "Save"}
+                    </Button>
+                  )}
+                </div>
+              </CardHeader>
+              <CardContent>
+                {updates.length === 0 ? (
+                  <p className="text-sm text-muted-foreground py-4">No updates yet.</p>
+                ) : (
+                  <div className="space-y-3">
+                    {updates.map((u, i) => (
+                      <div key={u.id} className="border rounded-md p-3 space-y-2 relative">
+                        {permissions.canWrite && (
+                          <div className="absolute top-2 right-2 flex gap-1">
+                            <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => setEditingUpdateIdx(editingUpdateIdx === i ? null : i)}>
+                              <Edit2 className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => setUpdates(updates.filter((_, idx) => idx !== i))}>
+                              <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                            </Button>
+                          </div>
+                        )}
+                        <div className="flex gap-2 items-center">
+                          {editingUpdateIdx === i ? (
+                            <>
+                              <Input className="w-28" type="date" value={u.date} onChange={(e) => { const r = [...updates]; r[i] = { ...r[i], date: e.target.value }; setUpdates(r); }} />
+                              <Input className="w-20" type="time" value={u.time} onChange={(e) => { const r = [...updates]; r[i] = { ...r[i], time: e.target.value }; setUpdates(r); }} />
+                            </>
+                          ) : (
+                            <span className="text-xs text-muted-foreground font-medium">{u.date}{u.time ? ` ${u.time}` : ""}</span>
+                          )}
+                        </div>
+                        {editingUpdateIdx === i ? (
+                          <Textarea
+                            rows={4}
+                            placeholder="Write your update here…"
+                            value={u.text}
+                            onChange={(e) => { const r = [...updates]; r[i] = { ...r[i], text: e.target.value }; setUpdates(r); }}
+                            autoFocus
+                          />
+                        ) : (
+                          <p className="text-sm whitespace-pre-wrap pr-16">{u.text || <span className="text-muted-foreground italic">Empty update</span>}</p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
           </TabsContent>
 
           {/* Investigations Tab */}

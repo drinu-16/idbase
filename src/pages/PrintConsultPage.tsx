@@ -7,8 +7,10 @@ import { toast } from "sonner";
 import { format } from "date-fns";
 
 interface AntibioticRow { antibiotic: string; start: string; end: string }
-interface MicroRow { date: string; specimen: string; organisms: string }
-interface InvRow { name: string; value: string }
+interface MicroRow { date: string; time?: string; specimen: string; organisms: string }
+interface InvRow { name: string; value: string; date?: string; time?: string }
+interface RadiologyRow { date: string; time?: string; type: string; result: string; status: string }
+interface UpdateRow { id: string; text: string; date: string; time: string }
 
 function formatDate(d: string | null) {
   if (!d) return "—";
@@ -68,6 +70,8 @@ export default function PrintConsultPage() {
   const abxRows: AntibioticRow[] = Array.isArray(consult.antibiotic_timeline) ? consult.antibiotic_timeline : [];
   const microRows: MicroRow[] = Array.isArray(consult.microbiology) ? consult.microbiology : [];
   const invRows: InvRow[] = Array.isArray(consult.investigations) ? consult.investigations : [];
+  const radRows: RadiologyRow[] = Array.isArray(consult.radiology) ? consult.radiology : [];
+  const updateRows: UpdateRow[] = Array.isArray(consult.updates) ? consult.updates : [];
 
   const patientLabel = [consult.patient_name, consult.patient_surname].filter(Boolean).join(" ") || "Unknown Patient";
   
@@ -128,8 +132,22 @@ export default function PrintConsultPage() {
     const invFilled = invRows.filter(r => r.name);
     if (invFilled.length) {
       lines.push("INVESTIGATIONS");
-      invFilled.forEach(r => lines.push(`${r.name}: ${r.value}`));
+      invFilled.forEach(r => {
+        const datePart = r.date ? ` (${r.date}${r.time ? ` ${r.time}` : ""})` : "";
+        lines.push(`${r.name}: ${r.value}${datePart}`);
+      });
       lines.push("");
+    }
+
+    // Radiology
+    const radFilled = radRows.filter(r => r.type);
+    if (radFilled.length) {
+      lines.push("RADIOLOGY");
+      radFilled.forEach(r => {
+        lines.push(`${r.type} (${r.date || "—"}${r.time ? ` ${r.time}` : ""}) - ${r.status}`);
+        if (r.result) lines.push(r.result);
+        lines.push("");
+      });
     }
 
     // Clinical Assessment
@@ -146,6 +164,17 @@ export default function PrintConsultPage() {
       if (consult.impression) lines.push(`Impression: ${consult.impression}`);
       if (consult.plan) lines.push(`Plan: ${consult.plan}`);
       lines.push("");
+    }
+
+    // Updates
+    const updatesFilled = updateRows.filter(r => r.text);
+    if (updatesFilled.length) {
+      lines.push("UPDATES");
+      updatesFilled.forEach(r => {
+        lines.push(`[${r.date}${r.time ? ` ${r.time}` : ""}]`);
+        lines.push(r.text);
+        lines.push("");
+      });
     }
 
     // Reviewer
@@ -265,6 +294,7 @@ export default function PrintConsultPage() {
               <div key={i} className="mb-3 pl-2 border-l-2 border-gray-300">
                 <p className="text-xs text-gray-500 mb-0.5">
                   {row.date && <span className="mr-2">{row.date}</span>}
+                  {row.time && <span className="mr-2">{row.time}</span>}
                   <span className="font-semibold text-black">{row.specimen}</span>
                 </p>
                 <p className="text-sm whitespace-pre-wrap text-gray-800">{row.organisms}</p>
@@ -281,9 +311,29 @@ export default function PrintConsultPage() {
                 <div key={i} className="flex gap-2 text-sm mb-0.5">
                   <span className="font-semibold text-gray-600 w-20 shrink-0">{row.name}</span>
                   <span>{row.value}</span>
+                  {(row.date || row.time) && (
+                    <span className="text-xs text-gray-400 ml-auto">{row.date}{row.time ? ` ${row.time}` : ""}</span>
+                  )}
                 </div>
               ))}
             </div>
+          </Section>
+        )}
+
+        {/* Radiology */}
+        {radRows.filter(r => r.type).length > 0 && (
+          <Section title="Radiology">
+            {radRows.filter(r => r.type).map((row, i) => (
+              <div key={i} className="mb-3 pl-2 border-l-2 border-gray-300">
+                <p className="text-xs text-gray-500 mb-0.5">
+                  {row.date && <span className="mr-2">{row.date}</span>}
+                  {row.time && <span className="mr-2">{row.time}</span>}
+                  <span className="font-semibold text-black">{row.type}</span>
+                  <span className="ml-2 text-gray-500">({row.status})</span>
+                </p>
+                <p className="text-sm whitespace-pre-wrap text-gray-800">{row.result}</p>
+              </div>
+            ))}
           </Section>
         )}
 
@@ -303,6 +353,18 @@ export default function PrintConsultPage() {
           )}
           <BlockField label="Plan" value={consult.plan} />
         </Section>
+
+        {/* Updates */}
+        {updateRows.filter(r => r.text).length > 0 && (
+          <Section title="Updates">
+            {updateRows.filter(r => r.text).map((row, i) => (
+              <div key={i} className="mb-3 pl-2 border-l-2 border-gray-300">
+                <p className="text-xs text-gray-500 mb-0.5 font-semibold">{row.date}{row.time ? ` ${row.time}` : ""}</p>
+                <p className="text-sm whitespace-pre-wrap text-gray-800">{row.text}</p>
+              </div>
+            ))}
+          </Section>
+        )}
 
         {/* Reviewer signature block */}
         {consult.reviewer_name && (

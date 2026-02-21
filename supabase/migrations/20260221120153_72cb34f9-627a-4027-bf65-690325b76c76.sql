@@ -1,0 +1,1 @@
+ALTER TABLE public.consults ADD COLUMN IF NOT EXISTS updates jsonb DEFAULT '[]'::jsonb;
