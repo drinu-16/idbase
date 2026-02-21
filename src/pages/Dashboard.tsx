@@ -362,8 +362,19 @@ export default function Dashboard() {
               ) : (
                 <div className="space-y-1">
                   {consults.slice(0, 5).map((c: any) => (
-                    <div key={c.id} className="flex items-center justify-between rounded-md px-3 py-2 hover:bg-secondary/50">
-                      <p className="text-sm">{c.reason || "Consult"}</p>
+                    <div
+                      key={c.id}
+                      className="flex items-center justify-between rounded-md px-3 py-2 hover:bg-secondary/50 cursor-pointer"
+                      onClick={() => navigate(`/consults/${c.id}/profile`)}
+                    >
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium truncate">
+                          {c.patient_name || "Unknown"} {c.patient_surname || ""}
+                        </p>
+                        {c.patient_id_number && (
+                          <p className="text-xs text-muted-foreground">ID: {c.patient_id_number}</p>
+                        )}
+                      </div>
                       <Badge variant="outline">{c.status}</Badge>
                     </div>
                   ))}
