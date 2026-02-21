@@ -176,6 +176,7 @@ export type Database = {
           patient_surname: string | null
           plan: string | null
           pmh: string | null
+          radiology: Json | null
           reason: string
           requested_by: string | null
           reviewer_name: string | null
@@ -211,6 +212,7 @@ export type Database = {
           patient_surname?: string | null
           plan?: string | null
           pmh?: string | null
+          radiology?: Json | null
           reason?: string
           requested_by?: string | null
           reviewer_name?: string | null
@@ -246,6 +248,7 @@ export type Database = {
           patient_surname?: string | null
           plan?: string | null
           pmh?: string | null
+          radiology?: Json | null
           reason?: string
           requested_by?: string | null
           reviewer_name?: string | null

@@ -1,0 +1,1 @@
+ALTER TABLE public.consults ADD COLUMN IF NOT EXISTS radiology jsonb DEFAULT '[]'::jsonb;

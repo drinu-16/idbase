@@ -820,7 +820,7 @@ export default function ConsultsPage() {
                 canWrite={permissions.canWrite}
                 onEdit={() => openEdit(c)}
                 onDelete={() => handleDelete(c.id)}
-                onPrint={() => navigate(`/consults/${c.id}/print`)}
+                onPrint={() => navigate(`/consults/${c.id}/profile`)}
               />
             ))}
           </div>
@@ -848,7 +848,7 @@ export default function ConsultsPage() {
                     <tr
                       key={c.id}
                       className="border-b last:border-0 hover:bg-muted/30 cursor-pointer transition-colors"
-                      onClick={() => navigate(`/consults/${c.id}/print`)}
+                      onClick={() => navigate(`/consults/${c.id}/profile`)}
                     >
                       <td className="p-2">
                         <span className="font-medium">{c.patient_name || "Unknown"} {c.patient_surname || ""}</span>
