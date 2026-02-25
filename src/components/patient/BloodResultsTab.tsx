@@ -679,7 +679,18 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
       ) : clinicalGroups ? (
         // Grouped view
         (() => {
-          const groupOrder = Object.keys(clinicalGroups);
+          const PRIORITY_ORDER = ["Inflammatory Markers", "Renal Profile", "CBC"];
+          const PRIORITY_ALIASES: Record<string, number> = {
+            "Inflammatory Markers": 0, "Inflammatory": 0, "CRP": 0,
+            "Renal Profile": 1, "Renal Function": 1, "Renal": 1, "U&E": 1,
+            "CBC": 2, "Haematology": 2, "FBC": 2, "Full Blood Count": 2, "Complete Blood Count": 2,
+          };
+          const groupOrder = Object.keys(clinicalGroups).sort((a, b) => {
+            const aPri = PRIORITY_ALIASES[a] ?? 999;
+            const bPri = PRIORITY_ALIASES[b] ?? 999;
+            if (aPri !== bPri) return aPri - bPri;
+            return a.localeCompare(b);
+          });
           // Build a set of all tests assigned to a group
           const assignedTests = new Set(Object.values(clinicalGroups).flat());
           // Find any results not in a group
