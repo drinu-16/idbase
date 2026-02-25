@@ -5,18 +5,20 @@ import { useAuth } from "@/hooks/useAuth";
 import { useTeams } from "@/hooks/useTeams";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Cross, LogOut, Users, ClipboardList, Stethoscope, CalendarCheck, Archive, ArrowUpDown, ChevronUp, ChevronDown, Settings, Mail } from "lucide-react";
+import { Cross, LogOut, Users, ClipboardList, Stethoscope, CalendarCheck, Archive, ArrowUpDown, ChevronUp, ChevronDown, Settings, Mail, Plus } from "lucide-react";
 import AppHeader from "@/components/AppHeader";
+import TagInput from "@/components/dashboard/TagInput";
 import { toast } from "sonner";
 import type { Tables } from "@/integrations/supabase/types";
 import AddPatientDialog from "@/components/dashboard/AddPatientDialog";
 import EditPatientDialog from "@/components/dashboard/EditPatientDialog";
-import AddTaskDialog from "@/components/dashboard/AddTaskDialog";
 import AddConsultDialog from "@/components/dashboard/AddConsultDialog";
 
 import SmartUploadDialog from "@/components/dashboard/SmartUploadDialog";
@@ -32,11 +34,26 @@ export default function Dashboard() {
   const { role, permissions } = useUserRole();
 
   const [patients, setPatients] = useState<Patient[]>([]);
+  const [allPatients, setAllPatients] = useState<Patient[]>([]);
+  const [profiles, setProfiles] = useState<Tables<"profiles">[]>([]);
   const [tasks, setTasks] = useState<(Task & { patient_name?: string })[]>([]);
   const [consults, setConsults] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [sortKey, setSortKey] = useState<string>("ward");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
+
+  // Add task dialog
+  const [addTaskOpen, setAddTaskOpen] = useState(false);
+  const [newTaskTitle, setNewTaskTitle] = useState("");
+  const [newTaskDesc, setNewTaskDesc] = useState("");
+  const [newTaskPriority, setNewTaskPriority] = useState("medium");
+  const [newTaskPatientId, setNewTaskPatientId] = useState("none");
+  const [newTaskAssignee, setNewTaskAssignee] = useState("none");
+  const [newTaskDueDate, setNewTaskDueDate] = useState("");
+  const [newTaskTags, setNewTaskTags] = useState<string[]>([]);
+  const [newTaskPtName, setNewTaskPtName] = useState("");
+  const [newTaskPtSurname, setNewTaskPtSurname] = useState("");
+  const [newTaskPtMrn, setNewTaskPtMrn] = useState("");
 
   // Edit name dialog
   const [nameDialogOpen, setNameDialogOpen] = useState(false);
@@ -127,12 +144,15 @@ export default function Dashboard() {
     if (!selectedTeamId) return;
     setLoading(true);
 
-    const [patientsRes, tasksRes, consultsRes] = await Promise.all([
+    const [patientsRes, allPatientsRes, tasksRes, consultsRes, profilesRes] = await Promise.all([
       supabase
         .from("patients")
         .select("*")
         .eq("team_id", selectedTeamId)
         .order("name"),
+      supabase
+        .from("patients")
+        .select("id, name, surname, medical_record_number"),
       supabase
         .from("tasks")
         .select("*")
@@ -142,24 +162,25 @@ export default function Dashboard() {
         .select("*")
         .eq("team_id", selectedTeamId)
         .order("created_at", { ascending: false }),
+      supabase
+        .from("profiles")
+        .select("*"),
     ]);
 
     const patientsData = patientsRes.data || [];
     setPatients(patientsData);
+    setAllPatients((allPatientsRes.data || []) as Patient[]);
+    setProfiles(profilesRes.data || []);
 
-    // Map patient names for tasks
+    // Map ALL patient names for tasks (not just team patients)
     const patientMap: Record<string, string> = {};
-    patientsData.forEach((p) => {
+    (allPatientsRes.data || []).forEach((p: any) => {
       patientMap[p.id] = `${p.name} ${p.surname || ""}`.trim();
     });
 
-    // Filter tasks linked to this team's patients or unlinked
-    const teamPatientIds = new Set(patientsData.map((p) => p.id));
-    const filteredTasks = (tasksRes.data || []).filter(
-      (t) => !t.patient_id || teamPatientIds.has(t.patient_id)
-    );
+    // Show all tasks (no team filtering)
     setTasks(
-      filteredTasks.map((t) => ({
+      (tasksRes.data || []).map((t) => ({
         ...t,
         patient_name: t.patient_id ? patientMap[t.patient_id] : undefined,
       }))
@@ -168,6 +189,48 @@ export default function Dashboard() {
     setConsults(consultsRes.data || []);
     setLoading(false);
   };
+
+  const addTask = async (e: React.FormEvent) => {
+    e.preventDefault();
+    let finalPatientId: string | null = newTaskPatientId === "none" ? null : newTaskPatientId;
+
+    if (newTaskPatientId === "__new__") {
+      if (!newTaskPtName.trim()) { toast.error("Patient name is required"); return; }
+      const { data: created, error: pErr } = await supabase
+        .from("patients")
+        .insert({ name: newTaskPtName.trim(), surname: newTaskPtSurname.trim() || null, medical_record_number: newTaskPtMrn.trim() || null, created_by: user?.id })
+        .select("id")
+        .single();
+      if (pErr) { toast.error(pErr.message); return; }
+      finalPatientId = created.id;
+    }
+
+    const { error } = await supabase.from("tasks").insert({
+      title: newTaskTitle,
+      description: newTaskDesc || null,
+      priority: newTaskPriority,
+      patient_id: finalPatientId,
+      assigned_to: newTaskAssignee === "none" ? null : newTaskAssignee,
+      due_date: newTaskDueDate || null,
+      created_by: user?.id,
+      tags: newTaskTags,
+    } as any);
+    if (error) toast.error(error.message);
+    else {
+      toast.success("Task added");
+      setAddTaskOpen(false);
+      setNewTaskTitle(""); setNewTaskDesc(""); setNewTaskPriority("medium"); setNewTaskPatientId("none");
+      setNewTaskAssignee("none"); setNewTaskDueDate(""); setNewTaskTags([]);
+      setNewTaskPtName(""); setNewTaskPtSurname(""); setNewTaskPtMrn("");
+      fetchDashboardData();
+    }
+  };
+
+  const allTaskTags = useMemo(() => {
+    const set = new Set<string>();
+    tasks.forEach(t => ((t as any).tags || []).forEach((tag: string) => set.add(tag)));
+    return Array.from(set).sort();
+  }, [tasks]);
 
   useEffect(() => {
     if (selectedTeamId) fetchDashboardData();
@@ -322,7 +385,68 @@ export default function Dashboard() {
               onTitleClick={() => navigate("/tasks")}
               action={
                 permissions.canWrite ? (
-                  <AddTaskDialog patients={patients} onAdded={fetchDashboardData} />
+                  <Dialog open={addTaskOpen} onOpenChange={setAddTaskOpen}>
+                    <DialogTrigger asChild>
+                      <Button size="sm" variant="outline"><Plus className="mr-1 h-4 w-4" /> Add</Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                      <DialogHeader><DialogTitle>New Task</DialogTitle></DialogHeader>
+                      <form onSubmit={addTask} className="space-y-4">
+                        <Input placeholder="Task title" value={newTaskTitle} onChange={(e) => setNewTaskTitle(e.target.value)} required />
+                        <Textarea placeholder="Description (optional)" value={newTaskDesc} onChange={(e) => setNewTaskDesc(e.target.value)} rows={2} />
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label className="text-xs text-muted-foreground mb-1 block">Priority</label>
+                            <Select value={newTaskPriority} onValueChange={setNewTaskPriority}>
+                              <SelectTrigger><SelectValue /></SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="high">High</SelectItem>
+                                <SelectItem value="medium">Medium</SelectItem>
+                                <SelectItem value="low">Low</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <div>
+                            <label className="text-xs text-muted-foreground mb-1 block">Patient</label>
+                            <Select value={newTaskPatientId} onValueChange={setNewTaskPatientId}>
+                              <SelectTrigger><SelectValue placeholder="Patient" /></SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="none">No patient</SelectItem>
+                                <SelectItem value="__new__" className="font-medium text-primary">+ New patient</SelectItem>
+                                {allPatients.map(p => <SelectItem key={p.id} value={p.id}>{`${p.name} ${p.surname || ""}`.trim()}</SelectItem>)}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <div>
+                            <label className="text-xs text-muted-foreground mb-1 block">Assign to</label>
+                            <Select value={newTaskAssignee} onValueChange={setNewTaskAssignee}>
+                              <SelectTrigger><SelectValue placeholder="Assign to" /></SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="none">Unassigned</SelectItem>
+                                {profiles.map(p => <SelectItem key={p.user_id} value={p.user_id}>{p.full_name || p.email}</SelectItem>)}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <div>
+                            <label className="text-xs text-muted-foreground mb-1 block">Due date</label>
+                            <Input type="date" value={newTaskDueDate} onChange={(e) => setNewTaskDueDate(e.target.value)} />
+                          </div>
+                        </div>
+                        <TagInput tags={newTaskTags} onChange={setNewTaskTags} suggestions={allTaskTags} />
+                        {newTaskPatientId === "__new__" && (
+                          <div className="space-y-2 rounded-md border p-3">
+                            <Label className="text-xs text-muted-foreground">New Patient Details</Label>
+                            <div className="grid grid-cols-2 gap-2">
+                              <Input placeholder="Name *" value={newTaskPtName} onChange={(e) => setNewTaskPtName(e.target.value)} required />
+                              <Input placeholder="Surname" value={newTaskPtSurname} onChange={(e) => setNewTaskPtSurname(e.target.value)} />
+                            </div>
+                            <Input placeholder="ID / MRN" value={newTaskPtMrn} onChange={(e) => setNewTaskPtMrn(e.target.value)} />
+                          </div>
+                        )}
+                        <Button type="submit" className="w-full">Add Task</Button>
+                      </form>
+                    </DialogContent>
+                  </Dialog>
                 ) : undefined
               }
             >
