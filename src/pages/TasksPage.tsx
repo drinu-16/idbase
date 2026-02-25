@@ -302,20 +302,26 @@ export default function TasksPage() {
     return Array.from(set).sort();
   }, [tasks]);
 
-  const TaskFormFields = ({
-    title, setTitle, desc, setDesc, priority, setPriority,
-    patientId, setPatientId, assignee, setAssignee, dueDate, setDueDate,
-    status, setStatus, showStatus,
-    tags, setTags, tagSuggestions,
-    newPtName, setNewPtName, newPtSurname, setNewPtSurname, newPtMrn, setNewPtMrn,
-  }: any) => (
+  const renderFormFields = (props: {
+    title: string; setTitle: (v: string) => void;
+    desc: string; setDesc: (v: string) => void;
+    priority: string; setPriority: (v: string) => void;
+    patientId: string; setPatientId: (v: string) => void;
+    assignee: string; setAssignee: (v: string) => void;
+    dueDate: string; setDueDate: (v: string) => void;
+    status?: string; setStatus?: (v: string) => void; showStatus?: boolean;
+    tags: string[]; setTags: (v: string[]) => void; tagSuggestions: string[];
+    newPtName?: string; setNewPtName?: (v: string) => void;
+    newPtSurname?: string; setNewPtSurname?: (v: string) => void;
+    newPtMrn?: string; setNewPtMrn?: (v: string) => void;
+  }) => (
     <div className="space-y-4">
-      <Input placeholder="Task title" value={title} onChange={(e) => setTitle(e.target.value)} required />
-      <Textarea placeholder="Description (optional)" value={desc} onChange={(e) => setDesc(e.target.value)} rows={2} />
+      <Input placeholder="Task title" value={props.title} onChange={(e) => props.setTitle(e.target.value)} required />
+      <Textarea placeholder="Description (optional)" value={props.desc} onChange={(e) => props.setDesc(e.target.value)} rows={2} />
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <label className="text-xs text-muted-foreground mb-1 block">Priority</label>
-          <Select value={priority} onValueChange={setPriority}>
+          <Select value={props.priority} onValueChange={props.setPriority}>
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="high">High</SelectItem>
@@ -326,18 +332,18 @@ export default function TasksPage() {
         </div>
         <div>
           <label className="text-xs text-muted-foreground mb-1 block">Patient</label>
-          <Select value={patientId} onValueChange={setPatientId}>
+          <Select value={props.patientId} onValueChange={props.setPatientId}>
             <SelectTrigger><SelectValue placeholder="Patient" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="none">No patient</SelectItem>
-              {setNewPtName && <SelectItem value="__new__" className="font-medium text-primary">+ New patient</SelectItem>}
+              {props.setNewPtName && <SelectItem value="__new__" className="font-medium text-primary">+ New patient</SelectItem>}
               {patients.map(p => <SelectItem key={p.id} value={p.id}>{`${p.name} ${p.surname || ""}`.trim()}</SelectItem>)}
             </SelectContent>
           </Select>
         </div>
         <div>
           <label className="text-xs text-muted-foreground mb-1 block">Assign to</label>
-          <Select value={assignee} onValueChange={setAssignee}>
+          <Select value={props.assignee} onValueChange={props.setAssignee}>
             <SelectTrigger><SelectValue placeholder="Assign to" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="none">Unassigned</SelectItem>
@@ -347,12 +353,12 @@ export default function TasksPage() {
         </div>
         <div>
           <label className="text-xs text-muted-foreground mb-1 block">Due date</label>
-          <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+          <Input type="date" value={props.dueDate} onChange={(e) => props.setDueDate(e.target.value)} />
         </div>
-        {showStatus && (
+        {props.showStatus && props.setStatus && (
           <div>
             <label className="text-xs text-muted-foreground mb-1 block">Status</label>
-            <Select value={status} onValueChange={setStatus}>
+            <Select value={props.status} onValueChange={props.setStatus}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="todo">To Do</SelectItem>
@@ -363,15 +369,15 @@ export default function TasksPage() {
           </div>
         )}
       </div>
-      <TagInput tags={tags} onChange={setTags} suggestions={tagSuggestions} />
-      {patientId === "__new__" && setNewPtName && (
+      <TagInput tags={props.tags} onChange={props.setTags} suggestions={props.tagSuggestions} />
+      {props.patientId === "__new__" && props.setNewPtName && (
         <div className="space-y-2 rounded-md border p-3">
           <Label className="text-xs text-muted-foreground">New Patient Details</Label>
           <div className="grid grid-cols-2 gap-2">
-            <Input placeholder="Name *" value={newPtName} onChange={(e: any) => setNewPtName(e.target.value)} required />
-            <Input placeholder="Surname" value={newPtSurname} onChange={(e: any) => setNewPtSurname(e.target.value)} />
+            <Input placeholder="Name *" value={props.newPtName} onChange={(e) => props.setNewPtName(e.target.value)} required />
+            <Input placeholder="Surname" value={props.newPtSurname} onChange={(e) => props.setNewPtSurname?.(e.target.value)} />
           </div>
-          <Input placeholder="ID / MRN" value={newPtMrn} onChange={(e: any) => setNewPtMrn(e.target.value)} />
+          <Input placeholder="ID / MRN" value={props.newPtMrn} onChange={(e) => props.setNewPtMrn?.(e.target.value)} />
         </div>
       )}
     </div>
@@ -551,19 +557,19 @@ export default function TasksPage() {
               <DialogContent>
                 <DialogHeader><DialogTitle>New Task</DialogTitle></DialogHeader>
                 <form onSubmit={addTask}>
-                  <TaskFormFields
-                    title={newTitle} setTitle={setNewTitle}
-                    desc={newDesc} setDesc={setNewDesc}
-                    priority={newPriority} setPriority={setNewPriority}
-                    patientId={newPatientId} setPatientId={setNewPatientId}
-                    assignee={newAssignee} setAssignee={setNewAssignee}
-                    dueDate={newDueDate} setDueDate={setNewDueDate}
-                    showStatus={false}
-                    tags={newTags} setTags={setNewTags} tagSuggestions={allTags}
-                    newPtName={newPatientName} setNewPtName={setNewPatientName}
-                    newPtSurname={newPatientSurname} setNewPtSurname={setNewPatientSurname}
-                    newPtMrn={newPatientMrn} setNewPtMrn={setNewPatientMrn}
-                  />
+                  {renderFormFields({
+                    title: newTitle, setTitle: setNewTitle,
+                    desc: newDesc, setDesc: setNewDesc,
+                    priority: newPriority, setPriority: setNewPriority,
+                    patientId: newPatientId, setPatientId: setNewPatientId,
+                    assignee: newAssignee, setAssignee: setNewAssignee,
+                    dueDate: newDueDate, setDueDate: setNewDueDate,
+                    showStatus: false,
+                    tags: newTags, setTags: setNewTags, tagSuggestions: allTags,
+                    newPtName: newPatientName, setNewPtName: setNewPatientName,
+                    newPtSurname: newPatientSurname, setNewPtSurname: setNewPatientSurname,
+                    newPtMrn: newPatientMrn, setNewPtMrn: setNewPatientMrn,
+                  })}
                   <DialogFooter className="mt-4">
                     <Button type="submit" className="w-full sm:w-auto">Add Task</Button>
                   </DialogFooter>
@@ -623,17 +629,17 @@ export default function TasksPage() {
         <DialogContent>
           <DialogHeader><DialogTitle>Edit Task</DialogTitle></DialogHeader>
           <form onSubmit={saveEdit}>
-            <TaskFormFields
-              title={editTitle} setTitle={setEditTitle}
-              desc={editDesc} setDesc={setEditDesc}
-              priority={editPriority} setPriority={setEditPriority}
-              patientId={editPatientId} setPatientId={setEditPatientId}
-              assignee={editAssignee} setAssignee={setEditAssignee}
-              dueDate={editDueDate} setDueDate={setEditDueDate}
-              status={editStatus} setStatus={setEditStatus}
-              showStatus={true}
-              tags={editTags} setTags={setEditTags} tagSuggestions={allTags}
-            />
+            {renderFormFields({
+              title: editTitle, setTitle: setEditTitle,
+              desc: editDesc, setDesc: setEditDesc,
+              priority: editPriority, setPriority: setEditPriority,
+              patientId: editPatientId, setPatientId: setEditPatientId,
+              assignee: editAssignee, setAssignee: setEditAssignee,
+              dueDate: editDueDate, setDueDate: setEditDueDate,
+              status: editStatus, setStatus: setEditStatus,
+              showStatus: true,
+              tags: editTags, setTags: setEditTags, tagSuggestions: allTags,
+            })}
             <DialogFooter className="mt-4">
               <Button type="button" variant="outline" onClick={() => setEditTask(null)}>Cancel</Button>
               <Button type="submit">Save Changes</Button>
