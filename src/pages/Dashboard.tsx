@@ -326,19 +326,33 @@ export default function Dashboard() {
                 ) : undefined
               }
             >
-              {activeTasks.length === 0 ? (
+            {activeTasks.length === 0 ? (
                 <p className="text-sm text-muted-foreground py-4">No active tasks.</p>
               ) : (
                 <div className="space-y-1">
-                  {activeTasks.slice(0, 5).map((t) => (
-                    <div key={t.id} className="flex items-center justify-between rounded-md px-3 py-2 hover:bg-secondary/50">
-                      <div>
-                        <p className="text-sm font-medium">{t.title}</p>
-                        {t.patient_name && (
-                          <p className="text-xs text-muted-foreground">🩸 {t.patient_name}</p>
-                        )}
+                  {activeTasks.map((t) => (
+                    <div
+                      key={t.id}
+                      className="flex items-center justify-between rounded-md px-3 py-2 hover:bg-secondary/50 cursor-pointer"
+                      onClick={() => navigate("/tasks")}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <p className="text-sm font-medium truncate">{t.title}</p>
+                          {t.status === "in_progress" && (
+                            <Badge variant="outline" className="text-[10px] px-1.5 py-0">In Progress</Badge>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                          {t.patient_name && <span>🩸 {t.patient_name}</span>}
+                          {t.due_date && (
+                            <span className={new Date(t.due_date) < new Date() ? "text-destructive" : ""}>
+                              📅 {new Date(t.due_date).toLocaleDateString()}
+                            </span>
+                          )}
+                        </div>
                       </div>
-                      <Badge className={priorityColor[t.priority] || ""}>{t.priority}</Badge>
+                      <Badge className={`shrink-0 ml-2 ${priorityColor[t.priority] || ""}`}>{t.priority}</Badge>
                     </div>
                   ))}
                 </div>
