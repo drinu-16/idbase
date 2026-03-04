@@ -11,15 +11,33 @@ import { Calendar } from "@/components/ui/calendar";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { CalendarCheck, Trash2, CalendarDays, Printer, Mail, CalendarClock } from "lucide-react";
+import { CalendarCheck, Trash2, CalendarDays, Printer, Mail, CalendarClock, Plus, FileText, Eye, Pencil } from "lucide-react";
 import AppHeader from "@/components/AppHeader";
 import AddOutpatientEntryDialog from "@/components/outpatient/AddOutpatientEntryDialog";
 import ScanOutpatientListDialog from "@/components/outpatient/ScanOutpatientListDialog";
 import EditOutpatientEntryDialog from "@/components/outpatient/EditOutpatientEntryDialog";
 import ScheduleAppointmentDialog from "@/components/outpatient/ScheduleAppointmentDialog";
+import OutpatientVisitDialog from "@/components/outpatient/OutpatientVisitDialog";
 import { toast } from "sonner";
 import { format, addDays, startOfDay } from "date-fns";
 import { useNavigate } from "react-router-dom";
+
+interface OutpatientVisit {
+  id: string;
+  patient_name: string;
+  patient_surname: string | null;
+  patient_id_number: string | null;
+  visit_type: string;
+  reason_for_visit: string | null;
+  pmh: string | null;
+  dh: string | null;
+  investigations: string | null;
+  observations: string | null;
+  plan: string | null;
+  reviewer_name: string | null;
+  reviewer_reg: string | null;
+  created_at: string;
+}
 
 interface OutpatientEntry {
   id: string;
@@ -70,6 +88,11 @@ export default function OutpatientListPage() {
   // Schedule appointment dialog
   const [scheduleOpen, setScheduleOpen] = useState(false);
 
+  // Visit templates
+  const [visits, setVisits] = useState<OutpatientVisit[]>([]);
+  const [visitDialogOpen, setVisitDialogOpen] = useState(false);
+  const [editingVisit, setEditingVisit] = useState<OutpatientVisit | null>(null);
+
   const handleDateSelect = (date: Date | undefined) => {
     if (date) {
       setMondayDate(format(date, "yyyy-MM-dd"));
@@ -89,8 +112,21 @@ export default function OutpatientListPage() {
     setLoading(false);
   };
 
+  const fetchVisits = async () => {
+    if (!selectedTeamId) return;
+    const { data } = await supabase
+      .from("outpatient_visits")
+      .select("*")
+      .eq("team_id", selectedTeamId)
+      .order("created_at", { ascending: false });
+    setVisits((data as OutpatientVisit[]) || []);
+  };
+
   useEffect(() => {
-    if (selectedTeamId) fetchEntries();
+    if (selectedTeamId) {
+      fetchEntries();
+      fetchVisits();
+    }
   }, [selectedTeamId]);
 
   const mondayEntries = entries.filter(
@@ -102,6 +138,12 @@ export default function OutpatientListPage() {
     const { error } = await supabase.from("outpatient_list_entries").delete().eq("id", id);
     if (error) toast.error(error.message);
     else fetchEntries();
+  };
+
+  const handleDeleteVisit = async (id: string) => {
+    const { error } = await supabase.from("outpatient_visits").delete().eq("id", id);
+    if (error) toast.error(error.message);
+    else fetchVisits();
   };
 
   if (teamsLoading) {
@@ -229,6 +271,70 @@ export default function OutpatientListPage() {
                 )}
               </CardContent>
             </Card>
+
+            {/* Visits Section */}
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+                <div className="flex items-center gap-2">
+                  <FileText className="h-4 w-4 text-muted-foreground" />
+                  <CardTitle className="text-lg">Visit Templates</CardTitle>
+                </div>
+                <div className="flex items-center gap-2">
+                  {selectedTeamId && permissions.canWrite && (
+                    <Button size="sm" variant="outline" onClick={() => { setEditingVisit(null); setVisitDialogOpen(true); }}>
+                      <Plus className="mr-1 h-4 w-4" /> New Visit
+                    </Button>
+                  )}
+                  <Badge variant="secondary">{visits.length}</Badge>
+                </div>
+              </CardHeader>
+              <CardContent className={visits.length === 0 ? "py-4" : "p-0"}>
+                {visits.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center">No visit templates yet.</p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Name</TableHead>
+                          <TableHead>ID</TableHead>
+                          <TableHead>Type</TableHead>
+                          <TableHead>Reason</TableHead>
+                          <TableHead>Date</TableHead>
+                          {permissions.canWrite && <TableHead className="w-28"></TableHead>}
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {visits.map((v) => (
+                          <TableRow key={v.id}>
+                            <TableCell className="font-medium">{v.patient_name} {v.patient_surname || ""}</TableCell>
+                            <TableCell className="text-muted-foreground">{v.patient_id_number || "—"}</TableCell>
+                            <TableCell><Badge variant="outline">{v.visit_type === "new" ? "New" : "Follow Up"}</Badge></TableCell>
+                            <TableCell className="max-w-[200px] truncate">{v.reason_for_visit || "—"}</TableCell>
+                            <TableCell className="text-muted-foreground text-xs whitespace-nowrap">{new Date(v.created_at).toLocaleDateString("en-GB")}</TableCell>
+                            {permissions.canWrite && (
+                              <TableCell>
+                                <div className="flex items-center gap-1">
+                                  <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => { setEditingVisit(v); setVisitDialogOpen(true); }} title="Edit">
+                                    <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
+                                  </Button>
+                                  <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => navigate(`/outpatients/visit/${v.id}/print`)} title="Print">
+                                    <Printer className="h-3.5 w-3.5 text-muted-foreground" />
+                                  </Button>
+                                  <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleDeleteVisit(v.id)}>
+                                    <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
+                                  </Button>
+                                </div>
+                              </TableCell>
+                            )}
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
           </>
         )}
       </main>
@@ -240,7 +346,17 @@ export default function OutpatientListPage() {
         onSaved={fetchEntries}
       />
 
-      {/* Email Settings Dialog */}
+      {/* Outpatient Visit Dialog */}
+      {selectedTeamId && (
+        <OutpatientVisitDialog
+          open={visitDialogOpen}
+          onOpenChange={setVisitDialogOpen}
+          teamId={selectedTeamId}
+          existingVisit={editingVisit}
+          onSaved={fetchVisits}
+        />
+      )}
+
       <Dialog open={emailDialogOpen} onOpenChange={setEmailDialogOpen}>
         <DialogContent>
           <DialogHeader><DialogTitle>App Settings</DialogTitle></DialogHeader>

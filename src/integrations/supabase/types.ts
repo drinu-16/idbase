@@ -498,6 +498,74 @@ export type Database = {
           },
         ]
       }
+      outpatient_visits: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          dh: string | null
+          id: string
+          investigations: string | null
+          observations: string | null
+          patient_id_number: string | null
+          patient_name: string
+          patient_surname: string | null
+          plan: string | null
+          pmh: string | null
+          reason_for_visit: string | null
+          reviewer_name: string | null
+          reviewer_reg: string | null
+          team_id: string | null
+          updated_at: string
+          visit_type: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          dh?: string | null
+          id?: string
+          investigations?: string | null
+          observations?: string | null
+          patient_id_number?: string | null
+          patient_name: string
+          patient_surname?: string | null
+          plan?: string | null
+          pmh?: string | null
+          reason_for_visit?: string | null
+          reviewer_name?: string | null
+          reviewer_reg?: string | null
+          team_id?: string | null
+          updated_at?: string
+          visit_type?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          dh?: string | null
+          id?: string
+          investigations?: string | null
+          observations?: string | null
+          patient_id_number?: string | null
+          patient_name?: string
+          patient_surname?: string | null
+          plan?: string | null
+          pmh?: string | null
+          reason_for_visit?: string | null
+          reviewer_name?: string | null
+          reviewer_reg?: string | null
+          team_id?: string | null
+          updated_at?: string
+          visit_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "outpatient_visits_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       patient_notes: {
         Row: {
           content: string
