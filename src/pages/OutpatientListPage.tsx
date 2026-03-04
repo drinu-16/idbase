@@ -265,6 +265,70 @@ export default function OutpatientListPage() {
                 )}
               </CardContent>
             </Card>
+
+            {/* Visits Section */}
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+                <div className="flex items-center gap-2">
+                  <FileText className="h-4 w-4 text-muted-foreground" />
+                  <CardTitle className="text-lg">Visit Templates</CardTitle>
+                </div>
+                <div className="flex items-center gap-2">
+                  {selectedTeamId && permissions.canWrite && (
+                    <Button size="sm" variant="outline" onClick={() => { setEditingVisit(null); setVisitDialogOpen(true); }}>
+                      <Plus className="mr-1 h-4 w-4" /> New Visit
+                    </Button>
+                  )}
+                  <Badge variant="secondary">{visits.length}</Badge>
+                </div>
+              </CardHeader>
+              <CardContent className={visits.length === 0 ? "py-4" : "p-0"}>
+                {visits.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center">No visit templates yet.</p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Name</TableHead>
+                          <TableHead>ID</TableHead>
+                          <TableHead>Type</TableHead>
+                          <TableHead>Reason</TableHead>
+                          <TableHead>Date</TableHead>
+                          {canWrite && <TableHead className="w-28"></TableHead>}
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {visits.map((v) => (
+                          <TableRow key={v.id}>
+                            <TableCell className="font-medium">{v.patient_name} {v.patient_surname || ""}</TableCell>
+                            <TableCell className="text-muted-foreground">{v.patient_id_number || "—"}</TableCell>
+                            <TableCell><Badge variant="outline">{v.visit_type === "new" ? "New" : "Follow Up"}</Badge></TableCell>
+                            <TableCell className="max-w-[200px] truncate">{v.reason_for_visit || "—"}</TableCell>
+                            <TableCell className="text-muted-foreground text-xs whitespace-nowrap">{new Date(v.created_at).toLocaleDateString("en-GB")}</TableCell>
+                            {canWrite && (
+                              <TableCell>
+                                <div className="flex items-center gap-1">
+                                  <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => { setEditingVisit(v); setVisitDialogOpen(true); }} title="Edit">
+                                    <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
+                                  </Button>
+                                  <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => navigate(`/outpatients/visit/${v.id}/print`)} title="Print">
+                                    <Printer className="h-3.5 w-3.5 text-muted-foreground" />
+                                  </Button>
+                                  <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleDeleteVisit(v.id)}>
+                                    <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
+                                  </Button>
+                                </div>
+                              </TableCell>
+                            )}
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
           </>
         )}
       </main>
