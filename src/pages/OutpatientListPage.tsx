@@ -140,6 +140,12 @@ export default function OutpatientListPage() {
     else fetchEntries();
   };
 
+  const handleDeleteVisit = async (id: string) => {
+    const { error } = await supabase.from("outpatient_visits").delete().eq("id", id);
+    if (error) toast.error(error.message);
+    else fetchVisits();
+  };
+
   if (teamsLoading) {
     return <div className="flex min-h-screen items-center justify-center text-muted-foreground">Loading...</div>;
   }
