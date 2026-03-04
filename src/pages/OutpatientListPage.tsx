@@ -88,6 +88,11 @@ export default function OutpatientListPage() {
   // Schedule appointment dialog
   const [scheduleOpen, setScheduleOpen] = useState(false);
 
+  // Visit templates
+  const [visits, setVisits] = useState<OutpatientVisit[]>([]);
+  const [visitDialogOpen, setVisitDialogOpen] = useState(false);
+  const [editingVisit, setEditingVisit] = useState<OutpatientVisit | null>(null);
+
   const handleDateSelect = (date: Date | undefined) => {
     if (date) {
       setMondayDate(format(date, "yyyy-MM-dd"));
