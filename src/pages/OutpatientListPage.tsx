@@ -22,6 +22,23 @@ import { toast } from "sonner";
 import { format, addDays, startOfDay } from "date-fns";
 import { useNavigate } from "react-router-dom";
 
+interface OutpatientVisit {
+  id: string;
+  patient_name: string;
+  patient_surname: string | null;
+  patient_id_number: string | null;
+  visit_type: string;
+  reason_for_visit: string | null;
+  pmh: string | null;
+  dh: string | null;
+  investigations: string | null;
+  observations: string | null;
+  plan: string | null;
+  reviewer_name: string | null;
+  reviewer_reg: string | null;
+  created_at: string;
+}
+
 interface OutpatientEntry {
   id: string;
   patient_name: string;
