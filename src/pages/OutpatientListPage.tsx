@@ -346,7 +346,17 @@ export default function OutpatientListPage() {
         onSaved={fetchEntries}
       />
 
-      {/* Email Settings Dialog */}
+      {/* Outpatient Visit Dialog */}
+      {selectedTeamId && (
+        <OutpatientVisitDialog
+          open={visitDialogOpen}
+          onOpenChange={setVisitDialogOpen}
+          teamId={selectedTeamId}
+          existingVisit={editingVisit}
+          onSaved={fetchVisits}
+        />
+      )}
+
       <Dialog open={emailDialogOpen} onOpenChange={setEmailDialogOpen}>
         <DialogContent>
           <DialogHeader><DialogTitle>App Settings</DialogTitle></DialogHeader>
