@@ -112,8 +112,21 @@ export default function OutpatientListPage() {
     setLoading(false);
   };
 
+  const fetchVisits = async () => {
+    if (!selectedTeamId) return;
+    const { data } = await supabase
+      .from("outpatient_visits")
+      .select("*")
+      .eq("team_id", selectedTeamId)
+      .order("created_at", { ascending: false });
+    setVisits((data as OutpatientVisit[]) || []);
+  };
+
   useEffect(() => {
-    if (selectedTeamId) fetchEntries();
+    if (selectedTeamId) {
+      fetchEntries();
+      fetchVisits();
+    }
   }, [selectedTeamId]);
 
   const mondayEntries = entries.filter(
