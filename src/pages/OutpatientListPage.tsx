@@ -301,7 +301,7 @@ export default function OutpatientListPage() {
                           <TableHead>Type</TableHead>
                           <TableHead>Reason</TableHead>
                           <TableHead>Date</TableHead>
-                          {canWrite && <TableHead className="w-28"></TableHead>}
+                          {permissions.canWrite && <TableHead className="w-28"></TableHead>}
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -312,7 +312,7 @@ export default function OutpatientListPage() {
                             <TableCell><Badge variant="outline">{v.visit_type === "new" ? "New" : "Follow Up"}</Badge></TableCell>
                             <TableCell className="max-w-[200px] truncate">{v.reason_for_visit || "—"}</TableCell>
                             <TableCell className="text-muted-foreground text-xs whitespace-nowrap">{new Date(v.created_at).toLocaleDateString("en-GB")}</TableCell>
-                            {canWrite && (
+                            {permissions.canWrite && (
                               <TableCell>
                                 <div className="flex items-center gap-1">
                                   <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => { setEditingVisit(v); setVisitDialogOpen(true); }} title="Edit">
