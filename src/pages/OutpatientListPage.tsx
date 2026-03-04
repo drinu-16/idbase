@@ -277,7 +277,7 @@ export default function OutpatientListPage() {
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
                 <div className="flex items-center gap-2">
                   <FileText className="h-4 w-4 text-muted-foreground" />
-                  <CardTitle className="text-lg">Visit Templates</CardTitle>
+                  <CardTitle className="text-lg">Documents</CardTitle>
                 </div>
                 <div className="flex items-center gap-2">
                   {selectedTeamId && permissions.canWrite && (
