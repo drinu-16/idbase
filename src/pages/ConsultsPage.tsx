@@ -605,6 +605,7 @@ function ConsultCard({
 // ─── Main Page ────────────────────────────────────────────────────────────────
 export default function ConsultsPage() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { user } = useAuth();
   const { selectedTeam, selectedTeamId } = useTeams();
   const { permissions } = useUserRole();
@@ -616,6 +617,15 @@ export default function ConsultsPage() {
   const [saving, setSaving] = useState(false);
   const [filterStatus, setFilterStatus] = useState("all");
   const [viewMode, setViewMode] = useState<"cards" | "list">("cards");
+
+  // Auto-open new consult form when navigated with ?new=1
+  useEffect(() => {
+    if (searchParams.get("new") === "1" && selectedTeamId) {
+      setEditTarget(null);
+      setShowForm(true);
+      setSearchParams({}, { replace: true });
+    }
+  }, [searchParams, selectedTeamId]);
 
   const fetchConsults = async () => {
     if (!selectedTeamId) return;
