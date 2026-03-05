@@ -657,7 +657,7 @@ export default function Dashboard() {
               <p className="text-xs text-muted-foreground">Used as default sender for appointment requests</p>
             </div>
             <div className="space-y-1">
-              <Label>Sign-off Name</Label>
+              <Label>Full Name (Name &amp; Surname)</Label>
               <Input
                 value={editSenderName}
                 onChange={(e) => setEditSenderName(e.target.value)}
