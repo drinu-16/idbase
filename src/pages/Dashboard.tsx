@@ -490,9 +490,14 @@ export default function Dashboard() {
               count={consults.length}
               onTitleClick={() => navigate("/consults")}
               action={selectedTeamId && permissions.canWrite ? (
-                <Button size="sm" variant="outline" onClick={() => navigate("/consults")}>
-                  View All
-                </Button>
+                <div className="flex gap-2">
+                  <Button size="sm" variant="outline" onClick={() => navigate("/consults?new=1")}>
+                    <Plus className="mr-1 h-4 w-4" /> Add
+                  </Button>
+                  <Button size="sm" variant="outline" onClick={() => navigate("/consults")}>
+                    View All
+                  </Button>
+                </div>
               ) : undefined}
             >
               {consults.length === 0 ? (
