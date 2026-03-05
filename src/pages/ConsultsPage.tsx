@@ -472,9 +472,16 @@ function ConsultFormPanel({
               </div>
             </div>
           ))}
-          <Button type="button" size="sm" variant="outline" onClick={addMicro}>
-            <Plus className="h-3.5 w-3.5 mr-1" /> Add Culture
-          </Button>
+          <div className="flex gap-2">
+            <Button type="button" size="sm" variant="outline" onClick={addMicro}>
+              <Plus className="h-3.5 w-3.5 mr-1" /> Add Culture
+            </Button>
+            <input ref={microFileRef} type="file" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx" className="hidden" onChange={handleMicroScan} />
+            <Button type="button" size="sm" variant="outline" disabled={scanningMicro} onClick={() => microFileRef.current?.click()}>
+              {scanningMicro ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Camera className="mr-1 h-3.5 w-3.5" />}
+              {scanningMicro ? "Scanning…" : "Scan Results"}
+            </Button>
+          </div>
         </div>
       </Section>
 
@@ -500,9 +507,16 @@ function ConsultFormPanel({
               </Button>
             </div>
           ))}
-          <Button type="button" size="sm" variant="outline" onClick={addInv}>
-            <Plus className="h-3.5 w-3.5 mr-1" /> Add Investigation
-          </Button>
+          <div className="flex gap-2">
+            <Button type="button" size="sm" variant="outline" onClick={addInv}>
+              <Plus className="h-3.5 w-3.5 mr-1" /> Add Investigation
+            </Button>
+            <input ref={invFileRef} type="file" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx" className="hidden" onChange={handleInvScan} />
+            <Button type="button" size="sm" variant="outline" disabled={scanningInv} onClick={() => invFileRef.current?.click()}>
+              {scanningInv ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Camera className="mr-1 h-3.5 w-3.5" />}
+              {scanningInv ? "Scanning…" : "Scan Results"}
+            </Button>
+          </div>
         </div>
       </Section>
 
@@ -534,7 +548,7 @@ function ConsultFormPanel({
       <Section title="Reviewer">
         <div className="grid grid-cols-3 gap-3">
           <div className="space-y-1">
-            <Label>Name</Label>
+            <Label>Full Name</Label>
             <Input value={f.reviewer_name} onChange={(e) => set("reviewer_name", e.target.value)} placeholder="e.g. Adrian Fenech" />
           </div>
           <div className="space-y-1">
