@@ -147,23 +147,56 @@ Return ONLY valid JSON. No markdown, no explanation.`,
     const data = await response.json();
     const content = data.choices?.[0]?.message?.content || "";
 
-    // Extract JSON object from response
-    const jsonMatch = content.match(/\{[\s\S]*\}/);
-    if (!jsonMatch) {
-      // Fallback: try array format (backward compat)
-      const arrayMatch = content.match(/\[[\s\S]*\]/);
-      if (arrayMatch) {
-        const results = JSON.parse(arrayMatch[0]);
-        return new Response(JSON.stringify({ type: "blood", blood_results: results, microbiology_results: [], notes_results: [], radiology_results: [] }), {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+    // Robust JSON extraction with truncation repair
+    function repairAndParse(json: string): unknown {
+      // Remove trailing incomplete entries (e.g. truncated object in array)
+      let repaired = json
+        .replace(/,\s*\{[^}]*$/g, "")  // remove last incomplete object in array
+        .replace(/,\s*$/g, "")          // remove trailing comma
+        .replace(/,\s*}/g, "}")
+        .replace(/,\s*]/g, "]")
+        .replace(/[\x00-\x1F\x7F]/g, "");
+
+      let braces = 0, brackets = 0;
+      for (const char of repaired) {
+        if (char === '{') braces++;
+        if (char === '}') braces--;
+        if (char === '[') brackets++;
+        if (char === ']') brackets--;
       }
+      while (brackets > 0) { repaired += ']'; brackets--; }
+      while (braces > 0) { repaired += '}'; braces--; }
+      return JSON.parse(repaired);
+    }
+
+    function extractJson(raw: string): any {
+      let cleaned = raw.replace(/```json\s*/gi, "").replace(/```\s*/g, "").trim();
+      const start = cleaned.search(/[\{\[]/);
+      if (start === -1) return null;
+      cleaned = cleaned.substring(start);
+
+      try { return JSON.parse(cleaned); } catch (_e) { /* fall through */ }
+
+      // Try repair
+      try { return repairAndParse(cleaned); } catch (e2) {
+        console.error("JSON repair failed:", e2);
+        return null;
+      }
+    }
+
+    const parsed = extractJson(content);
+    if (!parsed) {
       return new Response(JSON.stringify({ type: "unknown", blood_results: [], microbiology_results: [], notes_results: [], radiology_results: [], raw: content }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    const parsed = JSON.parse(jsonMatch[0]);
+    // Backward compat: if parsed is an array, treat as blood results
+    if (Array.isArray(parsed)) {
+      return new Response(JSON.stringify({ type: "blood", blood_results: parsed, microbiology_results: [], notes_results: [], radiology_results: [] }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     return new Response(JSON.stringify({
       type: parsed.type || "unknown",
