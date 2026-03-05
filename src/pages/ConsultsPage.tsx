@@ -12,9 +12,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ArrowLeft, Plus, Trash2, Edit2, X, Stethoscope, Printer, LayoutGrid, List } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, Edit2, X, Stethoscope, Printer, LayoutGrid, List, Camera, Loader2 } from "lucide-react";
 import AppHeader from "@/components/AppHeader";
 import { toast } from "sonner";
+import { format } from "date-fns";
 import { TagBadge, getTagColor } from "@/components/dashboard/TagInput";
 
 // ─── Helper: current time as HH:mm ───────────────────────────────────────────
@@ -208,6 +209,86 @@ function ConsultFormPanel({
 }) {
   const [f, setF] = useState<ConsultForm>(initial);
   const set = (k: keyof ConsultForm, v: any) => setF((prev) => ({ ...prev, [k]: v }));
+  const microFileRef = useRef<HTMLInputElement>(null);
+  const invFileRef = useRef<HTMLInputElement>(null);
+  const [scanningMicro, setScanningMicro] = useState(false);
+  const [scanningInv, setScanningInv] = useState(false);
+
+  const handleScanFile = async (
+    file: File,
+    setScanning: (v: boolean) => void,
+    onResults: (data: any) => void,
+  ) => {
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const dataUrl = reader.result as string;
+      const base64 = dataUrl.split(",")[1];
+      const mimeType = file.type || "image/png";
+      setScanning(true);
+      try {
+        const { data, error } = await supabase.functions.invoke("extract-blood-results", {
+          body: { imageBase64: base64, mimeType },
+        });
+        if (error) { toast.error("Scan failed: " + error.message); return; }
+        if (data?.error) { toast.error(data.error); return; }
+        onResults(data);
+      } catch (err: any) {
+        toast.error("Failed to process");
+        console.error(err);
+      } finally {
+        setScanning(false);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleMicroScan = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (microFileRef.current) microFileRef.current.value = "";
+    handleScanFile(file, setScanningMicro, (data) => {
+      const micros: MicroRow[] = (data?.microbiology_results || []).map((r: any) => ({
+        date: r.specimen_date || format(new Date(), "yyyy-MM-dd"),
+        specimen: r.specimen_type || "",
+        organisms: [
+          r.notes || "",
+          ...(r.organisms || []).map((o: any) => {
+            const sens = (o.sensitivities || []).map((s: any) => `(${s.result}) ${s.antibiotic}`).join(", ");
+            return `${o.name}${sens ? `: ${sens}` : ""}`;
+          }),
+        ].filter(Boolean).join("\n"),
+      }));
+      if (micros.length === 0) { toast.info("No microbiology data found."); return; }
+      setF((prev) => ({
+        ...prev,
+        microbiology: [...prev.microbiology.filter(r => r.date || r.specimen || r.organisms), ...micros],
+      }));
+      toast.success(`Imported ${micros.length} culture(s)`);
+    });
+  };
+
+  const handleInvScan = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (invFileRef.current) invFileRef.current.value = "";
+    handleScanFile(file, setScanningInv, (data) => {
+      const bloods: InvRow[] = (data?.blood_results || []).map((r: any) => ({
+        name: r.test_name || "",
+        value: r.value != null ? String(r.value) : "",
+      }));
+      const rads: InvRow[] = (data?.radiology_results || []).map((r: any) => ({
+        name: r.investigation_type || r.modality || "",
+        value: r.result || r.findings || "",
+      }));
+      const all = [...bloods, ...rads];
+      if (all.length === 0) { toast.info("No investigation data found."); return; }
+      setF((prev) => ({
+        ...prev,
+        investigations: [...prev.investigations.filter(r => r.name || r.value), ...all],
+      }));
+      toast.success(`Imported ${all.length} investigation(s)`);
+    });
+  };
 
   // Antibiotic helpers
   const setAbx = (i: number, k: keyof AntibioticRow, v: string) =>
