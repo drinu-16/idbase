@@ -923,7 +923,7 @@ export default function ConsultsPage() {
               <ConsultCard
                 key={c.id}
                 consult={c}
-                canWrite={permissions.canWrite}
+                canWrite={canWriteConsults}
                 onEdit={() => openEdit(c)}
                 onDelete={() => handleDelete(c.id)}
                 onPrint={() => navigate(`/consults/${c.id}/profile`)}
