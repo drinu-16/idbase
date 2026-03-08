@@ -46,8 +46,8 @@ Deno.serve(async (req) => {
       .eq("user_id", user.id)
       .maybeSingle();
 
-    if (roleData?.role !== "Consultant") {
-      return new Response(JSON.stringify({ error: "Only Consultants can manage users" }), {
+    if (!["Consultant", "RS", "HST"].includes(roleData?.role)) {
+      return new Response(JSON.stringify({ error: "Only Consultant, RS, and HST roles can manage users" }), {
         status: 403,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });

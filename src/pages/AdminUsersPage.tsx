@@ -126,7 +126,7 @@ export default function AdminUsersPage() {
             <Button variant="ghost" size="icon" onClick={() => navigate("/")}>
               <ArrowLeft className="h-5 w-5" />
             </Button>
-            <Cross className="h-6 w-6 shrink-0 text-primary" />
+            <Users className="h-6 w-6 shrink-0 text-primary" />
             <h1 className="text-xl font-bold tracking-tight">User Management</h1>
           </>
         }
