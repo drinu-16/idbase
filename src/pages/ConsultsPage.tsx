@@ -704,6 +704,7 @@ export default function ConsultsPage() {
   const { user } = useAuth();
   const { selectedTeam, selectedTeamId } = useTeams();
   const { permissions } = useUserRole();
+  const canWriteConsults = permissions.canWriteConsults;
 
   const [consults, setConsults] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -845,7 +846,7 @@ export default function ConsultsPage() {
           </>
         }
         right={
-          permissions.canWrite && selectedTeamId ? (
+          canWriteConsults && selectedTeamId ? (
             <div className="flex gap-2">
               <Button size="sm" variant="outline" onClick={() => { setEditTarget(null); setShowForm(true); }}>
                 <Plus className="h-4 w-4 mr-1" /> New Consult
@@ -902,7 +903,7 @@ export default function ConsultsPage() {
           <div className="text-center py-16 space-y-4">
             <Stethoscope className="h-12 w-12 mx-auto text-muted-foreground/40" />
             <p className="text-muted-foreground">No consults yet.</p>
-            {permissions.canWrite && selectedTeamId && (
+            {canWriteConsults && selectedTeamId && (
               <div className="flex flex-col sm:flex-row gap-2 justify-center">
                 <Button onClick={openNew}>
                   <Plus className="h-4 w-4 mr-1" /> New Consult
@@ -922,7 +923,7 @@ export default function ConsultsPage() {
               <ConsultCard
                 key={c.id}
                 consult={c}
-                canWrite={permissions.canWrite}
+                canWrite={canWriteConsults}
                 onEdit={() => openEdit(c)}
                 onDelete={() => handleDelete(c.id)}
                 onPrint={() => navigate(`/consults/${c.id}/profile`)}
@@ -970,7 +971,7 @@ export default function ConsultsPage() {
                           <Button size="icon" variant="ghost" className="h-7 w-7" title="Print" onClick={(e) => { e.stopPropagation(); navigate(`/consults/${c.id}/print`); }}>
                             <Printer className="h-3.5 w-3.5" />
                           </Button>
-                          {permissions.canWrite && (
+                          {canWriteConsults && (
                             <>
                               <Button size="icon" variant="ghost" className="h-7 w-7" onClick={(e) => { e.stopPropagation(); openEdit(c); }}>
                                 <Edit2 className="h-3.5 w-3.5" />

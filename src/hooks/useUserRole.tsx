@@ -7,14 +7,16 @@ export type AppRole = "FY" | "BST" | "HST" | "RS" | "Consultant";
 export interface RolePermissions {
   canWrite: boolean;
   canDelete: boolean;
+  canAccessAdmin: boolean;
+  canWriteConsults: boolean;
 }
 
 const ROLE_PERMISSIONS: Record<AppRole, RolePermissions> = {
-  FY: { canWrite: false, canDelete: false },
-  BST: { canWrite: true, canDelete: true },
-  HST: { canWrite: true, canDelete: true },
-  RS: { canWrite: true, canDelete: true },
-  Consultant: { canWrite: true, canDelete: true },
+  FY: { canWrite: true, canDelete: true, canAccessAdmin: false, canWriteConsults: false },
+  BST: { canWrite: true, canDelete: true, canAccessAdmin: false, canWriteConsults: false },
+  HST: { canWrite: true, canDelete: true, canAccessAdmin: true, canWriteConsults: true },
+  RS: { canWrite: true, canDelete: true, canAccessAdmin: true, canWriteConsults: true },
+  Consultant: { canWrite: true, canDelete: true, canAccessAdmin: true, canWriteConsults: true },
 };
 
 export function useUserRole() {

@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import AppHeader from "@/components/AppHeader";
-import { Cross, ArrowLeft, UserPlus, Shield, ShieldOff, Trash2, Users } from "lucide-react";
+import { ArrowLeft, UserPlus, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
 
 interface AppUser {
@@ -38,7 +38,8 @@ export default function AdminUsersPage() {
   const [newName, setNewName] = useState("");
   const [creating, setCreating] = useState(false);
 
-  const isConsultant = role === "Consultant";
+  const { permissions } = useUserRole();
+  const canAccessAdmin = permissions.canAccessAdmin;
 
   const fetchUsers = async () => {
     setLoading(true);
@@ -61,8 +62,8 @@ export default function AdminUsersPage() {
   };
 
   useEffect(() => {
-    if (isConsultant) fetchUsers();
-  }, [isConsultant]);
+    if (canAccessAdmin) fetchUsers();
+  }, [canAccessAdmin]);
 
   const handleCreate = async () => {
     if (!newEmail || !newPassword) { toast.error("Email and password required"); return; }
@@ -85,14 +86,8 @@ export default function AdminUsersPage() {
     setCreating(false);
   };
 
-  const handleToggleBan = async (userId: string, ban: boolean) => {
-    const res = await supabase.functions.invoke("admin-users?action=toggle-ban", {
-      body: { user_id: userId, ban },
-    });
-    if (res.data?.error) toast.error(res.data.error);
-    else if (res.error) toast.error(res.error.message);
-    else { toast.success(ban ? "User banned" : "User unbanned"); fetchUsers(); }
-  };
+
+
 
   const handleDelete = async (userId: string) => {
     const res = await supabase.functions.invoke("admin-users?action=delete", {
@@ -112,11 +107,11 @@ export default function AdminUsersPage() {
     else { toast.success(`Role changed to ${newRole}`); fetchUsers(); }
   };
 
-  if (!isConsultant) {
+  if (!canAccessAdmin) {
     return (
       <div className="flex min-h-screen items-center justify-center text-muted-foreground">
         <div className="text-center space-y-2">
-          <p>Only Consultants can access user management.</p>
+          <p>Only Consultant, RS, and HST roles can access user management.</p>
           <Button variant="outline" onClick={() => navigate("/")}>Back to Dashboard</Button>
         </div>
       </div>
@@ -131,7 +126,7 @@ export default function AdminUsersPage() {
             <Button variant="ghost" size="icon" onClick={() => navigate("/")}>
               <ArrowLeft className="h-5 w-5" />
             </Button>
-            <Cross className="h-6 w-6 shrink-0 text-primary" />
+            <Users className="h-6 w-6 shrink-0 text-primary" />
             <h1 className="text-xl font-bold tracking-tight">User Management</h1>
           </>
         }
@@ -185,7 +180,7 @@ export default function AdminUsersPage() {
                       <TableHead>Email</TableHead>
                       <TableHead>Role</TableHead>
                       <TableHead>Last Sign In</TableHead>
-                      <TableHead>Status</TableHead>
+                      <TableHead></TableHead>
                       <TableHead></TableHead>
                     </TableRow>
                   </TableHeader>
@@ -213,24 +208,10 @@ export default function AdminUsersPage() {
                         <TableCell className="text-muted-foreground text-sm">
                           {u.last_sign_in_at ? new Date(u.last_sign_in_at).toLocaleDateString() : "Never"}
                         </TableCell>
-                        <TableCell>
-                          {u.banned ? (
-                            <Badge variant="destructive">Banned</Badge>
-                          ) : (
-                            <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200">Active</Badge>
-                          )}
-                        </TableCell>
+                        <TableCell></TableCell>
                         <TableCell>
                           {u.id !== user?.id && (
                             <div className="flex gap-1">
-                              <Button
-                                size="icon"
-                                variant="ghost"
-                                title={u.banned ? "Unban user" : "Ban user"}
-                                onClick={() => handleToggleBan(u.id, !u.banned)}
-                              >
-                                {u.banned ? <Shield className="h-4 w-4 text-emerald-500" /> : <ShieldOff className="h-4 w-4 text-destructive" />}
-                              </Button>
                               <AlertDialog>
                                 <AlertDialogTrigger asChild>
                                   <Button size="icon" variant="ghost" title="Delete user">
