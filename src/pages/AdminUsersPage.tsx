@@ -208,9 +208,7 @@ export default function AdminUsersPage() {
                         <TableCell className="text-muted-foreground text-sm">
                           {u.last_sign_in_at ? new Date(u.last_sign_in_at).toLocaleDateString() : "Never"}
                         </TableCell>
-                        <TableCell>
-                          <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200">Active</Badge>
-                        </TableCell>
+                        <TableCell></TableCell>
                         <TableCell>
                           {u.id !== user?.id && (
                             <div className="flex gap-1">
