@@ -86,14 +86,8 @@ export default function AdminUsersPage() {
     setCreating(false);
   };
 
-  const handleToggleBan = async (userId: string, ban: boolean) => {
-    const res = await supabase.functions.invoke("admin-users?action=toggle-ban", {
-      body: { user_id: userId, ban },
-    });
-    if (res.data?.error) toast.error(res.data.error);
-    else if (res.error) toast.error(res.error.message);
-    else { toast.success(ban ? "User banned" : "User unbanned"); fetchUsers(); }
-  };
+
+
 
   const handleDelete = async (userId: string) => {
     const res = await supabase.functions.invoke("admin-users?action=delete", {
