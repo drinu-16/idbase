@@ -113,11 +113,11 @@ export default function AdminUsersPage() {
     else { toast.success(`Role changed to ${newRole}`); fetchUsers(); }
   };
 
-  if (!isConsultant) {
+  if (!canAccessAdmin) {
     return (
       <div className="flex min-h-screen items-center justify-center text-muted-foreground">
         <div className="text-center space-y-2">
-          <p>Only Consultants can access user management.</p>
+          <p>Only Consultant, RS, and HST roles can access user management.</p>
           <Button variant="outline" onClick={() => navigate("/")}>Back to Dashboard</Button>
         </div>
       </div>
