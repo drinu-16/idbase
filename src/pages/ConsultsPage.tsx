@@ -704,6 +704,7 @@ export default function ConsultsPage() {
   const { user } = useAuth();
   const { selectedTeam, selectedTeamId } = useTeams();
   const { permissions } = useUserRole();
+  const canWriteConsults = permissions.canWriteConsults;
 
   const [consults, setConsults] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
