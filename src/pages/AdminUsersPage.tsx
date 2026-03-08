@@ -38,7 +38,8 @@ export default function AdminUsersPage() {
   const [newName, setNewName] = useState("");
   const [creating, setCreating] = useState(false);
 
-  const isConsultant = role === "Consultant";
+  const { permissions } = useUserRole();
+  const canAccessAdmin = permissions.canAccessAdmin;
 
   const fetchUsers = async () => {
     setLoading(true);
