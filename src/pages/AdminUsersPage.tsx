@@ -62,8 +62,8 @@ export default function AdminUsersPage() {
   };
 
   useEffect(() => {
-    if (isConsultant) fetchUsers();
-  }, [isConsultant]);
+    if (canAccessAdmin) fetchUsers();
+  }, [canAccessAdmin]);
 
   const handleCreate = async () => {
     if (!newEmail || !newPassword) { toast.error("Email and password required"); return; }
