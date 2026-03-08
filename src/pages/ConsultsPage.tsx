@@ -903,7 +903,7 @@ export default function ConsultsPage() {
           <div className="text-center py-16 space-y-4">
             <Stethoscope className="h-12 w-12 mx-auto text-muted-foreground/40" />
             <p className="text-muted-foreground">No consults yet.</p>
-            {permissions.canWrite && selectedTeamId && (
+            {canWriteConsults && selectedTeamId && (
               <div className="flex flex-col sm:flex-row gap-2 justify-center">
                 <Button onClick={openNew}>
                   <Plus className="h-4 w-4 mr-1" /> New Consult
