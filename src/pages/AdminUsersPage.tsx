@@ -215,23 +215,11 @@ export default function AdminUsersPage() {
                           {u.last_sign_in_at ? new Date(u.last_sign_in_at).toLocaleDateString() : "Never"}
                         </TableCell>
                         <TableCell>
-                          {u.banned ? (
-                            <Badge variant="destructive">Banned</Badge>
-                          ) : (
-                            <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200">Active</Badge>
-                          )}
+                          <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200">Active</Badge>
                         </TableCell>
                         <TableCell>
                           {u.id !== user?.id && (
                             <div className="flex gap-1">
-                              <Button
-                                size="icon"
-                                variant="ghost"
-                                title={u.banned ? "Unban user" : "Ban user"}
-                                onClick={() => handleToggleBan(u.id, !u.banned)}
-                              >
-                                {u.banned ? <Shield className="h-4 w-4 text-emerald-500" /> : <ShieldOff className="h-4 w-4 text-destructive" />}
-                              </Button>
                               <AlertDialog>
                                 <AlertDialogTrigger asChild>
                                   <Button size="icon" variant="ghost" title="Delete user">
