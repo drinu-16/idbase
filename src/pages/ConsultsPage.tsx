@@ -971,7 +971,7 @@ export default function ConsultsPage() {
                           <Button size="icon" variant="ghost" className="h-7 w-7" title="Print" onClick={(e) => { e.stopPropagation(); navigate(`/consults/${c.id}/print`); }}>
                             <Printer className="h-3.5 w-3.5" />
                           </Button>
-                          {permissions.canWrite && (
+                          {canWriteConsults && (
                             <>
                               <Button size="icon" variant="ghost" className="h-7 w-7" onClick={(e) => { e.stopPropagation(); openEdit(c); }}>
                                 <Edit2 className="h-3.5 w-3.5" />
