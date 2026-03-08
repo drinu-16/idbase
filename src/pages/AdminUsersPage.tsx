@@ -180,7 +180,7 @@ export default function AdminUsersPage() {
                       <TableHead>Email</TableHead>
                       <TableHead>Role</TableHead>
                       <TableHead>Last Sign In</TableHead>
-                      <TableHead>Status</TableHead>
+                      <TableHead></TableHead>
                       <TableHead></TableHead>
                     </TableRow>
                   </TableHeader>
