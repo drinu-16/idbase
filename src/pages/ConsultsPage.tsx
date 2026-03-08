@@ -846,7 +846,7 @@ export default function ConsultsPage() {
           </>
         }
         right={
-          permissions.canWrite && selectedTeamId ? (
+          canWriteConsults && selectedTeamId ? (
             <div className="flex gap-2">
               <Button size="sm" variant="outline" onClick={() => { setEditTarget(null); setShowForm(true); }}>
                 <Plus className="h-4 w-4 mr-1" /> New Consult
