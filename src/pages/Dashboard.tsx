@@ -366,13 +366,13 @@ export default function Dashboard() {
                     <TableHeader>
                       <TableRow>
                         {[
-                          { key: "ward", label: "Ward" },
-                          { key: "bed", label: "Bed" },
+                          { key: "id", label: "ID" },
                           { key: "name", label: "Name" },
                           { key: "surname", label: "Surname" },
-                          { key: "id", label: "ID" },
                           { key: "age", label: "Age" },
                           { key: "los", label: "LOS" },
+                          { key: "ward", label: "Ward" },
+                          { key: "bed", label: "Bed" },
                           { key: "diagnosis", label: "Dx" },
                         ].map((col) => (
                           <TableHead
@@ -392,13 +392,13 @@ export default function Dashboard() {
                           className="cursor-pointer hover:bg-secondary/50"
                           onClick={() => navigate(`/patient/${p.id}`)}
                         >
-                          <TableCell className="whitespace-nowrap"><Badge variant="outline">{p.ward}</Badge></TableCell>
-                          <TableCell className="whitespace-nowrap">{p.bed || "—"}</TableCell>
+                          <TableCell className="text-muted-foreground whitespace-nowrap">{p.medical_record_number || "—"}</TableCell>
                           <TableCell className="font-medium whitespace-nowrap">{p.name}</TableCell>
                           <TableCell className="whitespace-nowrap">{p.surname || "—"}</TableCell>
-                          <TableCell className="text-muted-foreground whitespace-nowrap">{p.medical_record_number || "—"}</TableCell>
                           <TableCell className="whitespace-nowrap">{getAge(p) != null ? getAge(p) : "—"}</TableCell>
                           <TableCell className="whitespace-nowrap">{getLOS(p) != null ? `${getLOS(p)}d` : "—"}</TableCell>
+                          <TableCell className="whitespace-nowrap"><Badge variant="outline">{p.ward}</Badge></TableCell>
+                          <TableCell className="whitespace-nowrap">{p.bed || "—"}</TableCell>
                           <TableCell className="max-w-[200px] truncate">{p.diagnosis || "—"}</TableCell>
                         </TableRow>
                       ))}
