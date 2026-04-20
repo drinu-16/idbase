@@ -374,7 +374,6 @@ export default function Dashboard() {
                           { key: "age", label: "Age" },
                           { key: "los", label: "LOS" },
                           { key: "diagnosis", label: "Dx" },
-                          { key: "_edit", label: "" },
                         ].map((col) => (
                           <TableHead
                             key={col.key}
@@ -401,9 +400,6 @@ export default function Dashboard() {
                           <TableCell className="whitespace-nowrap">{getAge(p) != null ? getAge(p) : "—"}</TableCell>
                           <TableCell className="whitespace-nowrap">{getLOS(p) != null ? `${getLOS(p)}d` : "—"}</TableCell>
                           <TableCell className="max-w-[200px] truncate">{p.diagnosis || "—"}</TableCell>
-                          <TableCell onClick={(e) => e.stopPropagation()}>
-                            {permissions.canWrite && <EditPatientDialog patient={p} onUpdated={fetchDashboardData} />}
-                          </TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
