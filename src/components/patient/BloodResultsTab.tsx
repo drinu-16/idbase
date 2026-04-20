@@ -47,7 +47,7 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
   const [filterSearch, setFilterSearch] = useState("");
   const [selectedFilters, setSelectedFilters] = useState<Set<string>>(new Set());
   const [filterPopoverOpen, setFilterPopoverOpen] = useState(false);
-  const [sortBy, setSortBy] = useState<"alpha" | "alpha-desc" | "improving" | "worsening" | "latest-date">("alpha");
+  const [sortBy, setSortBy] = useState<"alpha" | "alpha-desc" | "improving" | "worsening" | "latest-date" | "oldest-date" | "abnormal">("alpha");
   const [activeGroupId, setActiveGroupId] = useState<string | null>(null);
 
   // Auto-sort state (persisted per patient)
@@ -392,9 +392,26 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
         const bDate = b.history[b.history.length - 1]?.date || "";
         return bDate.localeCompare(aDate);
       }); break;
+      case "oldest-date": sorted.sort((a, b) => {
+        const aDate = a.history[a.history.length - 1]?.date || "";
+        const bDate = b.history[b.history.length - 1]?.date || "";
+        return aDate.localeCompare(bDate);
+      }); break;
+      case "abnormal": sorted.sort((a, b) => {
+        const aRange = ranges[a.test_name];
+        const bRange = ranges[b.test_name];
+        const aAbn = aRange && a.latest != null && (
+          (aRange.low != null && a.latest < aRange.low) || (aRange.high != null && a.latest > aRange.high)
+        ) ? 1 : 0;
+        const bAbn = bRange && b.latest != null && (
+          (bRange.low != null && b.latest < bRange.low) || (bRange.high != null && b.latest > bRange.high)
+        ) ? 1 : 0;
+        if (aAbn !== bAbn) return bAbn - aAbn;
+        return a.test_name.localeCompare(b.test_name);
+      }); break;
     }
     return sorted;
-  }, [grouped, selectedFilters, filterSearch, sortBy]);
+  }, [grouped, selectedFilters, filterSearch, sortBy, ranges]);
 
   const toggleFilter = (name: string) => {
     setSelectedFilters((prev) => {
@@ -579,9 +596,11 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
           <SelectContent className="bg-popover border border-border shadow-md z-50">
             <SelectItem value="alpha">A → Z</SelectItem>
             <SelectItem value="alpha-desc">Z → A</SelectItem>
+            <SelectItem value="abnormal">Abnormal first</SelectItem>
+            <SelectItem value="latest-date">Most recent first</SelectItem>
+            <SelectItem value="oldest-date">Oldest first</SelectItem>
             <SelectItem value="worsening">Worsening ↑</SelectItem>
             <SelectItem value="improving">Improving ↓</SelectItem>
-            <SelectItem value="latest-date">Most recent</SelectItem>
           </SelectContent>
         </Select>
 
