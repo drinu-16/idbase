@@ -316,12 +316,7 @@ export default function Dashboard() {
               title="Patient List"
               count={inpatients.length}
               onTitleClick={() => navigate("/patients")}
-              action={selectedTeamId && permissions.canWrite ? (
-                <div className="flex gap-2">
-                  <SmartUploadDialog teamId={selectedTeamId} onCreated={fetchDashboardData} />
-                  <AddPatientDialog teamId={selectedTeamId} onAdded={fetchDashboardData} />
-                </div>
-              ) : undefined}
+              action={undefined}
             >
               <div className="flex flex-wrap items-center gap-2 pb-3 border-b border-border/50 mb-3">
                 <span className="text-sm text-muted-foreground">Consultant:</span>
