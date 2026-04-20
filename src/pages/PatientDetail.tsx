@@ -107,22 +107,25 @@ export default function PatientDetail() {
       />
 
       <main className="mx-auto max-w-6xl p-4 sm:p-4 px-2">
-        <Tabs defaultValue="investigations" className="w-full">
+        <Tabs defaultValue="bloods" className="w-full">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
             <div className="overflow-x-auto -mx-2 px-2 sm:mx-0 sm:px-0">
               <TabsList className="w-max">
-                <TabsTrigger value="investigations" className="text-xs sm:text-sm">Bloods</TabsTrigger>
-                <TabsTrigger value="microbiology" className="text-xs sm:text-sm">Micro</TabsTrigger>
+                <TabsTrigger value="bloods" className="text-xs sm:text-sm">Lab Results</TabsTrigger>
+                <TabsTrigger value="microbiology" className="text-xs sm:text-sm">Microbiology</TabsTrigger>
                 <TabsTrigger value="radiology" className="text-xs sm:text-sm">Radiology</TabsTrigger>
-                <TabsTrigger value="notes" className="text-xs sm:text-sm">Notes</TabsTrigger>
-                <TabsTrigger value="attachments" className="text-xs sm:text-sm">Files</TabsTrigger>
-                <TabsTrigger value="admissions" className="text-xs sm:text-sm">Admissions</TabsTrigger>
-                <TabsTrigger value="letters" className="text-xs sm:text-sm">Letters</TabsTrigger>
+                <TabsTrigger value="notes" className="text-xs sm:text-sm">Clinical Notes</TabsTrigger>
+                <TabsTrigger value="case-summaries" className="text-xs sm:text-sm">Case Summaries</TabsTrigger>
+                <TabsTrigger value="appointments" className="text-xs sm:text-sm">Appointments</TabsTrigger>
+                <TabsTrigger value="medications" className="text-xs sm:text-sm">Medications</TabsTrigger>
+                <TabsTrigger value="surgical" className="text-xs sm:text-sm">Surgical Procedures</TabsTrigger>
+                <TabsTrigger value="cardiac" className="text-xs sm:text-sm">Cardiac Investigations</TabsTrigger>
+                <TabsTrigger value="vaccines" className="text-xs sm:text-sm">Vaccines</TabsTrigger>
               </TabsList>
             </div>
             <ScanResultsDialog patientId={patient.id} onResultsAdded={fetchPatient} />
           </div>
-          <TabsContent value="investigations">
+          <TabsContent value="bloods">
             <BloodResultsTab patientId={patient.id} />
           </TabsContent>
           <TabsContent value="microbiology">
@@ -134,14 +137,33 @@ export default function PatientDetail() {
           <TabsContent value="notes">
             <NotesTab patientId={patient.id} />
           </TabsContent>
-          <TabsContent value="attachments">
-            <PhotosTab patientId={patient.id} />
-          </TabsContent>
-          <TabsContent value="admissions">
-            <AdmissionsTab patientId={patient.id} />
-          </TabsContent>
-          <TabsContent value="letters">
+          <TabsContent value="case-summaries">
             <DischargeLettersTab patientId={patient.id} />
+          </TabsContent>
+          <TabsContent value="appointments">
+            <div className="text-sm text-muted-foreground py-12 text-center border border-dashed border-border rounded-lg">
+              Appointments tracking coming soon.
+            </div>
+          </TabsContent>
+          <TabsContent value="medications">
+            <div className="text-sm text-muted-foreground py-12 text-center border border-dashed border-border rounded-lg">
+              Medications list coming soon.
+            </div>
+          </TabsContent>
+          <TabsContent value="surgical">
+            <div className="text-sm text-muted-foreground py-12 text-center border border-dashed border-border rounded-lg">
+              Surgical procedures log coming soon.
+            </div>
+          </TabsContent>
+          <TabsContent value="cardiac">
+            <div className="text-sm text-muted-foreground py-12 text-center border border-dashed border-border rounded-lg">
+              Cardiac investigations (ECG, Echo, etc.) coming soon.
+            </div>
+          </TabsContent>
+          <TabsContent value="vaccines">
+            <div className="text-sm text-muted-foreground py-12 text-center border border-dashed border-border rounded-lg">
+              Vaccination history coming soon.
+            </div>
           </TabsContent>
         </Tabs>
       </main>
