@@ -596,9 +596,11 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
           <SelectContent className="bg-popover border border-border shadow-md z-50">
             <SelectItem value="alpha">A → Z</SelectItem>
             <SelectItem value="alpha-desc">Z → A</SelectItem>
+            <SelectItem value="abnormal">Abnormal first</SelectItem>
+            <SelectItem value="latest-date">Most recent first</SelectItem>
+            <SelectItem value="oldest-date">Oldest first</SelectItem>
             <SelectItem value="worsening">Worsening ↑</SelectItem>
             <SelectItem value="improving">Improving ↓</SelectItem>
-            <SelectItem value="latest-date">Most recent</SelectItem>
           </SelectContent>
         </Select>
 
