@@ -108,6 +108,7 @@ export default function PatientDetail() {
               <TabsTrigger value="surgical" className="text-xs sm:text-sm">Surgical Procedures</TabsTrigger>
               <TabsTrigger value="cardiac" className="text-xs sm:text-sm">Cardiac Investigations</TabsTrigger>
               <TabsTrigger value="vaccines" className="text-xs sm:text-sm">Vaccines</TabsTrigger>
+              <TabsTrigger value="referrals" className="text-xs sm:text-sm">Ticket of Referrals</TabsTrigger>
             </TabsList>
           </div>
           <TabsContent value="bloods">
@@ -148,6 +149,11 @@ export default function PatientDetail() {
           <TabsContent value="vaccines">
             <div className="text-sm text-muted-foreground py-12 text-center border border-dashed border-border rounded-lg">
               Vaccination history coming soon.
+            </div>
+          </TabsContent>
+          <TabsContent value="referrals">
+            <div className="text-sm text-muted-foreground py-12 text-center border border-dashed border-border rounded-lg">
+              Ticket of Referrals coming soon.
             </div>
           </TabsContent>
         </Tabs>
