@@ -587,9 +587,7 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
 
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
-            <Button size="sm" variant="outline" className="h-9 shrink-0">
-              <Plus className="mr-1 h-4 w-4" /> Add
-            </Button>
+            <span className="hidden" />
           </DialogTrigger>
         <DialogContent>
           <DialogHeader><DialogTitle>Add Investigation Result</DialogTitle></DialogHeader>
