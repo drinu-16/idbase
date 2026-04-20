@@ -56,23 +56,11 @@ export default function PatientDetail() {
           <div className="flex flex-wrap items-center gap-2 text-sm">
             {/* Actions */}
             <div className="flex items-center gap-2">
-              <EditPatientDialog
-                patient={patient}
-                onUpdated={fetchPatient}
-                trigger={
-                  <Button size="sm" variant="outline">
-                    <Pencil className="mr-1 h-3.5 w-3.5" /> Edit
-                  </Button>
-                }
-              />
               <Link to={`/patient/${patient.id}/print`}>
                 <Button size="sm" className="bg-green-600 hover:bg-green-700 text-white">
                   <Printer className="mr-1 h-3.5 w-3.5" /> Print
                 </Button>
               </Link>
-              {!patient.discharged_at && (
-                <DischargePatientDialog patient={patient} />
-              )}
               {patient.discharged_at && (
                 <ReAdmitPatientDialog patient={patient} onReadmitted={fetchPatient} />
               )}
