@@ -56,23 +56,11 @@ export default function PatientDetail() {
           <div className="flex flex-wrap items-center gap-2 text-sm">
             {/* Actions */}
             <div className="flex items-center gap-2">
-              <EditPatientDialog
-                patient={patient}
-                onUpdated={fetchPatient}
-                trigger={
-                  <Button size="sm" variant="outline">
-                    <Pencil className="mr-1 h-3.5 w-3.5" /> Edit
-                  </Button>
-                }
-              />
               <Link to={`/patient/${patient.id}/print`}>
                 <Button size="sm" className="bg-green-600 hover:bg-green-700 text-white">
                   <Printer className="mr-1 h-3.5 w-3.5" /> Print
                 </Button>
               </Link>
-              {!patient.discharged_at && (
-                <DischargePatientDialog patient={patient} />
-              )}
               {patient.discharged_at && (
                 <ReAdmitPatientDialog patient={patient} onReadmitted={fetchPatient} />
               )}
@@ -108,24 +96,19 @@ export default function PatientDetail() {
 
       <main className="mx-auto max-w-6xl p-4 sm:p-4 px-2">
         <Tabs defaultValue="bloods" className="w-full">
-          <div className="flex flex-col gap-2 mb-4">
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex flex-col gap-1.5 flex-1">
-                <TabsList className="h-auto w-full flex flex-wrap justify-start gap-1 bg-muted p-1">
-                  <TabsTrigger value="bloods" className="text-xs sm:text-sm">Lab Results</TabsTrigger>
-                  <TabsTrigger value="microbiology" className="text-xs sm:text-sm">Microbiology</TabsTrigger>
-                  <TabsTrigger value="radiology" className="text-xs sm:text-sm">Radiology</TabsTrigger>
-                  <TabsTrigger value="notes" className="text-xs sm:text-sm">Clinical Notes</TabsTrigger>
-                  <TabsTrigger value="case-summaries" className="text-xs sm:text-sm">Case Summaries</TabsTrigger>
-                  <TabsTrigger value="appointments" className="text-xs sm:text-sm">Appointments</TabsTrigger>
-                  <TabsTrigger value="medications" className="text-xs sm:text-sm">Medications</TabsTrigger>
-                  <TabsTrigger value="surgical" className="text-xs sm:text-sm">Surgical Procedures</TabsTrigger>
-                  <TabsTrigger value="cardiac" className="text-xs sm:text-sm">Cardiac Investigations</TabsTrigger>
-                  <TabsTrigger value="vaccines" className="text-xs sm:text-sm">Vaccines</TabsTrigger>
-                </TabsList>
-              </div>
-              <ScanResultsDialog patientId={patient.id} onResultsAdded={fetchPatient} />
-            </div>
+          <div className="mb-4">
+            <TabsList className="h-auto w-full flex flex-wrap justify-start gap-1 bg-muted p-1">
+              <TabsTrigger value="bloods" className="text-xs sm:text-sm">Lab Results</TabsTrigger>
+              <TabsTrigger value="microbiology" className="text-xs sm:text-sm">Microbiology</TabsTrigger>
+              <TabsTrigger value="radiology" className="text-xs sm:text-sm">Radiology</TabsTrigger>
+              <TabsTrigger value="notes" className="text-xs sm:text-sm">Clinical Notes</TabsTrigger>
+              <TabsTrigger value="case-summaries" className="text-xs sm:text-sm">Case Summaries</TabsTrigger>
+              <TabsTrigger value="appointments" className="text-xs sm:text-sm">Appointments</TabsTrigger>
+              <TabsTrigger value="medications" className="text-xs sm:text-sm">Medications</TabsTrigger>
+              <TabsTrigger value="surgical" className="text-xs sm:text-sm">Surgical Procedures</TabsTrigger>
+              <TabsTrigger value="cardiac" className="text-xs sm:text-sm">Cardiac Investigations</TabsTrigger>
+              <TabsTrigger value="vaccines" className="text-xs sm:text-sm">Vaccines</TabsTrigger>
+            </TabsList>
           </div>
           <TabsContent value="bloods">
             <BloodResultsTab patientId={patient.id} />
