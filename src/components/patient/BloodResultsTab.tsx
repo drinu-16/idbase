@@ -585,17 +585,6 @@ export default function BloodResultsTab({ patientId }: { patientId: string }) {
           </SelectContent>
         </Select>
 
-        <Button
-          size="sm"
-          variant="outline"
-          className="h-9 shrink-0"
-          onClick={handleAutoSort}
-          disabled={autoSorting || grouped.length === 0}
-        >
-          {autoSorting ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Sparkles className="mr-1 h-4 w-4" />}
-          {autoSorting ? "Sorting..." : "Auto Sort"}
-        </Button>
-
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
             <Button size="sm" variant="outline" className="h-9 shrink-0">
