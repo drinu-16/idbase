@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Cross, LogOut, Users, ClipboardList, Stethoscope, CalendarCheck, Archive, ArrowUpDown, ChevronUp, ChevronDown, Settings, Mail, Plus } from "lucide-react";
+import { Cross, LogOut, Users, ClipboardList, Stethoscope, CalendarCheck, Archive, ArrowUpDown, ChevronUp, ChevronDown, Settings, Mail, Plus, Star } from "lucide-react";
 import AppHeader from "@/components/AppHeader";
 import TagInput from "@/components/dashboard/TagInput";
 import { toast } from "sonner";
@@ -323,8 +323,48 @@ export default function Dashboard() {
                 </div>
               ) : undefined}
             >
+              <div className="flex flex-wrap items-center gap-2 pb-3 border-b border-border/50 mb-3">
+                <span className="text-sm text-muted-foreground">Consultant:</span>
+                <Select value={selectedTeamId || ""} onValueChange={(v) => setSelectedTeamId(v)}>
+                  <SelectTrigger className="w-[260px] h-9">
+                    <SelectValue placeholder="Select consultant" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {teams.map((t) => (
+                      <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {selectedTeamId && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-9 gap-1.5"
+                    onClick={() => {
+                      const currentDefault = localStorage.getItem("default-team-id");
+                      if (currentDefault === selectedTeamId) {
+                        localStorage.removeItem("default-team-id");
+                        toast.success("Default consultant cleared");
+                      } else {
+                        localStorage.setItem("default-team-id", selectedTeamId);
+                        toast.success(`${selectedTeam?.name} set as default`);
+                      }
+                      // force re-render of star
+                      setPatients((p) => [...p]);
+                    }}
+                    title="Set as default consultant"
+                  >
+                    <Star
+                      className={`h-4 w-4 ${localStorage.getItem("default-team-id") === selectedTeamId ? "fill-primary text-primary" : "text-muted-foreground"}`}
+                    />
+                    <span className="text-xs">
+                      {localStorage.getItem("default-team-id") === selectedTeamId ? "Default" : "Set as default"}
+                    </span>
+                  </Button>
+                )}
+              </div>
               {inpatients.length === 0 ? (
-                <p className="text-sm text-muted-foreground py-4">No inpatients for this team.</p>
+                <p className="text-sm text-muted-foreground py-4">No inpatients for this consultant.</p>
               ) : (
                 <div className="overflow-x-auto -mx-4 sm:mx-0">
                   <Table className="min-w-[700px]">
