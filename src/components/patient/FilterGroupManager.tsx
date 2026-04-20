@@ -137,10 +137,7 @@ export default function FilterGroupManager({
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogTrigger asChild>
-          <Button variant="ghost" size="sm" className="h-7 text-xs gap-1">
-            <FolderPlus className="h-3.5 w-3.5" />
-            New Group
-          </Button>
+          <span className="hidden" />
         </DialogTrigger>
         <DialogContent>
           <DialogHeader>
