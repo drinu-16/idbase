@@ -313,7 +313,7 @@ export default function Dashboard() {
             {/* ── Patients ── */}
             <DashboardSection
               icon={<Users className="h-5 w-5 text-primary" />}
-              title="Patients"
+              title="Patient List"
               count={inpatients.length}
               onTitleClick={() => navigate("/patients")}
               action={selectedTeamId && permissions.canWrite ? (
