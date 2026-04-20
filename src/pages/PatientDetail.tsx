@@ -151,6 +151,11 @@ export default function PatientDetail() {
               Vaccination history coming soon.
             </div>
           </TabsContent>
+          <TabsContent value="referrals">
+            <div className="text-sm text-muted-foreground py-12 text-center border border-dashed border-border rounded-lg">
+              Ticket of Referrals coming soon.
+            </div>
+          </TabsContent>
         </Tabs>
       </main>
     </div>
