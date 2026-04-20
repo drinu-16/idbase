@@ -373,7 +373,6 @@ export default function Dashboard() {
                           { key: "los", label: "LOS" },
                           { key: "ward", label: "Ward" },
                           { key: "bed", label: "Bed" },
-                          { key: "diagnosis", label: "Dx" },
                         ].map((col) => (
                           <TableHead
                             key={col.key}
@@ -399,7 +398,6 @@ export default function Dashboard() {
                           <TableCell className="whitespace-nowrap">{getLOS(p) != null ? `${getLOS(p)}d` : "—"}</TableCell>
                           <TableCell className="whitespace-nowrap"><Badge variant="outline">{p.ward}</Badge></TableCell>
                           <TableCell className="whitespace-nowrap">{p.bed || "—"}</TableCell>
-                          <TableCell className="max-w-[200px] truncate">{p.diagnosis || "—"}</TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
