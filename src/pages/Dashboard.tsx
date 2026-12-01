@@ -6,13 +6,22 @@ import { useTeams } from "@/hooks/useTeams";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Cross, LogOut, Users, ClipboardList, Stethoscope, CalendarCheck, Archive, ArrowUpDown, ChevronUp, ChevronDown, Settings, Mail, Plus, Star } from "lucide-react";
+import { Cross, LogOut, Users, ClipboardList, Stethoscope, CalendarCheck, ArrowUpDown, ChevronUp, ChevronDown, Settings, Mail, Plus, Star, SlidersHorizontal, RotateCcw } from "lucide-react";
 import AppHeader from "@/components/AppHeader";
 import TagInput from "@/components/dashboard/TagInput";
 import { toast } from "sonner";
@@ -23,6 +32,15 @@ import AddConsultDialog from "@/components/dashboard/AddConsultDialog";
 
 import SmartUploadDialog from "@/components/dashboard/SmartUploadDialog";
 import { useUserRole } from "@/hooks/useUserRole";
+import {
+  DASHBOARD_CARDS_STORAGE_KEY,
+  dashboardCardLabels,
+  defaultDashboardCardVisibility,
+  readDashboardCardVisibility,
+  writeDashboardCardVisibility,
+  type DashboardCardKey,
+  type DashboardCardVisibility,
+} from "@/lib/dashboardCards";
 
 type Patient = Tables<"patients">;
 type Task = Tables<"tasks">;
@@ -41,6 +59,23 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [sortKey, setSortKey] = useState<string>("ward");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
+  const [visibleCards, setVisibleCards] = useState<DashboardCardVisibility>(() =>
+    readDashboardCardVisibility(localStorage),
+  );
+
+  const toggleDashboardCard = (key: DashboardCardKey) => {
+    setVisibleCards((current) => {
+      const next = { ...current, [key]: !current[key] };
+      writeDashboardCardVisibility(localStorage, next);
+      return next;
+    });
+  };
+
+  const showAllDashboardCards = () => {
+    const next = { ...defaultDashboardCardVisibility };
+    localStorage.removeItem(DASHBOARD_CARDS_STORAGE_KEY);
+    setVisibleCards(next);
+  };
 
   // Add task dialog
   const [addTaskOpen, setAddTaskOpen] = useState(false);
@@ -238,7 +273,6 @@ export default function Dashboard() {
 
   // Derived lists
   const activePatients = patients.filter((p) => !p.discharged_at);
-  const dischargedPatients = patients.filter((p) => !!p.discharged_at);
   const inpatients = activePatients.filter((p) => p.ward && p.ward.trim() !== "");
   const outpatients = activePatients.filter((p) => !p.ward || p.ward.trim() === "");
   const activeTasks = tasks.filter((t) => t.status !== "done");
@@ -306,107 +340,46 @@ export default function Dashboard() {
       />
 
       <main className="mx-auto max-w-6xl p-4 space-y-6">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold">Home overview</h2>
+            <p className="text-sm text-muted-foreground">Choose the cards you want to see.</p>
+          </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" className="gap-2">
+                <SlidersHorizontal className="h-4 w-4" />
+                Customise home
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuLabel>Show on home page</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              {(Object.keys(dashboardCardLabels) as DashboardCardKey[]).map((key) => (
+                <DropdownMenuCheckboxItem
+                  key={key}
+                  checked={visibleCards[key]}
+                  onCheckedChange={() => toggleDashboardCard(key)}
+                  onSelect={(event) => event.preventDefault()}
+                >
+                  {dashboardCardLabels[key]}
+                </DropdownMenuCheckboxItem>
+              ))}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={showAllDashboardCards} className="gap-2">
+                <RotateCcw className="h-4 w-4" />
+                Show all cards
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
         {loading ? (
           <div className="text-center text-muted-foreground py-12">Loading dashboard...</div>
         ) : (
           <>
-            {/* ── Patients ── */}
-            <DashboardSection
-              icon={<Users className="h-5 w-5 text-primary" />}
-              title="Patient List"
-              count={inpatients.length}
-              onTitleClick={() => navigate("/patients")}
-              action={undefined}
-            >
-              <div className="flex flex-wrap items-center gap-2 pb-3 border-b border-border/50 mb-3">
-                <span className="text-sm text-muted-foreground">Consultant:</span>
-                <Select value={selectedTeamId || ""} onValueChange={(v) => setSelectedTeamId(v)}>
-                  <SelectTrigger className="w-[260px] h-9">
-                    <SelectValue placeholder="Select consultant" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {teams.map((t) => (
-                      <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {selectedTeamId && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-9 gap-1.5"
-                    onClick={() => {
-                      const currentDefault = localStorage.getItem("default-team-id");
-                      if (currentDefault === selectedTeamId) {
-                        localStorage.removeItem("default-team-id");
-                        toast.success("Default consultant cleared");
-                      } else {
-                        localStorage.setItem("default-team-id", selectedTeamId);
-                        toast.success(`${selectedTeam?.name} set as default`);
-                      }
-                      // force re-render of star
-                      setPatients((p) => [...p]);
-                    }}
-                    title="Set as default consultant"
-                  >
-                    <Star
-                      className={`h-4 w-4 ${localStorage.getItem("default-team-id") === selectedTeamId ? "fill-primary text-primary" : "text-muted-foreground"}`}
-                    />
-                    <span className="text-xs">
-                      {localStorage.getItem("default-team-id") === selectedTeamId ? "Default" : "Set as default"}
-                    </span>
-                  </Button>
-                )}
-              </div>
-              {inpatients.length === 0 ? (
-                <p className="text-sm text-muted-foreground py-4">No inpatients for this consultant.</p>
-              ) : (
-                <div className="overflow-x-auto -mx-4 sm:mx-0">
-                  <Table className="min-w-[700px]">
-                    <TableHeader>
-                      <TableRow>
-                        {[
-                          { key: "id", label: "ID" },
-                          { key: "name", label: "Name" },
-                          { key: "surname", label: "Surname" },
-                          { key: "age", label: "Age" },
-                          { key: "los", label: "LOS" },
-                          { key: "ward", label: "Ward" },
-                          { key: "bed", label: "Bed" },
-                        ].map((col) => (
-                          <TableHead
-                            key={col.key}
-                            className="cursor-pointer select-none whitespace-nowrap hover:text-foreground"
-                            onClick={() => toggleSort(col.key)}
-                          >
-                            {col.label}<SortIcon col={col.key} />
-                          </TableHead>
-                        ))}
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {sortPatients(inpatients).map((p) => (
-                        <TableRow
-                          key={p.id}
-                          className="cursor-pointer hover:bg-secondary/50"
-                          onClick={() => navigate(`/patient/${p.id}`)}
-                        >
-                          <TableCell className="text-muted-foreground whitespace-nowrap">{p.medical_record_number || "—"}</TableCell>
-                          <TableCell className="font-medium whitespace-nowrap">{p.name}</TableCell>
-                          <TableCell className="whitespace-nowrap">{p.surname || "—"}</TableCell>
-                          <TableCell className="whitespace-nowrap">{getAge(p) != null ? getAge(p) : "—"}</TableCell>
-                          <TableCell className="whitespace-nowrap">{getLOS(p) != null ? `${getLOS(p)}d` : "—"}</TableCell>
-                          <TableCell className="whitespace-nowrap"><Badge variant="outline">{p.ward}</Badge></TableCell>
-                          <TableCell className="whitespace-nowrap">{p.bed || "—"}</TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              )}
-            </DashboardSection>
-
+            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
             {/* ── Tasks ── */}
+            {visibleCards.tasks && (
             <DashboardSection
               icon={<ClipboardList className="h-5 w-5 text-primary" />}
               title="Tasks"
@@ -511,8 +484,10 @@ export default function Dashboard() {
                 </div>
               )}
             </DashboardSection>
+            )}
 
             {/* ── Consults ── */}
+            {visibleCards.consults && (
             <DashboardSection
               icon={<Stethoscope className="h-5 w-5 text-primary" />}
               title="Consults"
@@ -553,8 +528,11 @@ export default function Dashboard() {
                 </div>
               )}
             </DashboardSection>
+            )}
+            </div>
 
             {/* ── Outpatients ── */}
+            {visibleCards.outpatients && (
             <DashboardSection
               icon={<CalendarCheck className="h-5 w-5 text-primary" />}
               title="Outpatients"
@@ -595,44 +573,96 @@ export default function Dashboard() {
                 </div>
               )}
             </DashboardSection>
+            )}
 
-            {/* ── Discharge Archive ── */}
+            {/* ── Patient List ── */}
+            {visibleCards.patients && (
             <DashboardSection
-              icon={<Archive className="h-5 w-5 text-primary" />}
-              title="Discharge Archive"
-              count={dischargedPatients.length}
-              onTitleClick={() => navigate("/discharge-archive")}
+              icon={<Users className="h-5 w-5 text-primary" />}
+              title="Patient List"
+              count={inpatients.length}
+              onTitleClick={() => navigate("/patients")}
             >
-              {dischargedPatients.length === 0 ? (
-                <p className="text-sm text-muted-foreground py-4">
-                  No discharged patients yet.
-                </p>
+              <div className="flex flex-wrap items-center gap-2 pb-3 border-b border-border/50 mb-3">
+                <span className="text-sm text-muted-foreground">Consultant:</span>
+                <Select value={selectedTeamId || ""} onValueChange={(v) => setSelectedTeamId(v)}>
+                  <SelectTrigger className="w-[260px] h-9">
+                    <SelectValue placeholder="Select consultant" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {teams.map((t) => (
+                      <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {selectedTeamId && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-9 gap-1.5"
+                    onClick={() => {
+                      const currentDefault = localStorage.getItem("default-team-id");
+                      if (currentDefault === selectedTeamId) {
+                        localStorage.removeItem("default-team-id");
+                        toast.success("Default consultant cleared");
+                      } else {
+                        localStorage.setItem("default-team-id", selectedTeamId);
+                        toast.success(`${selectedTeam?.name} set as default`);
+                      }
+                      // force re-render of star
+                      setPatients((p) => [...p]);
+                    }}
+                    title="Set as default consultant"
+                  >
+                    <Star
+                      className={`h-4 w-4 ${localStorage.getItem("default-team-id") === selectedTeamId ? "fill-primary text-primary" : "text-muted-foreground"}`}
+                    />
+                    <span className="text-xs">
+                      {localStorage.getItem("default-team-id") === selectedTeamId ? "Default" : "Set as default"}
+                    </span>
+                  </Button>
+                )}
+              </div>
+              {inpatients.length === 0 ? (
+                <p className="text-sm text-muted-foreground py-4">No inpatients for this consultant.</p>
               ) : (
-                <div className="overflow-x-auto">
-                  <Table>
+                <div className="overflow-x-auto -mx-4 sm:mx-0">
+                  <Table className="min-w-[700px]">
                     <TableHeader>
                       <TableRow>
-                        <TableHead>Name</TableHead>
-                        <TableHead>Surname</TableHead>
-                        <TableHead>ID</TableHead>
-                        <TableHead>Type</TableHead>
-                        <TableHead>Discharged</TableHead>
+                        {[
+                          { key: "id", label: "ID" },
+                          { key: "name", label: "Name" },
+                          { key: "surname", label: "Surname" },
+                          { key: "age", label: "Age" },
+                          { key: "los", label: "LOS" },
+                          { key: "ward", label: "Ward" },
+                          { key: "bed", label: "Bed" },
+                        ].map((col) => (
+                          <TableHead
+                            key={col.key}
+                            className="cursor-pointer select-none whitespace-nowrap hover:text-foreground"
+                            onClick={() => toggleSort(col.key)}
+                          >
+                            {col.label}<SortIcon col={col.key} />
+                          </TableHead>
+                        ))}
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {dischargedPatients.map((p) => (
+                      {sortPatients(inpatients).map((p) => (
                         <TableRow
                           key={p.id}
                           className="cursor-pointer hover:bg-secondary/50"
                           onClick={() => navigate(`/patient/${p.id}`)}
                         >
-                          <TableCell className="font-medium">{p.name}</TableCell>
-                          <TableCell>{p.surname || "—"}</TableCell>
-                          <TableCell className="text-muted-foreground">{p.medical_record_number || "—"}</TableCell>
-                          <TableCell><Badge variant="outline">{p.discharge_type || "—"}</Badge></TableCell>
-                          <TableCell className="text-muted-foreground">
-                            {p.discharged_at ? new Date(p.discharged_at).toLocaleDateString() : "—"}
-                          </TableCell>
+                          <TableCell className="text-muted-foreground whitespace-nowrap">{p.medical_record_number || "—"}</TableCell>
+                          <TableCell className="font-medium whitespace-nowrap">{p.name}</TableCell>
+                          <TableCell className="whitespace-nowrap">{p.surname || "—"}</TableCell>
+                          <TableCell className="whitespace-nowrap">{getAge(p) != null ? getAge(p) : "—"}</TableCell>
+                          <TableCell className="whitespace-nowrap">{getLOS(p) != null ? `${getLOS(p)}d` : "—"}</TableCell>
+                          <TableCell className="whitespace-nowrap"><Badge variant="outline">{p.ward}</Badge></TableCell>
+                          <TableCell className="whitespace-nowrap">{p.bed || "—"}</TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
@@ -640,6 +670,19 @@ export default function Dashboard() {
                 </div>
               )}
             </DashboardSection>
+            )}
+
+            {Object.values(visibleCards).every((visible) => !visible) && (
+              <Card>
+                <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
+                  <p className="text-sm text-muted-foreground">All home page cards are hidden.</p>
+                  <Button variant="outline" size="sm" onClick={showAllDashboardCards}>
+                    <RotateCcw className="mr-2 h-4 w-4" />
+                    Show all cards
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
           </>
         )}
       </main>
