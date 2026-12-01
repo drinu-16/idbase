@@ -26,6 +26,7 @@ export type Database = {
           patient_id: string
           ward: string | null
         }
+        ComputedFields: never
         Insert: {
           admitted_at?: string | null
           bed?: string | null
@@ -68,6 +69,7 @@ export type Database = {
           test_name: string
           unit: string | null
         }
+        ComputedFields: never
         Insert: {
           collected_at?: string
           created_at?: string
@@ -105,6 +107,7 @@ export type Database = {
           test_name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -133,6 +136,7 @@ export type Database = {
           unit: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -191,6 +195,7 @@ export type Database = {
           updates: Json | null
           ward: string | null
         }
+        ComputedFields: never
         Insert: {
           age?: number | null
           antibiotic_timeline?: Json | null
@@ -293,6 +298,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           admission_id?: string | null
           content?: string
@@ -342,6 +348,7 @@ export type Database = {
           specimen_type: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -381,6 +388,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           culture_id: string
@@ -411,6 +419,7 @@ export type Database = {
           organism_id: string | null
           result: string
         }
+        ComputedFields: never
         Insert: {
           antibiotic: string
           created_at?: string
@@ -451,6 +460,7 @@ export type Database = {
           reason: string | null
           team_id: string | null
         }
+        ComputedFields: never
         Insert: {
           clinic_date?: string | null
           comments?: string | null
@@ -518,6 +528,7 @@ export type Database = {
           updated_at: string
           visit_type: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -575,6 +586,7 @@ export type Database = {
           patient_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           content?: string
           created_at?: string
@@ -622,6 +634,7 @@ export type Database = {
           updated_at: string
           ward: string | null
         }
+        ComputedFields: never
         Insert: {
           age?: number | null
           bed?: string
@@ -683,6 +696,7 @@ export type Database = {
           storage_path: string
           uploaded_by: string | null
         }
+        ComputedFields: never
         Insert: {
           blood_result_id?: string | null
           created_at?: string
@@ -736,6 +750,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string
@@ -769,6 +784,7 @@ export type Database = {
           status: string
           time_performed: string | null
         }
+        ComputedFields: never
         Insert: {
           addendum?: string | null
           created_at?: string
@@ -822,6 +838,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           assigned_to?: string | null
           created_at?: string
@@ -868,6 +885,7 @@ export type Database = {
           team_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -901,6 +919,7 @@ export type Database = {
           last_sync_at: string | null
           name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -927,6 +946,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
