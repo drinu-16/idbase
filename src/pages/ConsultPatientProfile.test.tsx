@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import ConsultPatientProfile from "./ConsultPatientProfile";
@@ -35,8 +35,9 @@ describe("existing consult updates", () => {
     fireEvent.change(screen.getByLabelText("Clinical update"), { target: { value: "Follow-up review" } });
     fireEvent.click(screen.getByRole("button", { name: "Save Update" }));
     await waitFor(() => expect(mocks.update).toHaveBeenCalledWith({ updates: [expect.objectContaining({ text: "Follow-up review" }), mocks.existing] }));
-    await screen.findByText("Follow-up review");
-    expect(screen.getByText("Initial review")).toBeInTheDocument();
+    const savedHistory = within(screen.getByRole("tabpanel", { name: "Updates" }));
+    expect(savedHistory.getByText("Follow-up review")).toBeInTheDocument();
+    expect(savedHistory.getByText("Initial review")).toBeInTheDocument();
   });
 
   it("cancels a draft without changing the consult", async () => {

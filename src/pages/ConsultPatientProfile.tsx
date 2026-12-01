@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ArrowLeft, Printer, Plus, Trash2, Stethoscope, Save, Edit2 } from "lucide-react";
 import AppHeader from "@/components/AppHeader";
 import { toast } from "sonner";
-import { TagBadge } from "@/components/dashboard/TagInput";
+import ConsultOverview from "@/components/consult/ConsultOverview";
 import ScanConsultResultsDialog from "@/components/consult/ScanConsultResultsDialog";
 import { format } from "date-fns";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
@@ -72,10 +72,14 @@ export default function ConsultPatientProfile() {
       .eq("id", id);
     setSaving(false);
     if (error) toast.error(error.message);
-    else toast.success("Saved");
+    else {
+      setConsult((current: any) => ({ ...current, [field]: value }));
+      toast.success("Saved");
+    }
   };
 
   const handleScanSaved = (inv: InvRow[], micro: MicroRow[], rad: RadiologyRow[]) => {
+    setConsult((current: any) => ({ ...current, investigations: inv, microbiology: micro, radiology: rad }));
     setInvestigations(inv);
     setMicrobiology(micro);
     setRadiology(rad);
@@ -93,6 +97,7 @@ export default function ConsultPatientProfile() {
       const { error } = await supabase.from("consults").update({ updates: next } as any).eq("id", id);
       if (error) throw error;
       setUpdates(next);
+      setConsult((current: any) => ({ ...current, updates: next }));
       toast.success("Update saved");
       return true;
     } catch (error) {
@@ -190,72 +195,9 @@ export default function ConsultPatientProfile() {
             </TabsList>
           </div>
 
-          {/* Overview - single column */}
-          <TabsContent value="overview">
-            <div className="space-y-4">
-              <Card>
-                <CardHeader><CardTitle className="text-sm">Patient Details</CardTitle></CardHeader>
-                <CardContent className="space-y-2 text-sm">
-                  <div className="flex justify-between"><span className="text-muted-foreground">Name</span><span>{consult.patient_name} {consult.patient_surname || ""}</span></div>
-                  <div className="flex justify-between"><span className="text-muted-foreground">ID</span><span>{consult.patient_id_number || "—"}</span></div>
-                  <div className="flex justify-between"><span className="text-muted-foreground">Age / Sex</span><span>{consult.age || "—"} / {consult.sex || "—"}</span></div>
-                  <div className="flex justify-between"><span className="text-muted-foreground">Ward</span><span>{consult.ward || "—"}</span></div>
-                  <div className="flex justify-between"><span className="text-muted-foreground">Diagnosis</span><span>{consult.diagnosis || "—"}</span></div>
-                  <div className="flex justify-between"><span className="text-muted-foreground">Firm</span><span>{consult.firm || "—"}</span></div>
-                  <div className="flex justify-between"><span className="text-muted-foreground">Caring Team</span><span>{consult.caring_team || "—"}</span></div>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardHeader><CardTitle className="text-sm">Consult Info</CardTitle></CardHeader>
-                <CardContent className="space-y-2 text-sm">
-                  <div className="flex justify-between"><span className="text-muted-foreground">Date</span><span>{consult.consult_date || "—"}{consult.consult_time ? ` ${consult.consult_time}` : ""}</span></div>
-                  <div className="flex justify-between"><span className="text-muted-foreground">Reviewer</span><span>{consult.reviewer_name || "—"}</span></div>
-                  <div className="flex justify-between"><span className="text-muted-foreground">Reg No.</span><span>{consult.reviewer_reg || "—"}</span></div>
-                  <div className="flex justify-between"><span className="text-muted-foreground">Grade</span><span>{consult.reviewer_title || "—"}</span></div>
-                  {(consult.tags || []).length > 0 && (
-                    <div className="flex flex-wrap gap-1 pt-1">
-                      {consult.tags.map((t: string) => <TagBadge key={t} tag={t} />)}
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-              {consult.pmh && (
-                <Card>
-                  <CardHeader><CardTitle className="text-sm">Past Medical History</CardTitle></CardHeader>
-                  <CardContent><p className="text-sm whitespace-pre-wrap">{consult.pmh}</p></CardContent>
-                </Card>
-              )}
-              {consult.hpc && (
-                <Card>
-                  <CardHeader><CardTitle className="text-sm">History of Presenting Complaint</CardTitle></CardHeader>
-                  <CardContent><p className="text-sm whitespace-pre-wrap">{consult.hpc}</p></CardContent>
-                </Card>
-              )}
-              {consult.parameters && (
-                <Card>
-                  <CardHeader><CardTitle className="text-sm">Parameters</CardTitle></CardHeader>
-                  <CardContent><p className="text-sm whitespace-pre-wrap">{consult.parameters}</p></CardContent>
-                </Card>
-              )}
-              {consult.examination && (
-                <Card>
-                  <CardHeader><CardTitle className="text-sm">Examination</CardTitle></CardHeader>
-                  <CardContent><p className="text-sm whitespace-pre-wrap">{consult.examination}</p></CardContent>
-                </Card>
-              )}
-              {consult.impression && (
-                <Card>
-                  <CardHeader><CardTitle className="text-sm">Impression</CardTitle></CardHeader>
-                  <CardContent><p className="text-sm whitespace-pre-wrap">{consult.impression}</p></CardContent>
-                </Card>
-              )}
-              {consult.plan && (
-                <Card>
-                  <CardHeader><CardTitle className="text-sm">Plan</CardTitle></CardHeader>
-                  <CardContent><p className="text-sm whitespace-pre-wrap">{consult.plan}</p></CardContent>
-                </Card>
-              )}
-            </div>
+          {/* Complete saved clinical record with optional AI synthesis */}
+          <TabsContent value="overview" forceMount hidden={activeTab !== "overview"}>
+            <ConsultOverview consult={consult} canGenerate={permissions.canWriteConsults} />
           </TabsContent>
 
           {/* Updates Tab */}
