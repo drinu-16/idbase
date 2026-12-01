@@ -1,1 +1,2 @@
 - Desktop (Windows, offline) build: `vite build --mode desktop` aliases `@/integrations/supabase/client` to `src/desktop/localClient.ts`, a local look-alike of the backend client storing data in a JSON file via `electron/`; keep new data calls within the query features that shim supports (why: the desktop app must keep all patient data on the PC).
+- Consult updates use a separate dialog draft and persist to the consult's existing updates array before changing the displayed history; this preserves previous entries and keeps failed or cancelled drafts out of saved records.

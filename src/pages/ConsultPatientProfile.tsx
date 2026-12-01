@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { TagBadge } from "@/components/dashboard/TagInput";
 import ScanConsultResultsDialog from "@/components/consult/ScanConsultResultsDialog";
 import { format } from "date-fns";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 
 interface InvRow { name: string; value: string; date?: string; time?: string }
 interface MicroRow { date: string; time?: string; specimen: string; organisms: string }
@@ -35,7 +36,8 @@ export default function ConsultPatientProfile() {
   const [antibiotics, setAntibiotics] = useState<AntibioticRow[]>([]);
   const [updates, setUpdates] = useState<UpdateRow[]>([]);
   const [saving, setSaving] = useState(false);
-  const [editingUpdateIdx, setEditingUpdateIdx] = useState<number | null>(null);
+  const [activeTab, setActiveTab] = useState("overview");
+  const [updateDraft, setUpdateDraft] = useState<UpdateRow | null>(null);
 
   const fetchConsult = async () => {
     if (!id) return;
@@ -62,11 +64,12 @@ export default function ConsultPatientProfile() {
   useEffect(() => { fetchConsult(); }, [id]);
 
   const saveSection = async (field: string, value: any) => {
+    if (!id) return;
     setSaving(true);
     const { error } = await supabase
       .from("consults")
       .update({ [field]: value } as any)
-      .eq("id", id!);
+      .eq("id", id);
     setSaving(false);
     if (error) toast.error(error.message);
     else toast.success("Saved");
@@ -80,17 +83,39 @@ export default function ConsultPatientProfile() {
 
   const addUpdate = () => {
     const now = new Date();
-    const newUpdate: UpdateRow = {
-      id: crypto.randomUUID(),
-      text: "",
-      date: format(now, "yyyy-MM-dd"),
-      time: format(now, "HH:mm"),
-    };
-    setUpdates([newUpdate, ...updates]);
-    setEditingUpdateIdx(0);
+    setUpdateDraft({ id: crypto.randomUUID(), text: "", date: format(now, "yyyy-MM-dd"), time: format(now, "HH:mm") });
   };
 
-  if (loading || !consult) {
+  const persistUpdates = async (next: UpdateRow[]) => {
+    if (!id || !permissions.canWriteConsults || saving) return false;
+    setSaving(true);
+    try {
+      const { error } = await supabase.from("consults").update({ updates: next } as any).eq("id", id);
+      if (error) throw error;
+      setUpdates(next);
+      toast.success("Update saved");
+      return true;
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to save update");
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const saveUpdate = async () => {
+    if (!updateDraft || !updateDraft.text.trim() || !updateDraft.date) return;
+    const entry = { ...updateDraft, text: updateDraft.text.trim() };
+    const next = updates.some(u => u.id === entry.id)
+      ? updates.map(u => u.id === entry.id ? entry : u)
+      : [entry, ...updates];
+    if (await persistUpdates(next)) {
+      setUpdateDraft(null);
+      setActiveTab("updates");
+    }
+  };
+
+  if (loading || !consult || !id) {
     return <div className="flex min-h-screen items-center justify-center text-muted-foreground">Loading…</div>;
   }
 
@@ -116,12 +141,15 @@ export default function ConsultPatientProfile() {
         right={
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <ScanConsultResultsDialog
-              consultId={id!}
+              consultId={id}
               investigations={investigations}
               microbiology={microbiology}
               radiology={radiology}
               onSaved={handleScanSaved}
             />
+            {permissions.canWriteConsults && (
+              <Button size="sm" onClick={addUpdate}><Plus className="mr-1 h-3.5 w-3.5" /> Add Update</Button>
+            )}
             <Button size="sm" variant="outline" onClick={() => navigate(`/consults/${id}/print`)}>
               <Printer className="mr-1 h-3.5 w-3.5" /> Print
             </Button>
@@ -150,7 +178,7 @@ export default function ConsultPatientProfile() {
       />
 
       <main className="mx-auto max-w-6xl p-4 sm:p-4 px-2">
-        <Tabs defaultValue="overview" className="w-full">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <div className="overflow-x-auto -mx-2 px-2 sm:mx-0 sm:px-0 mb-4">
             <TabsList className="w-max">
               <TabsTrigger value="overview" className="text-xs sm:text-sm">Overview</TabsTrigger>
@@ -232,66 +260,28 @@ export default function ConsultPatientProfile() {
 
           {/* Updates Tab */}
           <TabsContent value="updates">
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between">
-                <CardTitle className="text-sm">Updates</CardTitle>
-                <div className="flex gap-2">
-                  {permissions.canWrite && (
-                    <Button size="sm" variant="outline" onClick={addUpdate}>
-                      <Plus className="h-3.5 w-3.5 mr-1" /> Add Update
-                    </Button>
-                  )}
-                  {permissions.canWrite && updates.length > 0 && (
-                    <Button size="sm" onClick={() => saveSection("updates", updates)} disabled={saving}>
-                      <Save className="h-3.5 w-3.5 mr-1" /> {saving ? "Saving…" : "Save"}
-                    </Button>
-                  )}
-                </div>
-              </CardHeader>
-              <CardContent>
-                {updates.length === 0 ? (
-                  <p className="text-sm text-muted-foreground py-4">No updates yet.</p>
-                ) : (
-                  <div className="space-y-3">
-                    {updates.map((u, i) => (
-                      <div key={u.id} className="border rounded-md p-3 space-y-2 relative">
-                        {permissions.canWrite && (
-                          <div className="absolute top-2 right-2 flex gap-1">
-                            <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => setEditingUpdateIdx(editingUpdateIdx === i ? null : i)}>
-                              <Edit2 className="h-3.5 w-3.5" />
-                            </Button>
-                            <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => setUpdates(updates.filter((_, idx) => idx !== i))}>
-                              <Trash2 className="h-3.5 w-3.5 text-destructive" />
-                            </Button>
-                          </div>
-                        )}
-                        <div className="flex gap-2 items-center">
-                          {editingUpdateIdx === i ? (
-                            <>
-                              <Input className="w-28" type="date" value={u.date} onChange={(e) => { const r = [...updates]; r[i] = { ...r[i], date: e.target.value }; setUpdates(r); }} />
-                              <Input className="w-20" type="time" value={u.time} onChange={(e) => { const r = [...updates]; r[i] = { ...r[i], time: e.target.value }; setUpdates(r); }} />
-                            </>
-                          ) : (
-                            <span className="text-xs text-muted-foreground font-medium">{u.date}{u.time ? ` ${u.time}` : ""}</span>
-                          )}
-                        </div>
-                        {editingUpdateIdx === i ? (
-                          <Textarea
-                            rows={4}
-                            placeholder="Write your update here…"
-                            value={u.text}
-                            onChange={(e) => { const r = [...updates]; r[i] = { ...r[i], text: e.target.value }; setUpdates(r); }}
-                            autoFocus
-                          />
-                        ) : (
-                          <p className="text-sm whitespace-pre-wrap pr-16">{u.text || <span className="text-muted-foreground italic">Empty update</span>}</p>
-                        )}
+            <div className="space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold">Updates</h2>
+                {permissions.canWriteConsults && <Button size="sm" variant="outline" onClick={addUpdate}><Plus className="mr-1 h-3.5 w-3.5" /> Add Update</Button>}
+              </div>
+              {updates.length === 0 ? (
+                <p className="text-sm text-muted-foreground py-4">No updates yet.</p>
+              ) : updates.map(u => (
+                <Card key={u.id}>
+                  <CardHeader className="flex flex-row items-center justify-between gap-2 p-3 pb-2">
+                    <span className="text-xs text-muted-foreground font-medium">{u.date}{u.time ? ` ${u.time}` : ""}</span>
+                    {permissions.canWriteConsults && (
+                      <div className="flex gap-1">
+                        <Button size="icon" variant="ghost" className="h-8 w-8" aria-label="Edit update" title="Edit update" disabled={saving} onClick={() => setUpdateDraft({ ...u })}><Edit2 className="h-3.5 w-3.5" /></Button>
+                        <Button size="icon" variant="ghost" className="h-8 w-8" aria-label="Delete update" title="Delete update" disabled={saving} onClick={() => { if (window.confirm("Delete this consult update?")) void persistUpdates(updates.filter(entry => entry.id !== u.id)); }}><Trash2 className="h-3.5 w-3.5 text-destructive" /></Button>
                       </div>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+                    )}
+                  </CardHeader>
+                  <CardContent className="p-3 pt-0"><p className="text-sm whitespace-pre-wrap break-words">{u.text}</p></CardContent>
+                </Card>
+              ))}
+            </div>
           </TabsContent>
 
           {/* Investigations Tab */}
@@ -494,6 +484,27 @@ export default function ConsultPatientProfile() {
           </TabsContent>
         </Tabs>
       </main>
+      <Dialog open={updateDraft !== null} onOpenChange={open => { if (!open && !saving) setUpdateDraft(null); }}>
+        <DialogContent className="max-w-xl max-h-[90dvh] overflow-y-auto" onInteractOutside={event => event.preventDefault()}>
+          <DialogHeader>
+            <DialogTitle>{updates.some(u => u.id === updateDraft?.id) ? "Edit Consult Update" : "Add Consult Update"}</DialogTitle>
+            <DialogDescription>{consult.patient_name} {consult.patient_surname || ""}{consult.patient_id_number ? ` · ID: ${consult.patient_id_number}` : ""}</DialogDescription>
+          </DialogHeader>
+          {updateDraft && (
+            <form onSubmit={event => { event.preventDefault(); void saveUpdate(); }} className="space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1"><Label htmlFor="update-date">Date</Label><Input id="update-date" type="date" required disabled={saving} value={updateDraft.date} onChange={event => setUpdateDraft({ ...updateDraft, date: event.target.value })} /></div>
+                <div className="space-y-1"><Label htmlFor="update-time">Time</Label><Input id="update-time" type="time" disabled={saving} value={updateDraft.time} onChange={event => setUpdateDraft({ ...updateDraft, time: event.target.value })} /></div>
+              </div>
+              <div className="space-y-1"><Label htmlFor="update-text">Clinical update</Label><Textarea id="update-text" rows={7} autoFocus required disabled={saving} placeholder="Write your update here…" value={updateDraft.text} onChange={event => setUpdateDraft({ ...updateDraft, text: event.target.value })} /></div>
+              <DialogFooter className="gap-2">
+                <Button type="button" variant="outline" disabled={saving} onClick={() => setUpdateDraft(null)}>Cancel</Button>
+                <Button type="submit" disabled={saving || !updateDraft.text.trim() || !updateDraft.date}><Save className="mr-1 h-3.5 w-3.5" />{saving ? "Saving…" : "Save Update"}</Button>
+              </DialogFooter>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
