@@ -135,7 +135,7 @@ export default function ConsultPatientProfile() {
               <ArrowLeft className="h-5 w-5" />
             </Button>
             <Stethoscope className="h-5 w-5 text-primary" />
-            <h1 className="text-xl font-bold tracking-tight truncate">Consult Patient</h1>
+            <h1 className="text-xl font-bold tracking-tight truncate">{[consult.patient_name, consult.patient_surname].filter(Boolean).join(" ") || "Unknown patient"}</h1>
           </>
         }
         right={
